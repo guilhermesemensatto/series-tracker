@@ -11,7 +11,7 @@ public class AddUserShow
 {
     public class Command : IRequest<Result<Unit>>
     {
-        public int ExternalShowId { get; set; }
+        public int ShowId { get; set; }
     }
 
     public class Handler : IRequestHandler<Command, Result<Unit>>
@@ -32,18 +32,75 @@ public class AddUserShow
             var user = await _userAccessor.GetUserAsync();
             if (user == null) return null!;
 
-            var existingShow = await _context.UserShows.FindAsync(user.Id, request.ExternalShowId);
+            var existingShow = await _context.UserShows.FindAsync(user.Id, request.ShowId);
             if (existingShow != null) 
                 return Result<Unit>.Failure("You are already tracking this show", 400);
 
-            var tmdbShow = await _tmdbAccessor.GetShowDetailsAsync(request.ExternalShowId);
-            if (tmdbShow == null)
-                return Result<Unit>.Failure("Show not found in TMDB", 404);
+            // Check if Show exists in our DB
+            var localShow = await _context.Shows.FirstOrDefaultAsync(s => s.Id == request.ShowId);
+            
+            if (localShow == null)
+            {
+                var tmdbShow = await _tmdbAccessor.GetShowDetailsAsync(request.ShowId);
+                if (tmdbShow == null)
+                    return Result<Unit>.Failure("Show not found in TMDB", 404);
+
+                localShow = new Show
+                {
+                    Id = tmdbShow.Id,
+                    Name = tmdbShow.Name,
+                    Overview = tmdbShow.Overview,
+                    PosterPath = tmdbShow.PosterPath,
+                    BackdropPath = tmdbShow.BackdropPath,
+                    Status = tmdbShow.Status,
+                    FirstAirDate = string.IsNullOrEmpty(tmdbShow.FirstAirDate) ? null : DateTime.Parse(tmdbShow.FirstAirDate),
+                    Genres = string.Join(", ", tmdbShow.Genres.Select(g => g.Name)),
+                    Networks = string.Join(", ", tmdbShow.Networks.Select(n => n.Name)),
+                    RunTime = tmdbShow.EpisodeRunTime.FirstOrDefault().ToString() + "m"
+                };
+
+                foreach (var seasonSummary in tmdbShow.Seasons)
+                {
+                    var seasonDetails = await _tmdbAccessor.GetSeasonDetailsAsync(request.ShowId, seasonSummary.SeasonNumber);
+                    if (seasonDetails != null)
+                    {
+                        var newSeason = new Season
+                        {
+                            Id = seasonDetails.Id,
+                            SeasonNumber = seasonDetails.SeasonNumber,
+                            Name = seasonDetails.Name,
+                            Overview = seasonDetails.Overview,
+                            PosterPath = seasonDetails.PosterPath,
+                            AirDate = string.IsNullOrEmpty(seasonDetails.AirDate) ? null : DateTime.Parse(seasonDetails.AirDate),
+                            ShowId = localShow.Id
+                        };
+
+                        foreach (var ep in seasonDetails.Episodes)
+                        {
+                            newSeason.Episodes.Add(new Episode
+                            {
+                                Id = ep.Id,
+                                EpisodeNumber = ep.EpisodeNumber,
+                                Name = ep.Name,
+                                Overview = ep.Overview,
+                                StillPath = ep.StillPath,
+                                AirDate = string.IsNullOrEmpty(ep.AirDate) ? null : DateTime.Parse(ep.AirDate),
+                                Runtime = ep.Runtime,
+                                SeasonId = newSeason.Id
+                            });
+                        }
+                        
+                        localShow.Seasons.Add(newSeason);
+                    }
+                }
+
+                _context.Shows.Add(localShow);
+            }
 
             var userShow = new UserShow
             {
                 AppUser = user,
-                ExternalShowId = request.ExternalShowId,
+                ShowId = localShow.Id,
                 Status = UserShowStatus.PlanToWatch
             };
 

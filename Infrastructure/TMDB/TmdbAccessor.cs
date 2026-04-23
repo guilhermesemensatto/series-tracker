@@ -40,4 +40,13 @@ public class TmdbAccessor : ITmdbAccessor
 
         return await response.Content.ReadFromJsonAsync<TmdbShowDto>();
     }
+
+    public async Task<TmdbSeasonDto?> GetSeasonDetailsAsync(int externalShowId, int seasonNumber)
+    {
+        var response = await _httpClient.GetAsync($"/3/tv/{externalShowId}/season/{seasonNumber}?language=en-US");
+        if (!response.IsSuccessStatusCode)
+            return null;
+
+        return await response.Content.ReadFromJsonAsync<TmdbSeasonDto>();
+    }
 }

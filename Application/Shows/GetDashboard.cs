@@ -40,7 +40,7 @@ public class GetDashboard
             // For MVP: Fetching directly from TMDB one by one. In production, consider caching logic.
             foreach (var show in trackedShows)
             {
-                var details = await _tmdbAccessor.GetShowDetailsAsync(show.ExternalShowId);
+                var details = await _tmdbAccessor.GetShowDetailsAsync(show.ShowId);
                 if (details != null)
                 {
                     details.IsFavorite = show.IsFavorite;

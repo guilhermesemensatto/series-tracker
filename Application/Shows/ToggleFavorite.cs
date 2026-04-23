@@ -10,7 +10,7 @@ public class ToggleFavorite
 {
     public class Command : IRequest<Result<Unit>>
     {
-        public int ExternalShowId { get; set; }
+        public int ShowId { get; set; }
     }
 
     public class Handler : IRequestHandler<Command, Result<Unit>>
@@ -30,7 +30,7 @@ public class ToggleFavorite
             if (user == null) return null!;
 
             var userShow = await _context.UserShows
-                .FirstOrDefaultAsync(x => x.AppUserId == user.Id && x.ExternalShowId == request.ExternalShowId);
+                .FirstOrDefaultAsync(x => x.AppUserId == user.Id && x.ShowId == request.ShowId);
 
             if (userShow == null) return Result<Unit>.Failure("Show not found in your tracking list.", 404);
 

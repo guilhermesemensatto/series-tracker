@@ -5,7 +5,8 @@ public class UserShow
     public string AppUserId { get; set; } = null!;
     public User AppUser { get; set; } = null!;
     
-    public int ExternalShowId { get; set; }
+    public int ShowId { get; set; }
+    public Show Show { get; set; } = null!;
     
     public UserShowStatus Status { get; set; } = UserShowStatus.PlanToWatch;
     public bool IsFavorite { get; set; }

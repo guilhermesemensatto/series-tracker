@@ -16,10 +16,88 @@ public class TmdbShowDto
     [JsonPropertyName("poster_path")]
     public string PosterPath { get; set; } = string.Empty;
 
+    [JsonPropertyName("backdrop_path")]
+    public string BackdropPath { get; set; } = string.Empty;
+
+    [JsonPropertyName("status")]
+    public string Status { get; set; } = string.Empty;
+
     [JsonPropertyName("first_air_date")]
     public string FirstAirDate { get; set; } = string.Empty;
 
+    [JsonPropertyName("genres")]
+    public List<TmdbGenreDto> Genres { get; set; } = [];
+
+    [JsonPropertyName("networks")]
+    public List<TmdbNetworkDto> Networks { get; set; } = [];
+
+    [JsonPropertyName("episode_run_time")]
+    public List<int> EpisodeRunTime { get; set; } = [];
+
+    [JsonPropertyName("seasons")]
+    public List<TmdbSeasonDto> Seasons { get; set; } = [];
+
     public bool IsFavorite { get; set; }
+}
+
+public class TmdbGenreDto
+{
+    [JsonPropertyName("id")] public int Id { get; set; }
+    [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
+}
+
+public class TmdbNetworkDto
+{
+    [JsonPropertyName("id")] public int Id { get; set; }
+    [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
+}
+
+public class TmdbSeasonDto
+{
+    [JsonPropertyName("id")]
+    public int Id { get; set; }
+
+    [JsonPropertyName("season_number")]
+    public int SeasonNumber { get; set; }
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("overview")]
+    public string Overview { get; set; } = string.Empty;
+
+    [JsonPropertyName("poster_path")]
+    public string PosterPath { get; set; } = string.Empty;
+
+    [JsonPropertyName("air_date")]
+    public string AirDate { get; set; } = string.Empty;
+
+    [JsonPropertyName("episodes")]
+    public List<TmdbEpisodeDto> Episodes { get; set; } = [];
+}
+
+public class TmdbEpisodeDto
+{
+    [JsonPropertyName("id")]
+    public int Id { get; set; }
+
+    [JsonPropertyName("episode_number")]
+    public int EpisodeNumber { get; set; }
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("overview")]
+    public string Overview { get; set; } = string.Empty;
+
+    [JsonPropertyName("still_path")]
+    public string StillPath { get; set; } = string.Empty;
+
+    [JsonPropertyName("air_date")]
+    public string AirDate { get; set; } = string.Empty;
+
+    [JsonPropertyName("runtime")]
+    public int Runtime { get; set; }
 }
 
 public class TmdbSearchResponse

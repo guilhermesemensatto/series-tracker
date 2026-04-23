@@ -8,6 +8,9 @@ namespace Persistence;
 
 public class AppDbContext(DbContextOptions options) : IdentityDbContext<User>(options)
 {
+    public required DbSet<Show> Shows { get; set; }
+    public required DbSet<Season> Seasons { get; set; }
+    public required DbSet<Episode> Episodes { get; set; }
     public required DbSet<UserShow> UserShows { get; set; }
     public required DbSet<UserEpisode> UserEpisodes { get; set; }
     public required DbSet<Photo> Photos { get; set; }
@@ -17,19 +20,29 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<User>(op
     {
         base.OnModelCreating(builder);
 
-        builder.Entity<UserShow>(x => x.HasKey(s => new { s.AppUserId, s.ExternalShowId }));
+        builder.Entity<UserShow>(x => x.HasKey(s => new { s.AppUserId, s.ShowId }));
 
         builder.Entity<UserShow>()
             .HasOne(x => x.AppUser)
             .WithMany(x => x.UserShows)
             .HasForeignKey(x => x.AppUserId);
 
-        builder.Entity<UserEpisode>(x => x.HasKey(e => new { e.AppUserId, e.ExternalShowId, e.ExternalEpisodeId }));
+        builder.Entity<UserShow>()
+            .HasOne(x => x.Show)
+            .WithMany(x => x.UserShows)
+            .HasForeignKey(x => x.ShowId);
+
+        builder.Entity<UserEpisode>(x => x.HasKey(e => new { e.AppUserId, e.EpisodeId }));
 
         builder.Entity<UserEpisode>()
             .HasOne(x => x.AppUser)
             .WithMany(x => x.UserEpisodes)
             .HasForeignKey(x => x.AppUserId);
+
+        builder.Entity<UserEpisode>()
+            .HasOne(x => x.Episode)
+            .WithMany()
+            .HasForeignKey(x => x.EpisodeId);
 
         builder.Entity<UserFollowing>(b => 
         {

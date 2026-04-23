@@ -1,4 +1,4 @@
-import { Box, Typography, Grid2 as Grid, Paper, Chip, LinearProgress, Tabs, Tab, IconButton, Stack, Avatar, Button } from "@mui/material";
+import { Box, Typography, Grid2 as Grid, Paper, Chip, LinearProgress, Tabs, Tab, IconButton, Stack, Avatar, Button, Divider } from "@mui/material";
 import { VisibilityOutlined, VisibilityOffOutlined, PlayArrow, InfoOutlined } from "@mui/icons-material";
 import { useState } from "react";
 import { useParams } from "react-router";
@@ -12,8 +12,8 @@ const MOCK_SHOW = {
     network: "Amazon",
     runtime: "60m",
     genres: ["Sci-Fi & Fantasy", "Action & Adventure"],
-    backdrop_path: "/7cqKGQMn01Rik111tE5O4IraR1.jpg", 
-    poster_path: "/2qjsnZqF7C6qHl8Iq7XqJ9P0A1a.jpg",
+    backdrop_path: "https://images.unsplash.com/photo-1549692520-acc6669e2f0c?q=80&w=1920&auto=format&fit=crop", 
+    poster_path: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=500&auto=format&fit=crop",
     totalEpisodes: 32,
     watchState: {
         watchedCount: 22,
@@ -88,7 +88,7 @@ export default function ShowDetails() {
                 minHeight: { xs: 500, md: 400 },
                 display: 'flex',
                 alignItems: 'center',
-                backgroundImage: `url(https://image.tmdb.org/t/p/original${show.backdrop_path})`,
+                backgroundImage: `url(${show.backdrop_path.startsWith('http') ? show.backdrop_path : `https://image.tmdb.org/t/p/original${show.backdrop_path}`})`,
                 backgroundSize: 'cover',
                 backgroundPosition: 'top center'
             }}>
@@ -107,7 +107,7 @@ export default function ShowDetails() {
                             boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
                             overflow: 'hidden'
                         }}>
-                             <img src={`https://image.tmdb.org/t/p/w500${show.poster_path}`} alt={show.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                             <img src={show.poster_path.startsWith('http') ? show.poster_path : `https://image.tmdb.org/t/p/w500${show.poster_path}`} alt={show.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                         </Box>
                     </Grid>
 

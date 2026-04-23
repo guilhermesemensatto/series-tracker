@@ -11,8 +11,8 @@ public class CheckInEpisode
 {
     public class Command : IRequest<Result<Unit>>
     {
-        public int ExternalShowId { get; set; }
-        public int ExternalEpisodeId { get; set; }
+        public int ShowId { get; set; }
+        public int EpisodeId { get; set; }
     }
 
     public class Handler : IRequestHandler<Command, Result<Unit>>
@@ -31,15 +31,14 @@ public class CheckInEpisode
             var user = await _userAccessor.GetUserAsync();
             if (user == null) return null!;
 
-            var existingCheckin = await _context.UserEpisodes.FindAsync(user.Id, request.ExternalShowId, request.ExternalEpisodeId);
+            var existingCheckin = await _context.UserEpisodes.FindAsync(user.Id, request.EpisodeId);
             if (existingCheckin != null)
                 return Result<Unit>.Failure("Episode already checked in", 400);
 
             var episode = new UserEpisode
             {
                 AppUser = user,
-                ExternalShowId = request.ExternalShowId,
-                ExternalEpisodeId = request.ExternalEpisodeId,
+                EpisodeId = request.EpisodeId,
                 WatchedAt = DateTime.UtcNow
             };
 
