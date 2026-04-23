@@ -55,18 +55,15 @@ export default function Dashboard() {
                     </Typography>
 
                     {loading ? (
-                        <Stack spacing={3}>
-                            {[1, 2, 3].map(n => (
-                                <Card key={n} sx={{ display: 'flex', borderRadius: 3, height: 180, boxShadow: '0 4px 20px rgba(0,0,0,0.05)' }}>
-                                    <Skeleton variant="rectangular" sx={{ width: 120, height: '100%' }} />
-                                    <CardContent sx={{ flex: 1, p: 3 }}>
-                                        <Skeleton width="40%" height={32} sx={{ mb: 1 }} />
-                                        <Skeleton width="20%" sx={{ mb: 3 }} />
-                                        <Skeleton variant="rounded" height={8} />
-                                    </CardContent>
-                                </Card>
+                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 3 }}>
+                            {[1, 2, 3, 4, 5, 6].map(n => (
+                                <Box key={n} sx={{ display: 'flex', flexDirection: 'column' }}>
+                                    <Skeleton variant="rectangular" sx={{ width: '100%', aspectRatio: '2/3', borderRadius: 2, mb: 1.5 }} />
+                                    <Skeleton width="80%" height={24} />
+                                    <Skeleton width="50%" height={16} />
+                                </Box>
                             ))}
-                        </Stack>
+                        </Box>
                     ) : shows.length === 0 ? (
                         <Paper sx={{ p: 6, textAlign: 'center', borderRadius: 4, boxShadow: '0 10px 30px -10px rgba(0,0,0,0.05)' }}>
                             <Typography variant="h6" color="#0b1c34" fontWeight="bold" gutterBottom>
@@ -77,84 +74,100 @@ export default function Dashboard() {
                             </Button>
                         </Paper>
                     ) : (
-                        <Stack spacing={3}>
+                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 3 }}>
                             {shows.map((show, idx) => {
                                 const progressPct = Math.min(100, Math.round((show.watchedEpisodes / show.totalEpisodes) * 100));
                                 
                                 return (
-                                <Card key={idx} sx={{ 
-                                    display: 'flex', 
-                                    flexDirection: 'row',
-                                    borderRadius: 3, 
-                                    overflow: 'hidden',
-                                    boxShadow: '0 4px 15px rgba(0,0,0,0.05)',
-                                    transition: 'transform 0.2s',
-                                    '&:hover': { transform: 'translateY(-3px)', boxShadow: '0 8px 25px rgba(0,0,0,0.1)' }
-                                }}>
-                                    {/* 25% Image Container */}
-                                    <Box sx={{ width: { xs: 100, sm: 140 }, flexShrink: 0 }}>
+                                <Box 
+                                    component={Link} 
+                                    to={`/shows/${show.id}`} 
+                                    key={idx} 
+                                    sx={{ 
+                                        textDecoration: 'none',
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        '&:hover .poster-overlay': { opacity: 1 },
+                                        '&:hover .poster-img': { transform: 'scale(1.04)' }
+                                    }}
+                                >
+                                    {/* 2:3 Image Container with Hover and YouTube Progress */}
+                                    <Box sx={{ 
+                                        width: '100%', 
+                                        aspectRatio: '2/3', 
+                                        borderRadius: 3, 
+                                        overflow: 'hidden', 
+                                        position: 'relative',
+                                        boxShadow: '0 4px 15px rgba(0,0,0,0.1)',
+                                        mb: 1.5
+                                    }}>
                                         <CardMedia
+                                            className="poster-img"
                                             component="img"
                                             image={show.poster_path ? `https://image.tmdb.org/t/p/w500${show.poster_path}` : '/assets/placeholder.png'}
                                             alt={show.name}
-                                            sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                            sx={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94)' }}
+                                        />
+                                        
+                                        {/* Hover Overlay with Icon */}
+                                        <Box 
+                                            className="poster-overlay"
+                                            sx={{
+                                                position: 'absolute',
+                                                top: 0, left: 0, right: 0, bottom: 0,
+                                                backgroundColor: 'rgba(11,28,52,0.4)',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                opacity: 0,
+                                                transition: 'opacity 0.3s ease-in-out',
+                                                zIndex: 1
+                                            }}
+                                        >
+                                            <Box 
+                                                component="span"
+                                                sx={{ 
+                                                    width: 48, height: 48, borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.2)', backdropFilter: 'blur(4px)',
+                                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                                    border: '1px solid rgba(255,255,255,0.4)', color: 'white'
+                                                }}
+                                            >
+                                                ▶
+                                            </Box>
+                                        </Box>
+
+                                        {/* Seamless Bottom Progress Bar (Option A) */}
+                                        <LinearProgress 
+                                            variant="determinate" 
+                                            value={progressPct} 
+                                            sx={{ 
+                                                position: 'absolute',
+                                                bottom: 0, left: 0, right: 0,
+                                                height: 4, 
+                                                backgroundColor: 'rgba(255,255,255,0.3)',
+                                                zIndex: 2,
+                                                '& .MuiLinearProgress-bar': { backgroundColor: progressPct === 100 ? '#4cdbba' : '#007FFF' }
+                                            }} 
                                         />
                                     </Box>
-                                    
-                                    {/* Data Container */}
-                                    <CardContent sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', p: { xs: 2, sm: 3 } }}>
-                                        <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={1}>
-                                            <Typography variant="h5" fontWeight="800" color="#0b1c34" sx={{ lineHeight: 1.2 }}>
-                                                {show.name}
-                                            </Typography>
-                                            <Chip 
-                                                label={show.status} 
-                                                size="small" 
-                                                sx={{ 
-                                                    fontWeight: 'bold', 
-                                                    fontSize: '0.7rem',
-                                                    ...(show.status === "Returning Series" 
-                                                        ? { backgroundColor: 'rgba(76, 219, 186, 0.2)', color: '#097a61' } 
-                                                        : { backgroundColor: 'rgba(229, 57, 53, 0.1)', color: '#c62828' })
-                                                }} 
-                                            />
-                                        </Box>
 
-                                        {/* Progress Section */}
-                                        <Box sx={{ mt: 'auto' }}>
-                                            <Box display="flex" justifyContent="space-between" mb={0.5}>
-                                                <Typography variant="caption" fontWeight="bold" color="text.secondary">
-                                                    Watched: S0{Math.ceil(show.watchedEpisodes/10)}E0{show.watchedEpisodes%10}
-                                                </Typography>
-                                                <Typography variant="caption" fontWeight="bold" color="text.secondary">
-                                                    Total: {show.totalEpisodes} Eps
-                                                </Typography>
-                                            </Box>
-                                            <LinearProgress 
-                                                variant="determinate" 
-                                                value={progressPct} 
-                                                sx={{ 
-                                                    height: 8, 
-                                                    borderRadius: 4, 
-                                                    backgroundColor: '#e0e0e0',
-                                                    '& .MuiLinearProgress-bar': { backgroundColor: progressPct === 100 ? '#4cdbba' : '#0b1c34' }
-                                                }} 
-                                            />
-                                        </Box>
-
-                                        {/* Next Episode Countdown Label */}
-                                        {show.nextEpisodeCountdown && (
-                                            <Box display="flex" alignItems="center" gap={0.5} mt={2}>
-                                                <WatchLaterOutlined sx={{ fontSize: 16, color: '#ff9800' }} />
-                                                <Typography variant="body2" sx={{ color: '#ff9800', fontWeight: 'bold' }}>
-                                                    {show.nextEpisodeCountdown}
-                                                </Typography>
-                                            </Box>
-                                        )}
-                                    </CardContent>
-                                </Card>
+                                    {/* Sub-text Block */}
+                                    <Box sx={{ px: 0.5 }}>
+                                        <Typography variant="subtitle1" fontWeight="800" color="#0b1c34" noWrap title={show.name} sx={{ lineHeight: 1.2, mb: 0.5 }}>
+                                            {show.name}
+                                        </Typography>
+                                        
+                                        <Typography variant="caption" sx={{ color: '#7a869a', fontWeight: '600', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                            {show.watchedEpisodes === show.totalEpisodes ? (
+                                                <span style={{ color: '#4cdbba' }}>Up to date</span>
+                                            ) : (
+                                                <>Up next: S0{Math.ceil((show.watchedEpisodes + 1)/10)}E0{(show.watchedEpisodes + 1)%10 || 10}</>
+                                            )}
+                                        </Typography>
+                                    </Box>
+                                </Box>
                             )})}
-                        </Stack>
+                        </Box>
                     )}
                 </Grid>
 
