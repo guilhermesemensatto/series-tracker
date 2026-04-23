@@ -1,7 +1,6 @@
 import { createBrowserRouter, Navigate } from "react-router";
 import App from "../layout/App";
 import Dashboard from "../../features/shows/Dashboard";
-import SearchShows from "../../features/shows/SearchShows";
 import HomePage from "../../features/home/HomePage";
 import Counter from "../../features/counter/Counter";
 import TestErrors from "../../features/errors/TestErrors";
@@ -20,7 +19,6 @@ export const router = createBrowserRouter([
             {
                 element: <RequireAuth />, children: [
                     { path: 'dashboard', element: <Dashboard /> },
-                    { path: 'search', element: <SearchShows /> },
                     { path: 'profiles/:id', element: <ProfilePage /> },
                 ]
             },
