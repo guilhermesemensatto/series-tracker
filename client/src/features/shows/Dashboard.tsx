@@ -1,4 +1,4 @@
-import { Box, Typography, CardMedia, Grid2 as Grid, Skeleton, Button, LinearProgress, Stack, Paper, Divider, TextField, Autocomplete, InputAdornment, IconButton, Menu, MenuItem, ListItemIcon, ListItemText } from "@mui/material";
+import { Box, Typography, CardMedia, Grid2 as Grid, Skeleton, Button, LinearProgress, Stack, Paper, Divider, TextField, Autocomplete, InputAdornment, IconButton, Menu, MenuItem, ListItemIcon, ListItemText, Avatar, Chip } from "@mui/material";
 import { useEffect, useState } from "react";
 import { Shows } from "../../lib/api/agent";
 import { toast } from "react-toastify";
@@ -107,12 +107,18 @@ export default function Dashboard() {
 
     const timelineData = [
         { period: "THIS WEEK", items: [
-            { id: 1, month: "MAY", day: "12", title: "Rick and Morty - S07E01", poster_path: "/WGRQ8FpjkDTzivQJ43t94bOuY0.jpg" }
+            { id: 1, month: "MAY", day: "12", title: "Rick and Morty - S07E01", poster_path: "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&q=80&w=100" }
         ]},
         { period: "NEXT WEEK", items: [
-            { id: 2, month: "MAY", day: "19", title: "The Boys - S04E01", poster_path: "/assets/placeholder.png" },
-            { id: 3, month: "MAY", day: "21", title: "The Bear - S03E01", poster_path: "/assets/placeholder.png" }
+            { id: 2, month: "MAY", day: "19", title: "The Boys - S04E01", poster_path: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&q=80&w=100" },
+            { id: 3, month: "MAY", day: "21", title: "The Bear - S03E01", poster_path: "https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&q=80&w=100" }
         ]}
+    ];
+
+    const endedShowsData = [
+        { id: 1, title: 'Succession', cover: 'https://images.unsplash.com/photo-1550596334-7bb40a71b6bc?auto=format&fit=crop&q=80&w=200', endDate: 'May 28, 2023', status: 'Concluded' },
+        { id: 2, title: 'Better Call Saul', cover: 'https://images.unsplash.com/photo-1601639018440-1d8bd78d5236?auto=format&fit=crop&q=80&w=200', endDate: 'Aug 15, 2022', status: 'Concluded' },
+        { id: 3, title: 'Mindhunter', cover: 'https://images.unsplash.com/photo-1594909122845-11baa439b7bf?auto=format&fit=crop&q=80&w=200', endDate: 'Aug 16, 2019', status: 'Canceled' }
     ];
 
     return (
@@ -353,7 +359,8 @@ export default function Dashboard() {
 
                 {/* RIGHT COLUMN: 30% Width (Sticky Mini Calendar Timeline) */}
                 <Grid size={{ xs: 12, md: 4 }}>
-                    <Box sx={{ position: 'sticky', top: 24, zIndex: 1 }}>
+                    <Box sx={{ position: 'sticky', top: 24, zIndex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                        {/* Upcoming Schedule Widget */}
                         <Paper sx={{ p: 0, borderRadius: 4, boxShadow: '0 8px 30px rgba(0,0,0,0.06)', overflow: 'hidden', backgroundColor: '#fff' }}>
                             <Box sx={{ backgroundColor: '#0b1c34', p: 3, display: 'flex', alignItems: 'center', gap: 1.5 }}>
                                 <CalendarMonthOutlined sx={{ color: '#64ffda', fontSize: 24 }} />
@@ -384,7 +391,7 @@ export default function Dashboard() {
                                                         <Box key={item.id} sx={{ display: 'flex', alignItems: 'center', gap: 2.5 }}>
                                                             {/* Dark High-Contrast Date Marker */}
                                                             <Box sx={{ 
-                                                                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                                                                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
                                                                 width: 56, height: 56, borderRadius: 3, backgroundColor: '#0b1c34', color: 'white',
                                                                 boxShadow: '0 4px 10px rgba(11,28,52,0.3)' 
                                                             }}>
@@ -392,17 +399,17 @@ export default function Dashboard() {
                                                                 <Typography variant="h6" fontWeight="900" lineHeight={1.2}>{item.day}</Typography>
                                                             </Box>
 
-                                                            {/* Thumbnail */}
-                                                            <Box sx={{ width: 44, height: 44, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-                                                                <img 
-                                                                    src={item.poster_path.includes('/assets/') ? item.poster_path : `https://image.tmdb.org/t/p/w200${item.poster_path}`} 
-                                                                    alt={item.title} 
-                                                                    style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
-                                                                />
-                                                            </Box>
+                                                            {/* Circular Thumbnail with Fallback */}
+                                                            <Avatar 
+                                                                src={item.poster_path.startsWith('http') ? item.poster_path : `https://image.tmdb.org/t/p/w200${item.poster_path}`} 
+                                                                alt={item.title}
+                                                                sx={{ width: 44, height: 44, flexShrink: 0, border: '2px solid #e2e8f0', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
+                                                            >
+                                                                {item.title.charAt(0)}
+                                                            </Avatar>
 
                                                             {/* Title */}
-                                                            <Typography variant="body1" fontWeight="800" color="#0b1c34" sx={{ lineHeight: 1.2 }}>
+                                                            <Typography variant="body1" fontWeight="800" color="#0b1c34" sx={{ lineHeight: 1.2, flexGrow: 1 }}>
                                                                 {item.title}
                                                             </Typography>
                                                         </Box>
@@ -412,6 +419,53 @@ export default function Dashboard() {
                                         ))}
                                     </Stack>
                                 )}
+                            </Box>
+                        </Paper>
+
+                        {/* Ended Shows Widget */}
+                        <Paper sx={{ p: 0, borderRadius: 4, boxShadow: '0 8px 30px rgba(0,0,0,0.06)', overflow: 'hidden', backgroundColor: '#fff' }}>
+                            <Box sx={{ backgroundColor: '#0b1c34', p: 3, display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                                <Typography variant="h6" fontWeight="900" color="white" sx={{ textTransform: 'uppercase', letterSpacing: 1 }}>
+                                    Recently Ended
+                                </Typography>
+                            </Box>
+
+                            <Box sx={{ p: 4 }}>
+                                <Stack spacing={4} divider={<Divider />}>
+                                    {endedShowsData.map(show => (
+                                        <Box key={show.id} sx={{ display: 'flex', alignItems: 'center', gap: 2.5 }}>
+                                            {/* Rounded Square Thumbnail with Fallback */}
+                                            <Avatar 
+                                                variant="rounded"
+                                                src={show.cover} 
+                                                alt={show.title}
+                                                sx={{ width: 48, height: 48, flexShrink: 0, borderRadius: 2, border: '1px solid #e2e8f0', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
+                                            >
+                                                {show.title.charAt(0)}
+                                            </Avatar>
+
+                                            <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minWidth: 0 }}>
+                                                <Typography variant="body1" fontWeight="800" color="#0b1c34" sx={{ lineHeight: 1.2, mb: 0.5 }} noWrap>
+                                                    {show.title}
+                                                </Typography>
+                                                <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+                                                    <Typography variant="caption" color="text.secondary" fontWeight="700">
+                                                        Ended on {show.endDate}
+                                                    </Typography>
+                                                    <Chip 
+                                                        label={show.status} 
+                                                        size="small" 
+                                                        sx={{ 
+                                                            height: 18, fontSize: '0.65rem', fontWeight: '900', textTransform: 'uppercase',
+                                                            backgroundColor: show.status === 'Concluded' ? 'rgba(76,219,186,0.1)' : 'rgba(239,68,68,0.1)',
+                                                            color: show.status === 'Concluded' ? '#0b1c34' : 'error.main'
+                                                        }} 
+                                                    />
+                                                </Box>
+                                            </Box>
+                                        </Box>
+                                    ))}
+                                </Stack>
                             </Box>
                         </Paper>
                     </Box>
