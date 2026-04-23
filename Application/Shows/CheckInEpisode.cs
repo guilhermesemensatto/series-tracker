@@ -33,19 +33,23 @@ public class CheckInEpisode
 
             var existingCheckin = await _context.UserEpisodes.FindAsync(user.Id, request.EpisodeId);
             if (existingCheckin != null)
-                return Result<Unit>.Failure("Episode already checked in", 400);
-
-            var episode = new UserEpisode
             {
-                AppUser = user,
-                EpisodeId = request.EpisodeId,
-                WatchedAt = DateTime.UtcNow
-            };
+                _context.UserEpisodes.Remove(existingCheckin);
+            }
+            else
+            {
+                var episode = new UserEpisode
+                {
+                    AppUser = user,
+                    EpisodeId = request.EpisodeId,
+                    WatchedAt = DateTime.UtcNow
+                };
 
-            _context.UserEpisodes.Add(episode);
+                _context.UserEpisodes.Add(episode);
+            }
 
             var result = await _context.SaveChangesAsync() > 0;
-            if (!result) return Result<Unit>.Failure("Failed to check in episode", 400);
+            if (!result) return Result<Unit>.Failure("Failed to toggle episode status", 400);
 
             return Result<Unit>.Success(Unit.Value);
         }

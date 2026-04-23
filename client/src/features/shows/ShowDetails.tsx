@@ -1,9 +1,16 @@
-import { Box, Typography, Grid2 as Grid, Paper, Chip, LinearProgress, Tabs, Tab, IconButton, Stack, Button, Divider, List, ListItem, ListItemText, Skeleton, Container } from "@mui/material";
-import { VisibilityOutlined, Visibility, PlayArrow, CheckCircleOutline, InfoOutlined } from "@mui/icons-material";
+import { Box, Typography, Grid2 as Grid, Paper, Chip, LinearProgress, Tabs, Tab, IconButton, Stack, Button, Divider, List, ListItem, ListItemButton, ListItemText, Skeleton, Container, Collapse } from "@mui/material";
+import { VisibilityOutlined, Visibility, PlayArrow, CheckCircleOutline, InfoOutlined, ExpandMore, KeyboardArrowUp } from "@mui/icons-material";
 import { useState, useEffect } from "react";
 import { useParams } from "react-router";
 import { Shows } from "../../lib/api/agent";
 import { toast } from "react-toastify";
+
+const isFutureDate = (dateString?: string) => {
+    if (!dateString || dateString === "Unknown") return true; // If no date, consider it unreleased
+    const airDate = new Date(dateString);
+    airDate.setHours(23, 59, 59, 999); // Allow checking in on the day of release
+    return airDate.getTime() > new Date().getTime();
+};
 
 export default function ShowDetails() {
     const { id } = useParams();
@@ -11,6 +18,7 @@ export default function ShowDetails() {
     const [show, setShow] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const [selectedSeasonTab, setSelectedSeasonTab] = useState(0);
+    const [expandedEp, setExpandedEp] = useState<number | null>(null);
 
     const loadShow = () => {
         if (!id) return;
@@ -120,6 +128,8 @@ export default function ShowDetails() {
     const posterImage = show.posterPath ? (show.posterPath.startsWith('http') ? show.posterPath : `https://image.tmdb.org/t/p/w500${show.posterPath}`) : '/assets/placeholder.png';
 
     const currentSeason = show.seasons && show.seasons[selectedSeasonTab];
+    const isCurrentSeasonFuture = currentSeason?.episodes.length > 0 && currentSeason.episodes.every((ep: any) => isFutureDate(ep.airDate));
+    const isUpNextFuture = show.watchState?.upNext && isFutureDate(show.watchState.upNext.airDate);
 
     return (
         <Box sx={{ minHeight: '100vh', backgroundColor: '#f4f5f7', pb: 10 }}>
@@ -211,11 +221,17 @@ export default function ShowDetails() {
                             </Typography>
                             <Button 
                                 variant="contained" 
-                                startIcon={<PlayArrow />}
-                                onClick={() => handleToggleWatchState(show.watchState.upNext.id)}
-                                sx={{ backgroundColor: '#4cdbba', color: '#0b1c34', fontWeight: '900', px: 4, py: 1.5, borderRadius: 8, '&:hover': { backgroundColor: '#3ec0a3' } }}
+                                disabled={isUpNextFuture}
+                                startIcon={isUpNextFuture ? null : <PlayArrow />}
+                                onClick={() => !isUpNextFuture && handleToggleWatchState(show.watchState.upNext.id)}
+                                sx={{ 
+                                    backgroundColor: isUpNextFuture ? '#cbd5e1' : '#4cdbba', 
+                                    color: isUpNextFuture ? '#64748b' : '#0b1c34', 
+                                    fontWeight: '900', px: 4, py: 1.5, borderRadius: 8, 
+                                    '&:hover': { backgroundColor: isUpNextFuture ? '#cbd5e1' : '#3ec0a3' } 
+                                }}
                             >
-                                Mark as Watched
+                                {isUpNextFuture ? `PREMIERES ON ${show.watchState.upNext.airDate !== "Unknown" ? new Intl.DateTimeFormat('en-US').format(new Date(show.watchState.upNext.airDate)) : "TBA"}` : "Mark as Watched"}
                             </Button>
                         </Box>
                     </Paper>
@@ -243,59 +259,126 @@ export default function ShowDetails() {
                             </Tabs>
 
                             {currentSeason && (
-                                <Button 
-                                    variant="outlined" 
-                                    size="small" 
-                                    startIcon={<CheckCircleOutline />}
-                                    onClick={handleMarkSeasonWatched}
-                                    sx={{ color: '#0b1c34', borderColor: '#0b1c34', borderRadius: 8, fontWeight: 'bold', '&:hover': { backgroundColor: 'rgba(11,28,52,0.05)' } }}
-                                >
-                                    Mark Season {currentSeason.seasonNumber} as Watched
-                                </Button>
+                                <Stack direction="row" alignItems="center" spacing={2}>
+                                    {isCurrentSeasonFuture && <Chip size="small" label="Unreleased" color="default" />}
+                                    <Button 
+                                        variant="outlined" 
+                                        size="small" 
+                                        disabled={isCurrentSeasonFuture}
+                                        startIcon={<CheckCircleOutline />}
+                                        onClick={handleMarkSeasonWatched}
+                                        sx={{ color: isCurrentSeasonFuture ? undefined : '#0b1c34', borderColor: isCurrentSeasonFuture ? undefined : '#0b1c34', borderRadius: 8, fontWeight: 'bold', '&:hover': { backgroundColor: 'rgba(11,28,52,0.05)' } }}
+                                    >
+                                        Mark Season {currentSeason.seasonNumber} as Watched
+                                    </Button>
+                                </Stack>
                             )}
                         </Stack>
                         
                         <List disablePadding>
-                            {currentSeason?.episodes.map((ep: any, eIdx: number) => (
+                            {currentSeason?.episodes.map((ep: any, eIdx: number) => {
+                                const isFuture = isFutureDate(ep.airDate);
+                                const isExpanded = expandedEp === ep.id;
+                                return (
                                 <Box key={eIdx}>
-                                    <ListItem 
-                                        sx={{ 
-                                            px: 2, py: 2, 
-                                            opacity: ep.watched ? 0.6 : 1, 
-                                            transition: 'opacity 0.2s, background-color 0.2s',
-                                            '&:hover': { backgroundColor: 'rgba(0,0,0,0.02)' }
-                                        }}
-                                        secondaryAction={
-                                            <IconButton 
-                                                onClick={() => handleToggleWatchState(ep.id)}
-                                                sx={{ 
-                                                    color: ep.watched ? '#4cdbba' : '#cbd5e1', 
-                                                    border: '2px solid', 
-                                                    borderColor: ep.watched ? '#4cdbba' : '#cbd5e1',
-                                                    backgroundColor: ep.watched ? 'rgba(76, 219, 186, 0.1)' : 'transparent',
-                                                    '&:hover': { backgroundColor: 'rgba(76, 219, 186, 0.2)', borderColor: '#4cdbba', color: '#4cdbba' }
-                                                }}
-                                            >
-                                                {ep.watched ? <Visibility /> : <VisibilityOutlined />}
-                                            </IconButton>
-                                        }
-                                    >
-                                        <Typography variant="h6" fontWeight="900" color="text.secondary" sx={{ width: 40, flexShrink: 0 }}>
-                                            {ep.episodeNumber}
-                                        </Typography>
-                                        <ListItemText 
-                                            primary={ep.title || `Episode ${ep.episodeNumber}`}
-                                            secondary={ep.airDate !== "Unknown" ? ep.airDate : "TBA"}
-                                            slotProps={{
-                                                primary: { variant: 'body1', fontWeight: '800', color: '#0b1c34', sx: { textDecoration: ep.watched ? 'line-through' : 'none', mb: 0.5 } },
-                                                secondary: { variant: 'caption', fontWeight: '600', color: 'text.secondary' }
+                                    <ListItem disablePadding>
+                                        <ListItemButton 
+                                            onClick={() => setExpandedEp(isExpanded ? null : ep.id)}
+                                            sx={{ 
+                                                px: 2, py: 2, 
+                                                opacity: ep.watched ? 0.6 : (isFuture ? 0.6 : 1), 
+                                                transition: 'all 0.2s',
+                                                backgroundColor: isExpanded ? 'rgba(0,0,0,0.02)' : 'transparent',
+                                                '&:hover': { backgroundColor: 'rgba(0,0,0,0.04)' }
                                             }}
-                                            sx={{ pr: 6 }}
-                                        />
+                                        >
+                                            <Typography variant="h6" fontWeight="900" color="text.secondary" sx={{ width: 40, flexShrink: 0 }}>
+                                                {ep.episodeNumber}
+                                            </Typography>
+                                            <ListItemText 
+                                                primary={
+                                                    <Box component="span" display="flex" alignItems="center" gap={1}>
+                                                        {ep.title || `Episode ${ep.episodeNumber}`}
+                                                        {isFuture && <Chip component="span" size="small" label="Coming Soon" sx={{ height: 20, fontSize: '0.7rem', backgroundColor: '#e0f2fe', color: '#0284c7', fontWeight: 'bold' }} />}
+                                                    </Box>
+                                                }
+                                                secondary={ep.airDate !== "Unknown" ? ep.airDate : "TBA"}
+                                                slotProps={{
+                                                    primary: { variant: 'body1', fontWeight: '800', color: '#0b1c34', sx: { textDecoration: ep.watched ? 'line-through' : 'none', mb: 0.5 } },
+                                                    secondary: { variant: 'caption', fontWeight: '600', color: 'text.secondary' }
+                                                }}
+                                                sx={{ pr: 2 }}
+                                            />
+
+                                            <Stack direction="row" alignItems="center" spacing={1}>
+                                                <IconButton 
+                                                    disabled={isFuture}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        if (!isFuture) handleToggleWatchState(ep.id);
+                                                    }}
+                                                    sx={{ 
+                                                        color: ep.watched ? '#4cdbba' : '#cbd5e1', 
+                                                        border: '2px solid', 
+                                                        borderColor: ep.watched ? '#4cdbba' : '#cbd5e1',
+                                                        backgroundColor: ep.watched ? 'rgba(76, 219, 186, 0.1)' : 'transparent',
+                                                        '&:hover': { backgroundColor: isFuture ? 'transparent' : 'rgba(76, 219, 186, 0.2)', borderColor: isFuture ? '#cbd5e1' : '#4cdbba', color: isFuture ? '#cbd5e1' : '#4cdbba' }
+                                                    }}
+                                                >
+                                                    {ep.watched ? <Visibility /> : <VisibilityOutlined />}
+                                                </IconButton>
+
+                                                {isExpanded ? <KeyboardArrowUp color="action" /> : <ExpandMore color="action" />}
+                                            </Stack>
+                                        </ListItemButton>
                                     </ListItem>
+
+                                    <Collapse in={isExpanded} timeout="auto" unmountOnExit>
+                                        <Box sx={{ p: 3, pl: { xs: 3, sm: 9 }, backgroundColor: 'rgba(0,0,0,0.01)' }}>
+                                            <Grid container spacing={3}>
+                                                <Grid size={{ xs: 12, sm: 4, md: 3 }}>
+                                                    <Box sx={{ 
+                                                        width: '100%', 
+                                                        aspectRatio: '16/9', 
+                                                        backgroundColor: '#e2e8f0', 
+                                                        borderRadius: 2, 
+                                                        overflow: 'hidden',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        boxShadow: '0 4px 12px rgba(0,0,0,0.05)'
+                                                    }}>
+                                                        {ep.stillPath && ep.stillPath !== "Unknown" ? (
+                                                            <img 
+                                                                src={ep.stillPath.startsWith('http') ? ep.stillPath : `https://image.tmdb.org/t/p/w500${ep.stillPath}`} 
+                                                                alt={ep.title} 
+                                                                style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                                                            />
+                                                        ) : (
+                                                            <PlayArrow sx={{ color: '#94a3b8', fontSize: 40 }} />
+                                                        )}
+                                                    </Box>
+                                                </Grid>
+                                                <Grid size={{ xs: 12, sm: 8, md: 9 }}>
+                                                    <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6, mb: 2 }}>
+                                                        {ep.overview && ep.overview !== "Unknown" ? ep.overview : "No overview available for this episode."}
+                                                    </Typography>
+                                                    
+                                                    {ep.runtime > 0 && (
+                                                        <Chip 
+                                                            size="small" 
+                                                            label={`${ep.runtime} min`} 
+                                                            sx={{ fontWeight: 'bold', backgroundColor: 'rgba(11,28,52,0.05)' }} 
+                                                        />
+                                                    )}
+                                                </Grid>
+                                            </Grid>
+                                        </Box>
+                                    </Collapse>
+
                                     {eIdx < currentSeason.episodes.length - 1 && <Divider component="li" />}
                                 </Box>
-                            ))}
+                            )})}
                         </List>
                     </Paper>
                 </Grid>

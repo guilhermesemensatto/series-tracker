@@ -69,6 +69,9 @@ public class GetShowDetails
                         Id = ep.Id,
                         EpisodeNumber = ep.EpisodeNumber,
                         Title = ep.Name,
+                        Overview = ep.Overview,
+                        StillPath = ep.StillPath,
+                        Runtime = ep.Runtime,
                         AirDate = ep.AirDate?.ToString("yyyy-MM-dd") ?? "Unknown",
                         Watched = isWatched
                     };
@@ -87,7 +90,8 @@ public class GetShowDetails
                              Id = ep.Id,
                              Season = season.SeasonNumber,
                              Episode = ep.EpisodeNumber,
-                             Title = ep.Name
+                             Title = ep.Name,
+                             AirDate = ep.AirDate?.ToString("yyyy-MM-dd") ?? "Unknown"
                          };
                     }
                 }
@@ -107,7 +111,8 @@ public class GetShowDetails
                          Id = fallback.Id,
                          Season = fallback.SeasonId, // Need to grab season number actually
                          Episode = fallback.EpisodeNumber,
-                         Title = fallback.Name
+                         Title = fallback.Name,
+                         AirDate = fallback.AirDate?.ToString("yyyy-MM-dd") ?? "Unknown"
                      };
                      
                      var fallbackSeason = show.Seasons.First(s => s.Id == fallback.SeasonId);

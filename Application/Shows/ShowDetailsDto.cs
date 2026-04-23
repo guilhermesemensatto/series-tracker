@@ -30,6 +30,7 @@ public class UpNextDto
     public int Season { get; set; }
     public int Episode { get; set; }
     public string Title { get; set; } = string.Empty;
+    public string AirDate { get; set; } = string.Empty;
 }
 
 public class SeasonDto
@@ -43,6 +44,9 @@ public class EpisodeDto
     public int Id { get; set; }
     public int EpisodeNumber { get; set; }
     public string Title { get; set; } = string.Empty;
+    public string Overview { get; set; } = string.Empty;
+    public string StillPath { get; set; } = string.Empty;
+    public int Runtime { get; set; }
     public string AirDate { get; set; } = string.Empty;
     public bool Watched { get; set; }
 }
