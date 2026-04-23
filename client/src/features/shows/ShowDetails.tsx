@@ -1,5 +1,5 @@
 import { Box, Typography, Grid2 as Grid, Paper, Chip, LinearProgress, Tabs, Tab, IconButton, Stack, Button, Divider, List, ListItem, ListItemButton, ListItemText, Skeleton, Container, Collapse } from "@mui/material";
-import { VisibilityOutlined, Visibility, PlayArrow, CheckCircleOutline, InfoOutlined, ExpandMore, KeyboardArrowUp } from "@mui/icons-material";
+import { VisibilityOutlined, Visibility, PlayArrow, CheckCircleOutline, InfoOutlined, ExpandMore, KeyboardArrowUp, Close } from "@mui/icons-material";
 import { useState, useEffect } from "react";
 import { useParams } from "react-router";
 import { Shows } from "../../lib/api/agent";
@@ -19,6 +19,7 @@ export default function ShowDetails() {
     const [loading, setLoading] = useState(true);
     const [selectedSeasonTab, setSelectedSeasonTab] = useState(0);
     const [expandedEp, setExpandedEp] = useState<number | null>(null);
+    const [focusedEpisode, setFocusedEpisode] = useState<any | null>(null);
 
     const loadShow = () => {
         if (!id) return;
@@ -129,7 +130,9 @@ export default function ShowDetails() {
 
     const currentSeason = show.seasons && show.seasons[selectedSeasonTab];
     const isCurrentSeasonFuture = currentSeason?.episodes.length > 0 && currentSeason.episodes.every((ep: any) => isFutureDate(ep.airDate));
-    const isUpNextFuture = show.watchState?.upNext && isFutureDate(show.watchState.upNext.airDate);
+    
+    const activeCardEp = focusedEpisode || show.watchState?.upNext;
+    const isActiveEpFuture = activeCardEp && isFutureDate(activeCardEp.airDate);
 
     return (
         <Box sx={{ minHeight: '100vh', backgroundColor: '#f4f5f7', pb: 10 }}>
@@ -205,33 +208,71 @@ export default function ShowDetails() {
                 </Box>
             </Box>
 
-            {/* 2. UP NEXT WIDGET (Renders only if progress < 100%) */}
-            {show.watchState.upNext && progressPct < 100 && (
+            {/* 2. DYNAMIC HERO CARD (UP NEXT / FOCUSED EPISODE) */}
+            {activeCardEp && (progressPct < 100 || focusedEpisode) && (
                 <Box sx={{ px: { xs: 2, md: 10 }, mt: -4, position: 'relative', zIndex: 10 }}>
-                    <Paper elevation={2} sx={{ p: 0, borderRadius: 4, display: 'flex', overflow: 'hidden', alignItems: 'center', backgroundColor: 'white' }}>
-                        <Box sx={{ backgroundColor: '#0b1c34', p: 3, display: 'flex', flexDirection: 'column', minWidth: 180, justifyContent: 'center' }}>
-                            <Typography variant="overline" color="#4cdbba" fontWeight="900" sx={{ lineHeight: 1, mb: 1 }}>Up Next</Typography>
-                            <Typography variant="h6" color="white" fontWeight="900" sx={{ lineHeight: 1.2 }}>
-                                S{show.watchState.upNext.season.toString().padStart(2, '0')}E{show.watchState.upNext.episode.toString().padStart(2, '0')}
+                    <Paper elevation={2} sx={{ p: 0, borderRadius: 4, display: 'flex', overflow: 'hidden', alignItems: 'center', backgroundColor: 'white', position: 'relative' }}>
+                        
+                        {focusedEpisode && (
+                            <IconButton 
+                                size="small"
+                                onClick={() => {
+                                    setFocusedEpisode(null);
+                                    setExpandedEp(null);
+                                }}
+                                sx={{ position: 'absolute', top: 8, right: 8, color: 'text.secondary', backgroundColor: 'rgba(0,0,0,0.05)', '&:hover': { backgroundColor: 'rgba(0,0,0,0.1)' } }}
+                            >
+                                <Close fontSize="small" />
+                            </IconButton>
+                        )}
+
+                        <Box sx={{ backgroundColor: focusedEpisode ? '#4cdbba' : '#0b1c34', p: 3, display: 'flex', flexDirection: 'column', minWidth: 180, justifyContent: 'center', transition: 'background-color 0.3s' }}>
+                            <Typography variant="overline" color={focusedEpisode ? '#0b1c34' : '#4cdbba'} fontWeight="900" sx={{ lineHeight: 1, mb: 1 }}>
+                                {focusedEpisode ? 'SELECIONADO' : 'UP NEXT'}
+                            </Typography>
+                            <Typography variant="h6" color={focusedEpisode ? '#0b1c34' : 'white'} fontWeight="900" sx={{ lineHeight: 1.2 }}>
+                                S{activeCardEp.season.toString().padStart(2, '0')}E{activeCardEp.episode.toString().padStart(2, '0')}
                             </Typography>
                         </Box>
+
                         <Box sx={{ p: 3, flexGrow: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
-                            <Typography variant="h6" fontWeight="800" color="#0b1c34">
-                                {show.watchState.upNext.title || "TBA"}
-                            </Typography>
+                            <Box display="flex" alignItems="center" gap={2}>
+                                {activeCardEp.stillPath && activeCardEp.stillPath !== "Unknown" && (
+                                    <Box sx={{ 
+                                        width: 120, aspectRatio: '16/9', borderRadius: 2, overflow: 'hidden', flexShrink: 0,
+                                        boxShadow: '0 4px 10px rgba(0,0,0,0.1)'
+                                    }}>
+                                        <img src={activeCardEp.stillPath.startsWith('http') ? activeCardEp.stillPath : `https://image.tmdb.org/t/p/w200${activeCardEp.stillPath}`} alt={activeCardEp.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                    </Box>
+                                )}
+                                <Typography variant="h6" fontWeight="800" color="#0b1c34">
+                                    {activeCardEp.title || "TBA"}
+                                </Typography>
+                            </Box>
+
                             <Button 
                                 variant="contained" 
-                                disabled={isUpNextFuture}
-                                startIcon={isUpNextFuture ? null : <PlayArrow />}
-                                onClick={() => !isUpNextFuture && handleToggleWatchState(show.watchState.upNext.id)}
+                                disabled={isActiveEpFuture}
+                                startIcon={isActiveEpFuture ? null : (focusedEpisode && focusedEpisode.watched ? <CheckCircleOutline /> : <PlayArrow />)}
+                                onClick={() => {
+                                    if (!isActiveEpFuture) {
+                                        handleToggleWatchState(activeCardEp.id);
+                                        // Update local focused state if toggled from the card
+                                        if (focusedEpisode) {
+                                            setFocusedEpisode({ ...focusedEpisode, watched: !focusedEpisode.watched });
+                                        }
+                                    }
+                                }}
                                 sx={{ 
-                                    backgroundColor: isUpNextFuture ? '#cbd5e1' : '#4cdbba', 
-                                    color: isUpNextFuture ? '#64748b' : '#0b1c34', 
+                                    backgroundColor: isActiveEpFuture ? '#cbd5e1' : '#4cdbba', 
+                                    color: isActiveEpFuture ? '#64748b' : '#0b1c34', 
                                     fontWeight: '900', px: 4, py: 1.5, borderRadius: 8, 
-                                    '&:hover': { backgroundColor: isUpNextFuture ? '#cbd5e1' : '#3ec0a3' } 
+                                    '&:hover': { backgroundColor: isActiveEpFuture ? '#cbd5e1' : '#3ec0a3' } 
                                 }}
                             >
-                                {isUpNextFuture ? `PREMIERES ON ${show.watchState.upNext.airDate !== "Unknown" ? new Intl.DateTimeFormat('en-US').format(new Date(show.watchState.upNext.airDate)) : "TBA"}` : "Mark as Watched"}
+                                {isActiveEpFuture 
+                                    ? `PREMIERES ON ${activeCardEp.airDate !== "Unknown" ? new Intl.DateTimeFormat('en-US').format(new Date(activeCardEp.airDate)) : "TBA"}` 
+                                    : (focusedEpisode && focusedEpisode.watched ? "UNMARK AS WATCHED" : "Mark as Watched")}
                             </Button>
                         </Box>
                     </Paper>
@@ -283,7 +324,11 @@ export default function ShowDetails() {
                                 <Box key={eIdx}>
                                     <ListItem disablePadding>
                                         <ListItemButton 
-                                            onClick={() => setExpandedEp(isExpanded ? null : ep.id)}
+                                            onClick={() => {
+                                                const isNowExpanded = !isExpanded;
+                                                setExpandedEp(isNowExpanded ? ep.id : null);
+                                                setFocusedEpisode(isNowExpanded ? { ...ep, season: currentSeason.seasonNumber, episode: ep.episodeNumber } : null);
+                                            }}
                                             sx={{ 
                                                 px: 2, py: 2, 
                                                 opacity: ep.watched ? 0.6 : (isFuture ? 0.6 : 1), 
