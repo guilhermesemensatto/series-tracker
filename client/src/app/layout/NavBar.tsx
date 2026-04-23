@@ -38,9 +38,6 @@ export default function NavBar() {
                             <MenuItemLink to='/dashboard'>
                                 Meu Painel
                             </MenuItemLink>
-                            <MenuItemLink to='/search'>
-                                Buscar Séries
-                            </MenuItemLink>
                         </Box>
                         <Box display={'flex'} alignItems={'center'}>
                             {currentUser ? (

@@ -1,12 +1,10 @@
-import { Box, Typography, Card, CardContent, CardMedia, Grid2 as Grid, Chip, Skeleton, Button, LinearProgress, Stack, Paper, Divider } from "@mui/material";
+import { Box, Typography, CardMedia, Grid2 as Grid, Skeleton, Button, LinearProgress, Stack, Paper, Divider, TextField, Autocomplete, InputAdornment, IconButton } from "@mui/material";
 import { useEffect, useState } from "react";
 import { Shows } from "../../lib/api/agent";
 import { toast } from "react-toastify";
 import { Link } from "react-router";
-import { CalendarMonthOutlined, WatchLaterOutlined } from "@mui/icons-material";
+import { CalendarMonthOutlined, SearchOutlined, AddCircleOutline } from "@mui/icons-material";
 
-// Temp function to dynamically enhance TMDB results with simulated mock data 
-// so the UI structure makes sense while the Backend gets wired later.
 const augmentShowData = (show: any, idx: number) => {
     const isMockReturning = idx % 2 === 0;
     return {
@@ -22,23 +20,59 @@ export default function Dashboard() {
     const [shows, setShows] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
+    const [inputValue, setInputValue] = useState("");
+    const [searchOptions, setSearchOptions] = useState<any[]>([]);
+    const [searchLoading, setSearchLoading] = useState(false);
+
+    const loadDashboard = () => {
         Shows.dashboard().then(response => {
-            // Apply mock augments
             const augmented = response.data.map((s: any, idx: number) => augmentShowData(s, idx));
             setShows(augmented);
         }).catch(err => {
             toast.error("Failed to load dashboard");
             console.error(err);
         }).finally(() => setLoading(false));
+    }
+
+    useEffect(() => {
+        loadDashboard();
     }, []);
 
-    // Mock data for the Agenda/Timeline widget
+    // Quick Add Debounce Logic
+    useEffect(() => {
+        const timeoutId = setTimeout(() => {
+            if (inputValue.length > 2) {
+                setSearchLoading(true);
+                Shows.search(inputValue).then(res => {
+                    setSearchOptions(res.data.slice(0, 5));
+                }).catch(err => console.error(err)).finally(() => setSearchLoading(false));
+            } else {
+                setSearchOptions([]);
+            }
+        }, 400); 
+        return () => clearTimeout(timeoutId);
+    }, [inputValue]);
+
+    const handleQuickAdd = (tmdbId: number) => {
+        Shows.add(tmdbId).then(() => {
+            toast.success("Show added to your Tracking Board!");
+            setInputValue("");
+            setSearchOptions([]);
+            loadDashboard(); // Refetch board gracefully
+        }).catch(err => {
+            if(err.response?.status === 400) {
+               toast.error("You are already tracking this show");
+            } else {
+               toast.error("Error adding show");
+            }
+        });
+    };
+
     const timelineData = [
-        { period: "This Week", items: [
+        { period: "THIS WEEK", items: [
             { id: 1, month: "MAY", day: "12", title: "Rick and Morty - S07E01", poster_path: "/WGRQ8FpjkDTzivQJ43t94bOuY0.jpg" }
         ]},
-        { period: "Next Week", items: [
+        { period: "NEXT WEEK", items: [
             { id: 2, month: "MAY", day: "19", title: "The Boys - S04E01", poster_path: "/assets/placeholder.png" },
             { id: 3, month: "MAY", day: "21", title: "The Bear - S03E01", poster_path: "/assets/placeholder.png" }
         ]}
@@ -48,10 +82,73 @@ export default function Dashboard() {
         <Box sx={{ p: { xs: 2, md: 6 }, minHeight: '100vh', backgroundColor: '#f4f5f7' }}>
             <Grid container spacing={5}>
                 
-                {/* LEFT COLUMN: 70% Width (Tracked Shows) */}
+                {/* LEFT COLUMN: 70% Width (Search & Tracked Shows) */}
                 <Grid size={{ xs: 12, md: 8 }}>
-                    <Typography variant="h4" sx={{ color: '#0b1c34', mb: 3, fontWeight: '900', letterSpacing: '-0.5px' }}>
-                        Continue Watching
+                    
+                    {/* Floating Quick Add Search Bar */}
+                    <Box sx={{ position: 'relative', mb: 5, zIndex: 10 }}>
+                        <Autocomplete
+                            freeSolo
+                            options={searchOptions}
+                            getOptionLabel={(option) => typeof option === 'string' ? option : option.name}
+                            onInputChange={(_, newInputValue) => setInputValue(newInputValue)}
+                            inputValue={inputValue}
+                            loading={searchLoading}
+                            clearOnBlur={false}
+                            renderOption={(props, option) => (
+                                <Box component="li" {...props} sx={{ display: 'flex', gap: 2, alignItems: 'center', p: 1.5, borderBottom: '1px solid #f0f0f0' }}>
+                                    <img
+                                        loading="lazy"
+                                        width="44"
+                                        style={{ aspectRatio: '2/3', objectFit: 'cover', borderRadius: '4px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
+                                        src={option.poster_path ? `https://image.tmdb.org/t/p/w200${option.poster_path}` : '/assets/placeholder.png'}
+                                        alt={option.name}
+                                    />
+                                    <Box sx={{ flexGrow: 1 }}>
+                                        <Typography variant="body1" fontWeight="800" color="#0b1c34">{option.name}</Typography>
+                                        <Typography variant="caption" color="text.secondary">
+                                            {option.first_air_date ? new Date(option.first_air_date).getFullYear() : 'Unknown Year'}
+                                        </Typography>
+                                    </Box>
+                                    <IconButton 
+                                        color="primary" 
+                                        onClick={(e) => { e.stopPropagation(); handleQuickAdd(option.id); }}
+                                        sx={{ backgroundColor: 'rgba(11,28,52,0.05)', '&:hover': { backgroundColor: '#0b1c34', color: 'white' } }}
+                                    >
+                                        <AddCircleOutline />
+                                    </IconButton>
+                                </Box>
+                            )}
+                            renderInput={(params) => (
+                                <TextField 
+                                    {...params} 
+                                    placeholder="Quickly add a new show..." 
+                                    variant="outlined"
+                                    slotProps={{
+                                      input: {
+                                        ...params.InputProps,
+                                        startAdornment: (
+                                            <InputAdornment position="start">
+                                                <SearchOutlined sx={{ color: '#0b1c34', ml: 1, fontSize: 28 }} />
+                                            </InputAdornment>
+                                        ),
+                                        sx: {
+                                            backgroundColor: 'white', 
+                                            borderRadius: 8,
+                                            boxShadow: '0 8px 30px rgba(0,0,0,0.05)',
+                                            py: 0.5,
+                                            px: 2,
+                                            '& fieldset': { border: '1px solid rgba(0,0,0,0.05)' } 
+                                        }
+                                      }
+                                    }}
+                                />
+                            )}
+                        />
+                    </Box>
+
+                    <Typography variant="h4" sx={{ color: '#0b1c34', mb: 4, fontWeight: '900', letterSpacing: '-0.5px' }}>
+                        Your Dashboard
                     </Typography>
 
                     {loading ? (
@@ -69,12 +166,10 @@ export default function Dashboard() {
                             <Typography variant="h6" color="#0b1c34" fontWeight="bold" gutterBottom>
                                 No Shows Tracked Yet
                             </Typography>
-                            <Button component={Link} to="/search" variant="contained" sx={{ mt: 2, backgroundColor: '#0b1c34', '&:hover': { backgroundColor: '#132f58' } }}>
-                                Find Shows
-                            </Button>
+                            <Typography color="text.secondary">Use the search bar above to quick-add your first obsession.</Typography>
                         </Paper>
                     ) : (
-                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 3 }}>
+                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 3 }}>
                             {shows.map((show, idx) => {
                                 const progressPct = Math.min(100, Math.round((show.watchedEpisodes / show.totalEpisodes) * 100));
                                 
@@ -91,7 +186,7 @@ export default function Dashboard() {
                                         '&:hover .poster-img': { transform: 'scale(1.04)' }
                                     }}
                                 >
-                                    {/* 2:3 Image Container with Hover and YouTube Progress */}
+                                    {/* 2:3 Image Container with Hover and dual Progress Option A + B */}
                                     <Box sx={{ 
                                         width: '100%', 
                                         aspectRatio: '2/3', 
@@ -109,6 +204,22 @@ export default function Dashboard() {
                                             sx={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94)' }}
                                         />
                                         
+                                        {/* Option B: Floating Percentage Badge */}
+                                        <Box sx={{
+                                            position: 'absolute',
+                                            top: 8, right: 8,
+                                            backgroundColor: 'rgba(11,28,52,0.7)',
+                                            backdropFilter: 'blur(10px)',
+                                            borderRadius: 2,
+                                            px: 1, py: 0.5,
+                                            zIndex: 2,
+                                            boxShadow: '0 2px 10px rgba(0,0,0,0.2)'
+                                        }}>
+                                            <Typography variant="body2" fontWeight="900" color="white" lineHeight={1}>
+                                                {progressPct}%
+                                            </Typography>
+                                        </Box>
+
                                         {/* Hover Overlay with Icon */}
                                         <Box 
                                             className="poster-overlay"
@@ -145,8 +256,8 @@ export default function Dashboard() {
                                                 bottom: 0, left: 0, right: 0,
                                                 height: 4, 
                                                 backgroundColor: 'rgba(255,255,255,0.3)',
-                                                zIndex: 2,
-                                                '& .MuiLinearProgress-bar': { backgroundColor: progressPct === 100 ? '#4cdbba' : '#007FFF' }
+                                                zIndex: 3,
+                                                '& .MuiLinearProgress-bar': { backgroundColor: progressPct === 100 ? '#4cdbba' : '#4cdbba' }
                                             }} 
                                         />
                                     </Box>
@@ -173,43 +284,47 @@ export default function Dashboard() {
 
                 {/* RIGHT COLUMN: 30% Width (Sticky Mini Calendar Timeline) */}
                 <Grid size={{ xs: 12, md: 4 }}>
-                    <Box sx={{ position: 'sticky', top: 24 }}>
+                    <Box sx={{ position: 'sticky', top: 24, zIndex: 1 }}>
                         <Paper sx={{ p: 0, borderRadius: 4, boxShadow: '0 8px 30px rgba(0,0,0,0.06)', overflow: 'hidden', backgroundColor: '#fff' }}>
                             <Box sx={{ backgroundColor: '#0b1c34', p: 3, display: 'flex', alignItems: 'center', gap: 1.5 }}>
                                 <CalendarMonthOutlined sx={{ color: '#64ffda', fontSize: 24 }} />
-                                <Typography variant="h6" fontWeight="bold" color="white">
-                                    Upcoming Schedule
+                                <Typography variant="h6" fontWeight="900" color="white" sx={{ textTransform: 'uppercase', letterSpacing: 1 }}>
+                                    Upcoming
                                 </Typography>
                             </Box>
 
-                            <Box sx={{ p: 3 }}>
+                            <Box sx={{ p: 4 }}>
                                 {loading ? (
-                                    <Stack spacing={3}>
+                                    <Stack spacing={4}>
                                         <Skeleton variant="text" width="60%" />
                                         <Box display="flex" gap={2}>
-                                            <Skeleton variant="rounded" width={40} height={50} />
+                                            <Skeleton variant="rounded" width={56} height={56} />
                                             <Skeleton variant="circular" width={40} height={40} />
                                             <Skeleton variant="text" width="100%" />
                                         </Box>
                                     </Stack>
                                 ) : (
-                                    <Stack spacing={3} divider={<Divider />}>
+                                    <Stack spacing={4} divider={<Divider />}>
                                         {timelineData.map((group, gIdx) => (
                                             <Box key={gIdx}>
-                                                <Typography variant="overline" fontWeight="900" sx={{ color: '#888', display: 'block', mb: 2 }}>
+                                                <Typography variant="overline" fontWeight="900" sx={{ color: '#0b1c34', display: 'block', mb: 2, letterSpacing: 1.5 }}>
                                                     {group.period}
                                                 </Typography>
-                                                <Stack spacing={2}>
+                                                <Stack spacing={3}>
                                                     {group.items.map(item => (
-                                                        <Box key={item.id} sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                                                            {/* Date Block */}
-                                                            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 40, p: 0.5, borderRadius: 1.5, backgroundColor: 'rgba(11,28,52,0.05)' }}>
-                                                                <Typography variant="caption" fontWeight="bold" color="error">{item.month}</Typography>
-                                                                <Typography variant="subtitle1" fontWeight="900" lineHeight={1}>{item.day}</Typography>
+                                                        <Box key={item.id} sx={{ display: 'flex', alignItems: 'center', gap: 2.5 }}>
+                                                            {/* Dark High-Contrast Date Marker */}
+                                                            <Box sx={{ 
+                                                                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                                                                width: 56, height: 56, borderRadius: 3, backgroundColor: '#0b1c34', color: 'white',
+                                                                boxShadow: '0 4px 10px rgba(11,28,52,0.3)' 
+                                                            }}>
+                                                                <Typography variant="caption" fontWeight="900" sx={{ color: '#4cdbba', lineHeight: 1 }}>{item.month}</Typography>
+                                                                <Typography variant="h6" fontWeight="900" lineHeight={1.2}>{item.day}</Typography>
                                                             </Box>
 
                                                             {/* Thumbnail */}
-                                                            <Box sx={{ width: 40, height: 40, borderRadius: '50%', overflow: 'hidden', flexShrink: 0 }}>
+                                                            <Box sx={{ width: 44, height: 44, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                                                                 <img 
                                                                     src={item.poster_path.includes('/assets/') ? item.poster_path : `https://image.tmdb.org/t/p/w200${item.poster_path}`} 
                                                                     alt={item.title} 
@@ -218,7 +333,7 @@ export default function Dashboard() {
                                                             </Box>
 
                                                             {/* Title */}
-                                                            <Typography variant="body2" fontWeight="bold" color="#0b1c34">
+                                                            <Typography variant="body1" fontWeight="800" color="#0b1c34" sx={{ lineHeight: 1.2 }}>
                                                                 {item.title}
                                                             </Typography>
                                                         </Box>
