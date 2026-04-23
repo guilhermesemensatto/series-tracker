@@ -45,7 +45,7 @@ export default function Dashboard() {
                                 <CardMedia
                                     component="img"
                                     height="300"
-                                    image={show.posterPath ? `https://image.tmdb.org/t/p/w500${show.posterPath}` : '/assets/placeholder.png'}
+                                    image={show.poster_path ? `https://image.tmdb.org/t/p/w500${show.poster_path}` : '/assets/placeholder.png'}
                                     alt={show.name}
                                 />
                                 <CardContent>
@@ -53,7 +53,7 @@ export default function Dashboard() {
                                     <Typography variant="body2" sx={{ color: '#ccc', mb: 2, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                                         {show.overview}
                                     </Typography>
-                                    <Chip label={`First Air: ${show.firstAirDate}`} sx={{ background: 'rgba(255,255,255,0.2)', color: 'white' }} />
+                                    <Chip label={`First Air: ${show.first_air_date}`} sx={{ background: 'rgba(255,255,255,0.2)', color: 'white' }} />
                                 </CardContent>
                             </Card>
                         </Grid>

@@ -55,7 +55,7 @@ export default function SearchShows() {
                             <CardMedia
                                 component="img"
                                 height="200"
-                                image={show.posterPath ? `https://image.tmdb.org/t/p/w500${show.posterPath}` : '/assets/placeholder.png'}
+                                image={show.poster_path ? `https://image.tmdb.org/t/p/w500${show.poster_path}` : '/assets/placeholder.png'}
                                 alt={show.name}
                             />
                             <CardContent>
