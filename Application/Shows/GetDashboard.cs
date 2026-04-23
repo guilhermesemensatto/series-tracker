@@ -43,6 +43,7 @@ public class GetDashboard
                 var details = await _tmdbAccessor.GetShowDetailsAsync(show.ExternalShowId);
                 if (details != null)
                 {
+                    details.IsFavorite = show.IsFavorite;
                     result.Add(details);
                 }
             }

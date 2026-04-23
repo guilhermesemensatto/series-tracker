@@ -18,6 +18,8 @@ public class TmdbShowDto
 
     [JsonPropertyName("first_air_date")]
     public string FirstAirDate { get; set; } = string.Empty;
+
+    public bool IsFavorite { get; set; }
 }
 
 public class TmdbSearchResponse

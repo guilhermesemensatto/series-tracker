@@ -29,4 +29,16 @@ public class ShowsController : BaseApiController
     {
         return HandleResult(await Mediator.Send(new CheckInEpisode.Command { ExternalShowId = showId, ExternalEpisodeId = episodeId }));
     }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> RemoveUserShow(int id)
+    {
+        return HandleResult(await Mediator.Send(new RemoveUserShow.Command { ExternalShowId = id }));
+    }
+
+    [HttpPost("{id}/favorite")]
+    public async Task<IActionResult> ToggleFavorite(int id)
+    {
+        return HandleResult(await Mediator.Send(new ToggleFavorite.Command { ExternalShowId = id }));
+    }
 }

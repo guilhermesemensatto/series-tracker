@@ -65,6 +65,8 @@ export const Shows = {
     search: (query: string) => agent.get(`/shows/search?query=${query}`),
     dashboard: () => agent.get('/shows/dashboard'),
     add: (id: number) => agent.post(`/shows/${id}`),
+    remove: (id: number) => agent.delete(`/shows/${id}`),
+    toggleFavorite: (id: number) => agent.post(`/shows/${id}/favorite`, {}),
     checkIn: (showId: number, episodeId: number) => agent.post(`/shows/${showId}/episodes/${episodeId}/checkin`),
 }
 

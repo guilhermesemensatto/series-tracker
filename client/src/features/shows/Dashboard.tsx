@@ -1,9 +1,9 @@
-import { Box, Typography, CardMedia, Grid2 as Grid, Skeleton, Button, LinearProgress, Stack, Paper, Divider, TextField, Autocomplete, InputAdornment, IconButton } from "@mui/material";
+import { Box, Typography, CardMedia, Grid2 as Grid, Skeleton, Button, LinearProgress, Stack, Paper, Divider, TextField, Autocomplete, InputAdornment, IconButton, Menu, MenuItem, ListItemIcon, ListItemText } from "@mui/material";
 import { useEffect, useState } from "react";
 import { Shows } from "../../lib/api/agent";
 import { toast } from "react-toastify";
 import { Link } from "react-router";
-import { CalendarMonthOutlined, SearchOutlined, AddCircleOutline } from "@mui/icons-material";
+import { CalendarMonthOutlined, SearchOutlined, AddCircleOutline, MoreVert, Star, StarBorder, DeleteOutline } from "@mui/icons-material";
 
 const augmentShowData = (show: any, idx: number) => {
     const isMockReturning = idx % 2 === 0;
@@ -71,6 +71,39 @@ export default function Dashboard() {
             }
         });
     };
+
+    const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+    const [selectedShow, setSelectedShow] = useState<any>(null);
+
+    const handleMenuOpen = (event: React.MouseEvent<HTMLButtonElement>, show: any) => {
+        event.preventDefault();
+        event.stopPropagation();
+        setAnchorEl(event.currentTarget);
+        setSelectedShow(show);
+    };
+
+    const handleMenuClose = (event?: React.MouseEvent) => {
+        if(event) { event.preventDefault(); event.stopPropagation(); }
+        setAnchorEl(null);
+        setTimeout(() => setSelectedShow(null), 200); 
+    };
+
+    const handleToggleFavorite = () => {
+        if(!selectedShow) return;
+        Shows.toggleFavorite(selectedShow.id).then(() => {
+            loadDashboard(); 
+        });
+        handleMenuClose();
+    }
+
+    const handleRemoveShow = () => {
+         if(!selectedShow) return;
+         Shows.remove(selectedShow.id).then(() => {
+             toast.success("Show removed!");
+             loadDashboard();
+         });
+         handleMenuClose();
+    }
 
     const timelineData = [
         { period: "THIS WEEK", items: [
@@ -185,7 +218,7 @@ export default function Dashboard() {
                         </Paper>
                     ) : (
                         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 3 }}>
-                            {shows.map((show, idx) => {
+                            {[...shows].sort((a, b) => (b.isFavorite ? 1 : 0) - (a.isFavorite ? 1 : 0)).map((show, idx) => {
                                 const progressPct = Math.min(100, Math.round((show.watchedEpisodes / show.totalEpisodes) * 100));
                                 
                                 return (
@@ -198,6 +231,7 @@ export default function Dashboard() {
                                         display: 'flex',
                                         flexDirection: 'column',
                                         '&:hover .poster-overlay': { opacity: 1 },
+                                        '&:hover .poster-dots': { opacity: 1 },
                                         '&:hover .poster-img': { transform: 'scale(1.04)' }
                                     }}
                                 >
@@ -218,6 +252,26 @@ export default function Dashboard() {
                                             alt={show.name}
                                             sx={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94)' }}
                                         />
+
+                                        {/* 3 Dots Context Menu */}
+                                        <IconButton 
+                                            className="poster-dots"
+                                            onClick={(e) => handleMenuOpen(e, show)}
+                                            sx={{ 
+                                                position: 'absolute', top: 4, left: 4, zIndex: 5, 
+                                                color: 'white', backgroundColor: 'rgba(0,0,0,0.3)', 
+                                                opacity: show.isFavorite ? 1 : 0, transition: 'opacity 0.2s',
+                                                '&:hover': { backgroundColor: 'rgba(0,0,0,0.8)' },
+                                                width: 32, height: 32
+                                            }}
+                                        >
+                                            <MoreVert fontSize="small" />
+                                        </IconButton>
+
+                                        {/* Favorite Star Badge */}
+                                        {show.isFavorite && (
+                                            <Star sx={{ position: 'absolute', top: 8, right: 46, color: '#fbc02d', zIndex: 4, fontSize: 24, filter: 'drop-shadow(0px 2px 4px rgba(0,0,0,0.5))' }} />
+                                        )}
                                         
                                         {/* Option B: Floating Percentage Badge */}
                                         <Box sx={{
@@ -364,6 +418,28 @@ export default function Dashboard() {
                 </Grid>
                 
             </Grid>
+
+            {/* Context Menu for Cards */}
+            <Menu
+                anchorEl={anchorEl}
+                open={Boolean(anchorEl)}
+                onClose={handleMenuClose}
+                onClick={handleMenuClose} 
+                sx={{ '& .MuiPaper-root': { borderRadius: 3, minWidth: 160, boxShadow: '0 8px 30px rgba(0,0,0,0.1)' }, zIndex: 9999 }}
+            >
+                <MenuItem onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleToggleFavorite(); }}>
+                    <ListItemIcon>
+                        {selectedShow?.isFavorite ? <StarBorder fontSize="small" /> : <Star fontSize="small" color="warning" />}
+                    </ListItemIcon>
+                    <ListItemText>{selectedShow?.isFavorite ? "Unfavorite" : "Favorite"}</ListItemText>
+                </MenuItem>
+                <MenuItem onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleRemoveShow(); }} sx={{ color: 'error.main' }}>
+                    <ListItemIcon>
+                        <DeleteOutline fontSize="small" color="error" />
+                    </ListItemIcon>
+                    <ListItemText>Remove</ListItemText>
+                </MenuItem>
+            </Menu>
         </Box>
     );
 }
