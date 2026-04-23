@@ -21,6 +21,7 @@ export default function Dashboard() {
     const [loading, setLoading] = useState(true);
 
     const [inputValue, setInputValue] = useState("");
+    const [value, setValue] = useState<any>(null);
     const [searchOptions, setSearchOptions] = useState<any[]>([]);
     const [searchLoading, setSearchLoading] = useState(false);
 
@@ -57,6 +58,7 @@ export default function Dashboard() {
         Shows.add(tmdbId).then(() => {
             toast.success("Show added to your Tracking Board!");
             setInputValue("");
+            setValue(null);
             setSearchOptions([]);
             loadDashboard(); // Refetch board gracefully
         }).catch(err => {
@@ -91,6 +93,8 @@ export default function Dashboard() {
                             freeSolo
                             options={searchOptions}
                             getOptionLabel={(option) => typeof option === 'string' ? option : option.name}
+                            value={value}
+                            onChange={(_, newValue) => setValue(newValue)}
                             onInputChange={(_, newInputValue) => setInputValue(newInputValue)}
                             inputValue={inputValue}
                             loading={searchLoading}
