@@ -3,7 +3,7 @@ import Box from '@mui/material/Box';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import { Container, LinearProgress, MenuItem } from '@mui/material';
-import { Group } from '@mui/icons-material';
+import { LiveTvOutlined } from '@mui/icons-material';
 import { NavLink } from 'react-router';
 import MenuItemLink from '../shared/components/MenuItemLink';
 import { useStore } from '../../lib/hooks/useStore';
@@ -18,19 +18,23 @@ export default function NavBar() {
     return (
         <Box sx={{ flexGrow: 1 }}>
             <AppBar position="static"
+                elevation={0}
                 sx={{
-                    backgroundImage: 'linear-gradient(135deg, #182a73 0%, #218aae 69%, #20a7ac 89%)',
+                    backgroundColor: '#0a192f',
+                    borderBottom: '1px solid rgba(255,255,255,0.1)',
                     position: 'relative'
                 }}>
                 <Container maxWidth='xl'>
-                    <Toolbar sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Toolbar sx={{ display: 'flex', justifyContent: 'space-between', height: 80 }}>
                         <Box>
-                            <MenuItem component={NavLink} to='/dashboard' sx={{ display: 'flex', gap: 2 }}>
-                                <Group fontSize='large' />
-                                <Typography variant="h4" fontWeight='bold'> Series Tracker</Typography>
+                            <MenuItem component={NavLink} to='/dashboard' sx={{ display: 'flex', gap: 2, '&:hover': { background: 'transparent' } }}>
+                                <LiveTvOutlined fontSize='large' sx={{ color: '#64ffda' }}/>
+                                <Typography variant="h5" fontWeight='900' sx={{ letterSpacing: 1.5, color: 'white' }}>
+                                    Series Tracker
+                                </Typography>
                             </MenuItem>
                         </Box>
-                        <Box sx={{ display: 'flex' }}>
+                        <Box sx={{ display: 'flex', gap: 4 }}>
                             <MenuItemLink to='/dashboard'>
                                 Meu Painel
                             </MenuItemLink>
