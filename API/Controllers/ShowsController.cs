@@ -18,6 +18,12 @@ public class ShowsController : BaseApiController
         return HandleResult(await Mediator.Send(new GetDashboard.Query()));
     }
 
+    [HttpGet("details/{id}")]
+    public async Task<IActionResult> GetShowDetails(int id)
+    {
+        return HandleResult(await Mediator.Send(new GetShowDetails.Query { Id = id }));
+    }
+
     [HttpPost("{id}")]
     public async Task<IActionResult> AddUserShow(int id)
     {

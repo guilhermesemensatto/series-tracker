@@ -1,83 +1,66 @@
-import { Box, Typography, Grid2 as Grid, Paper, Chip, LinearProgress, Tabs, Tab, IconButton, Stack, Avatar, Button, Divider } from "@mui/material";
+import { Box, Typography, Grid2 as Grid, Paper, Chip, LinearProgress, Tabs, Tab, IconButton, Stack, Button, Divider } from "@mui/material";
 import { VisibilityOutlined, VisibilityOffOutlined, PlayArrow, InfoOutlined } from "@mui/icons-material";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams } from "react-router";
-
-// --- MOCK DATA ---
-const MOCK_SHOW = {
-    id: 76479,
-    name: "The Boys",
-    overview: "A group of vigilantes known informally as \"The Boys\" set out to take down corrupt superheroes with no more than blue-collar grit and a willingness to fight dirty.",
-    status: "Returning Series",
-    network: "Amazon",
-    runtime: "60m",
-    genres: ["Sci-Fi & Fantasy", "Action & Adventure"],
-    backdrop_path: "https://images.unsplash.com/photo-1549692520-acc6669e2f0c?q=80&w=1920&auto=format&fit=crop", 
-    poster_path: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=500&auto=format&fit=crop",
-    totalEpisodes: 32,
-    watchState: {
-        watchedCount: 22,
-        upNext: { season: 3, episode: 7, title: "Here Comes a Candle to Light You to Bed" }
-    },
-    seasons: [
-        {
-            seasonNumber: 1,
-            episodes: [
-                { episodeNumber: 1, title: "The Name of the Game", airDate: "2019-07-25", watched: true },
-                { episodeNumber: 2, title: "Cherry", airDate: "2019-07-25", watched: true },
-                { episodeNumber: 3, title: "Get Some", airDate: "2019-07-25", watched: true },
-            ]
-        },
-        {
-            seasonNumber: 2,
-            episodes: [
-                { episodeNumber: 1, title: "The Big Ride", airDate: "2020-09-04", watched: true },
-                { episodeNumber: 2, title: "Proper Preparation and Planning", airDate: "2020-09-04", watched: true },
-            ]
-        },
-        {
-            seasonNumber: 3,
-            episodes: [
-                { episodeNumber: 1, title: "Payback", airDate: "2022-06-02", watched: true },
-                { episodeNumber: 2, title: "The Only Man In The Sky", airDate: "2022-06-02", watched: true },
-                { episodeNumber: 3, title: "Barbary Coast", airDate: "2022-06-02", watched: true },
-                { episodeNumber: 4, title: "Glorious Five Year Plan", airDate: "2022-06-09", watched: true },
-                { episodeNumber: 5, title: "The Last Time to Look on This World of Lies", airDate: "2022-06-16", watched: true },
-                { episodeNumber: 6, title: "Herogasm", airDate: "2022-06-23", watched: true },
-                { episodeNumber: 7, title: "Here Comes a Candle to Light You to Bed", airDate: "2022-06-30", watched: false },
-                { episodeNumber: 8, title: "The Instant White-Hot Wild", airDate: "2022-07-07", watched: false },
-            ]
-        }
-    ],
-    cast: [
-        { name: "Karl Urban", role: "Billy Butcher", img: "https://image.tmdb.org/t/p/w200/nNn10FevqQvK2jWw8BohD3Ztoz.jpg" },
-        { name: "Jack Quaid", role: "Hughie Campbell", img: "https://image.tmdb.org/t/p/w200/nNn10FevqQvK2jWw8BohD3Ztoz.jpg" },
-        { name: "Antony Starr", role: "Homelander", img: "https://image.tmdb.org/t/p/w200/nNn10FevqQvK2jWw8BohD3Ztoz.jpg" }
-    ],
-    providers: [
-        { name: "Amazon Prime", logo: "https://image.tmdb.org/t/p/w200/ifhbNuuVnlwYy5oXAob0385I0B.jpg" }
-    ]
-};
+import { Shows } from "../../lib/api/agent";
+import { toast } from "react-toastify";
 
 export default function ShowDetails() {
     const { id } = useParams();
-    // Simulate finding the show. In a real app we'll fetch from API via ID.
-    const show = MOCK_SHOW; 
     
-    // Internal Mock State to allow UI toggle
-    const [seasons, setSeasons] = useState(show.seasons);
-    const [selectedSeasonTab, setSelectedSeasonTab] = useState(2); // Defaulting to season 3 (idx 2)
-    const [watchedCount, setWatchedCount] = useState(show.watchState.watchedCount);
+    const [show, setShow] = useState<any>(null);
+    const [loading, setLoading] = useState(true);
+    const [selectedSeasonTab, setSelectedSeasonTab] = useState(0);
 
-    const toggleWatchState = (sIdx: number, eIdx: number) => {
-        const newSeasons = [...seasons];
-        const isWatched = newSeasons[sIdx].episodes[eIdx].watched;
-        newSeasons[sIdx].episodes[eIdx].watched = !isWatched;
-        setSeasons(newSeasons);
-        setWatchedCount(prev => isWatched ? prev - 1 : prev + 1);
+    const loadShow = () => {
+        if (!id) return;
+        Shows.details(id).then(data => {
+            setShow(data);
+            
+            if (data.watchState?.upNext) {
+                const nextSeasonIdx = data.seasons.findIndex((s: any) => s.seasonNumber === data.watchState.upNext.season);
+                if (nextSeasonIdx !== -1) setSelectedSeasonTab(nextSeasonIdx);
+            } else if (data.seasons?.length > 0) {
+                setSelectedSeasonTab(0);
+            }
+        }).catch(() => {
+            toast.error("Failed to load show details");
+        }).finally(() => setLoading(false));
+    };
+
+    useEffect(() => {
+        loadShow();
+    }, [id]);
+
+    const toggleWatchState = (episodeId: number) => {
+        if (!show || !id) return;
+        
+        // Optimistically update UI
+        const newShow = { ...show };
+        
+        for (const season of newShow.seasons) {
+            const ep = season.episodes.find((e: any) => e.id === episodeId);
+            if (ep) {
+                ep.watched = !ep.watched;
+                newShow.watchState.watchedCount += ep.watched ? 1 : -1;
+                break;
+            }
+        }
+        setShow(newShow);
+
+        // Background sync
+        Shows.checkIn(parseInt(id), episodeId).then(() => {
+            loadShow(); // Refresh correct Up Next logic
+        }).catch(() => {
+            toast.error("Failed to sync progress");
+            loadShow(); // Revert on failure
+        });
     }
 
-    const progressPct = Math.min(100, Math.round((watchedCount / show.totalEpisodes) * 100));
+    if (loading) return <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: '#f4f5f7' }}><LinearProgress sx={{ width: '50%' }} /></Box>;
+    if (!show) return <Box sx={{ p: 10, textAlign: 'center' }}><Typography variant="h5">Show not found.</Typography></Box>;
+
+    const progressPct = show.totalEpisodes > 0 ? Math.min(100, Math.round((show.watchState.watchedCount / show.totalEpisodes) * 100)) : 0;
 
     return (
         <Box sx={{ minHeight: '100vh', backgroundColor: '#f4f5f7', pb: 10 }}>
@@ -88,7 +71,7 @@ export default function ShowDetails() {
                 minHeight: { xs: 500, md: 400 },
                 display: 'flex',
                 alignItems: 'center',
-                backgroundImage: `url(${show.backdrop_path.startsWith('http') ? show.backdrop_path : `https://image.tmdb.org/t/p/original${show.backdrop_path}`})`,
+                backgroundImage: `url(${show.backdropPath ? (show.backdropPath.startsWith('http') ? show.backdropPath : `https://image.tmdb.org/t/p/original${show.backdropPath}`) : '/assets/placeholder.png'})`,
                 backgroundSize: 'cover',
                 backgroundPosition: 'top center'
             }}>
@@ -107,7 +90,7 @@ export default function ShowDetails() {
                             boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
                             overflow: 'hidden'
                         }}>
-                             <img src={show.poster_path.startsWith('http') ? show.poster_path : `https://image.tmdb.org/t/p/w500${show.poster_path}`} alt={show.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                             <img src={show.posterPath ? (show.posterPath.startsWith('http') ? show.posterPath : `https://image.tmdb.org/t/p/w500${show.posterPath}`) : '/assets/placeholder.png'} alt={show.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                         </Box>
                     </Grid>
 
@@ -135,7 +118,7 @@ export default function ShowDetails() {
                                     Overall Progress
                                 </Typography>
                                 <Typography variant="subtitle2" fontWeight="bold" color="white">
-                                    {watchedCount} of {show.totalEpisodes} ({progressPct}%)
+                                    {show.watchState.watchedCount} of {show.totalEpisodes} ({progressPct}%)
                                 </Typography>
                             </Box>
                             <LinearProgress 
@@ -154,28 +137,31 @@ export default function ShowDetails() {
             </Box>
 
             {/* QUICK ACTION BANNER */}
-            <Box sx={{ px: { xs: 2, md: 10 }, mt: -3, position: 'relative', zIndex: 10 }}>
-                <Paper sx={{ p: 0, borderRadius: 4, boxShadow: '0 10px 40px rgba(0,0,0,0.1)', display: 'flex', overflow: 'hidden', alignItems: 'center' }}>
-                    <Box sx={{ backgroundColor: '#0b1c34', p: 3, display: 'flex', flexDirection: 'column', minWidth: 200, justifyContent: 'center' }}>
-                        <Typography variant="overline" color="#4cdbba" fontWeight="900" sx={{ lineHeight: 1, mb: 1 }}>Up Next</Typography>
-                        <Typography variant="h6" color="white" fontWeight="900" sx={{ lineHeight: 1.2 }}>
-                            S0{show.watchState.upNext.season}E0{show.watchState.upNext.episode}
-                        </Typography>
-                    </Box>
-                    <Box sx={{ p: 3, flexGrow: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
-                        <Typography variant="h6" fontWeight="800" color="#0b1c34">
-                            {show.watchState.upNext.title}
-                        </Typography>
-                        <Button 
-                            variant="contained" 
-                            startIcon={<PlayArrow />}
-                            sx={{ backgroundColor: '#4cdbba', color: '#0b1c34', fontWeight: '900', px: 4, py: 1.5, borderRadius: 8, '&:hover': { backgroundColor: '#3ec0a3' } }}
-                        >
-                            Mark as Watched
-                        </Button>
-                    </Box>
-                </Paper>
-            </Box>
+            {show.watchState.upNext && (
+                <Box sx={{ px: { xs: 2, md: 10 }, mt: -3, position: 'relative', zIndex: 10 }}>
+                    <Paper sx={{ p: 0, borderRadius: 4, boxShadow: '0 10px 40px rgba(0,0,0,0.1)', display: 'flex', overflow: 'hidden', alignItems: 'center' }}>
+                        <Box sx={{ backgroundColor: '#0b1c34', p: 3, display: 'flex', flexDirection: 'column', minWidth: 200, justifyContent: 'center' }}>
+                            <Typography variant="overline" color="#4cdbba" fontWeight="900" sx={{ lineHeight: 1, mb: 1 }}>Up Next</Typography>
+                            <Typography variant="h6" color="white" fontWeight="900" sx={{ lineHeight: 1.2 }}>
+                                S{show.watchState.upNext.season.toString().padStart(2, '0')}E{show.watchState.upNext.episode.toString().padStart(2, '0')}
+                            </Typography>
+                        </Box>
+                        <Box sx={{ p: 3, flexGrow: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
+                            <Typography variant="h6" fontWeight="800" color="#0b1c34">
+                                {show.watchState.upNext.title}
+                            </Typography>
+                            <Button 
+                                variant="contained" 
+                                startIcon={<PlayArrow />}
+                                onClick={() => toggleWatchState(show.watchState.upNext.id)}
+                                sx={{ backgroundColor: '#4cdbba', color: '#0b1c34', fontWeight: '900', px: 4, py: 1.5, borderRadius: 8, '&:hover': { backgroundColor: '#3ec0a3' } }}
+                            >
+                                Mark as Watched
+                            </Button>
+                        </Box>
+                    </Paper>
+                </Box>
+            )}
 
             {/* 2. TWO-COLUMN LAYOUT */}
             <Grid container spacing={5} sx={{ px: { xs: 2, md: 10 }, mt: 5 }}>
@@ -191,14 +177,14 @@ export default function ShowDetails() {
                                 scrollButtons="auto"
                                 sx={{ '& .MuiTab-root': { fontWeight: '800', textTransform: 'none', fontSize: '1rem', color: '#7a869a' }, '& .Mui-selected': { color: '#0b1c34' }, '& .MuiTabs-indicator': { backgroundColor: '#0b1c34', height: 3, borderRadius: '3px 3px 0 0' } }}
                             >
-                                {seasons.map((s, idx) => (
+                                {show.seasons && show.seasons.map((s: any, idx: number) => (
                                     <Tab key={idx} label={`Season ${s.seasonNumber}`} />
                                 ))}
                             </Tabs>
                         </Box>
                         
                         <Stack divider={<Divider />} sx={{ p: 0 }}>
-                            {seasons[selectedSeasonTab].episodes.map((ep, eIdx) => (
+                            {show.seasons && show.seasons[selectedSeasonTab]?.episodes.map((ep: any, eIdx: number) => (
                                 <Box 
                                     key={eIdx} 
                                     sx={{ 
@@ -221,7 +207,7 @@ export default function ShowDetails() {
                                     </Box>
 
                                     <IconButton 
-                                        onClick={() => toggleWatchState(selectedSeasonTab, eIdx)}
+                                        onClick={() => toggleWatchState(ep.id)}
                                         sx={{ 
                                             color: ep.watched ? '#4cdbba' : '#cbd5e1', 
                                             border: '2px solid', 
@@ -249,48 +235,17 @@ export default function ShowDetails() {
                             
                             <Stack spacing={2}>
                                 <Box>
-                                    <Typography variant="caption" fontWeight="bold" color="text.secondary" textTransform="uppercase">Network</Typography>
-                                    <Typography variant="body1" fontWeight="800" color="#0b1c34">{show.network}</Typography>
+                                    <Typography variant="caption" fontWeight="bold" color="text.secondary" textTransform="uppercase">Networks</Typography>
+                                    <Typography variant="body1" fontWeight="800" color="#0b1c34">{show.networks || "Unknown"}</Typography>
                                 </Box>
                                 <Box>
                                     <Typography variant="caption" fontWeight="bold" color="text.secondary" textTransform="uppercase">Genres</Typography>
-                                    <Typography variant="body1" fontWeight="800" color="#0b1c34">{show.genres.join(', ')}</Typography>
+                                    <Typography variant="body1" fontWeight="800" color="#0b1c34">{show.genres || "N/A"}</Typography>
                                 </Box>
                             </Stack>
                         </Paper>
 
-                        {/* Where to Watch */}
-                        <Paper sx={{ p: 4, borderRadius: 4, boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
-                            <Typography variant="h6" fontWeight="900" color="#0b1c34" mb={3}>
-                                Where to Watch
-                            </Typography>
-                            <Box display="flex" gap={2}>
-                                {show.providers.map((p, idx) => (
-                                    <Box key={idx} sx={{ width: 56, height: 56, borderRadius: 3, overflow: 'hidden', boxShadow: '0 4px 10px rgba(0,0,0,0.1)' }}>
-                                        <img src={p.logo} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                                    </Box>
-                                ))}
-                            </Box>
-                        </Paper>
-
-                        {/* Cast */}
-                        <Paper sx={{ p: 4, borderRadius: 4, boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
-                            <Typography variant="h6" fontWeight="900" color="#0b1c34" mb={3}>
-                                Top Cast
-                            </Typography>
-                            <Stack spacing={3}>
-                                {show.cast.map((c, idx) => (
-                                    <Box key={idx} display="flex" alignItems="center" gap={2}>
-                                        <Avatar src={'/assets/placeholder.png'} sx={{ width: 48, height: 48 }} />
-                                        <Box>
-                                            <Typography variant="body2" fontWeight="800" color="#0b1c34">{c.name}</Typography>
-                                            <Typography variant="caption" fontWeight="600" color="text.secondary">{c.role}</Typography>
-                                        </Box>
-                                    </Box>
-                                ))}
-                            </Stack>
-                        </Paper>
-
+                        {/* Providers and Cast hidden dynamically to preserve structural integrity for future syncing */}
                     </Stack>
                 </Grid>
 

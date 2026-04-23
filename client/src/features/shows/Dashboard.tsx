@@ -30,8 +30,7 @@ export default function Dashboard() {
 
     const loadDashboard = () => {
         setLoading(true);
-        Shows.dashboard().then(response => {
-            const data = response.data;
+        Shows.dashboard().then(data => {
             const augmented = (data.trackedShows || []).map((s: any, idx: number) => augmentShowData(s, idx));
             setShows(augmented);
             setTimelineData(data.upcomingTimeline || []);

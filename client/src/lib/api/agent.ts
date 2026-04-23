@@ -21,12 +21,10 @@ agent.interceptors.request.use(config => {
 
 agent.interceptors.response.use(
     async response => {
-        await sleep(1000);
         store.uiStore.isIdle();
         return response;
     },
     async error => {
-        await sleep(1000);
         store.uiStore.isIdle();
 
         const { status, data } = error.response;
@@ -61,13 +59,21 @@ agent.interceptors.response.use(
         return Promise.reject(error);
     }
 );
+
+const requests = {
+    get: <T>(url: string) => agent.get<T>(url).then(response => response.data),
+    post: <T>(url: string, body: {}) => agent.post<T>(url, body).then(response => response.data),
+    delete: <T>(url: string) => agent.delete<T>(url).then(response => response.data),
+}
+
 export const Shows = {
     search: (query: string) => agent.get(`/shows/search?query=${query}`),
-    dashboard: () => agent.get('/shows/dashboard'),
-    add: (id: number) => agent.post(`/shows/${id}`),
-    remove: (id: number) => agent.delete(`/shows/${id}`),
-    toggleFavorite: (id: number) => agent.post(`/shows/${id}/favorite`, {}),
-    checkIn: (showId: number, episodeId: number) => agent.post(`/shows/${showId}/episodes/${episodeId}/checkin`),
+    dashboard: () => requests.get<any>('/shows/dashboard'),
+    details: (id: string) => requests.get<any>(`/shows/details/${id}`),
+    add: (id: number) => requests.post<void>(`/shows/${id}`, {}),
+    remove: (id: number) => requests.delete<void>(`/shows/${id}`),
+    toggleFavorite: (id: number) => requests.post<void>(`/shows/${id}/favorite`, {}),
+    checkIn: (showId: number, episodeId: number) => requests.post<void>(`/shows/${showId}/episodes/${episodeId}/checkin`, {}),
 }
 
 export default agent;
