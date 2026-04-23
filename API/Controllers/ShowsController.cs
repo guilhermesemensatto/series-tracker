@@ -1,0 +1,32 @@
+using Application.Shows;
+using Application.Shows.TMDB;
+using Microsoft.AspNetCore.Mvc;
+
+namespace API.Controllers;
+
+public class ShowsController : BaseApiController
+{
+    [HttpGet("search")]
+    public async Task<IActionResult> Search([FromQuery] string query)
+    {
+        return HandleResult(await Mediator.Send(new Search.Query { SearchTerm = query }));
+    }
+
+    [HttpGet("dashboard")]
+    public async Task<IActionResult> Dashboard()
+    {
+        return HandleResult(await Mediator.Send(new GetDashboard.Query()));
+    }
+
+    [HttpPost("{id}")]
+    public async Task<IActionResult> AddUserShow(int id)
+    {
+        return HandleResult(await Mediator.Send(new AddUserShow.Command { ExternalShowId = id }));
+    }
+
+    [HttpPost("{showId}/episodes/{episodeId}/checkin")]
+    public async Task<IActionResult> CheckInEpisode(int showId, int episodeId)
+    {
+        return HandleResult(await Mediator.Send(new CheckInEpisode.Command { ExternalShowId = showId, ExternalEpisodeId = episodeId }));
+    }
+}
