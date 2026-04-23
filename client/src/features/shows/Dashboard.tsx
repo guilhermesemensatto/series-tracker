@@ -39,8 +39,8 @@ export default function Dashboard() {
             { id: 1, month: "MAY", day: "12", title: "Rick and Morty - S07E01", poster_path: "/WGRQ8FpjkDTzivQJ43t94bOuY0.jpg" }
         ]},
         { period: "Next Week", items: [
-            { id: 2, month: "MAY", day: "19", title: "The Boys - S04E01", poster_path: "/2qjsnZqF7C6qHl8Iq7XqJ9P0A1a.jpg" },
-            { id: 3, month: "MAY", day: "21", title: "The Bear - S03E01", poster_path: "/qxbJqH7FpInZ7N7K4oJ7d8oZzC.jpg" }
+            { id: 2, month: "MAY", day: "19", title: "The Boys - S04E01", poster_path: "/assets/placeholder.png" },
+            { id: 3, month: "MAY", day: "21", title: "The Bear - S03E01", poster_path: "/assets/placeholder.png" }
         ]}
     ];
 
@@ -197,7 +197,11 @@ export default function Dashboard() {
 
                                                             {/* Thumbnail */}
                                                             <Box sx={{ width: 40, height: 40, borderRadius: '50%', overflow: 'hidden', flexShrink: 0 }}>
-                                                                <img src={`https://image.tmdb.org/t/p/w200${item.poster_path}`} alt={item.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                                                <img 
+                                                                    src={item.poster_path.includes('/assets/') ? item.poster_path : `https://image.tmdb.org/t/p/w200${item.poster_path}`} 
+                                                                    alt={item.title} 
+                                                                    style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                                                                />
                                                             </Box>
 
                                                             {/* Title */}
