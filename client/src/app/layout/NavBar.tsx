@@ -25,20 +25,17 @@ export default function NavBar() {
                 <Container maxWidth='xl'>
                     <Toolbar sx={{ display: 'flex', justifyContent: 'space-between' }}>
                         <Box>
-                            <MenuItem component={NavLink} to='/' sx={{ display: 'flex', gap: 2 }}>
+                            <MenuItem component={NavLink} to='/dashboard' sx={{ display: 'flex', gap: 2 }}>
                                 <Group fontSize='large' />
-                                <Typography variant="h4" fontWeight='bold'> Reactivities</Typography>
+                                <Typography variant="h4" fontWeight='bold'> Series Tracker</Typography>
                             </MenuItem>
                         </Box>
                         <Box sx={{ display: 'flex' }}>
-                            <MenuItemLink to='/activities'>
-                                Activities
+                            <MenuItemLink to='/dashboard'>
+                                Meu Painel
                             </MenuItemLink>
-                            <MenuItemLink to='/counter'>
-                                Counter
-                            </MenuItemLink>
-                            <MenuItemLink to='/errors'>
-                                errors
+                            <MenuItemLink to='/search'>
+                                Buscar Séries
                             </MenuItemLink>
                         </Box>
                         <Box display={'flex'} alignItems={'center'}>

@@ -61,5 +61,11 @@ agent.interceptors.response.use(
         return Promise.reject(error);
     }
 );
+export const Shows = {
+    search: (query: string) => agent.get(`/shows/search?query=${query}`),
+    dashboard: () => agent.get('/shows/dashboard'),
+    add: (id: number) => agent.post(`/shows/${id}`),
+    checkIn: (showId: number, episodeId: number) => agent.post(`/shows/${showId}/episodes/${episodeId}/checkin`),
+}
 
 export default agent;
