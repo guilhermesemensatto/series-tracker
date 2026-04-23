@@ -37,7 +37,7 @@ export default function HomePage() {
                         <Grid container spacing={4} justifyContent="center">
                             <Grid size={{ xs: 6 }}>
                                 <Box sx={{ position: 'relative' }}>
-                                    <img src="https://image.tmdb.org/t/p/w500/cvhNj9eoRMBlSaG2JQ0xGcsOu08.jpg" alt="Rich and Morty" style={{ width: '100%', aspectRatio: '2/3', objectFit: 'cover', borderRadius: 8, boxShadow: '0 8px 30px rgba(0,0,0,0.15)' }} />
+                                    <img src="https://image.tmdb.org/t/p/w500/WGRQ8FpjkDTzivQJ43t94bOuY0.jpg" alt="Rich and Morty" style={{ width: '100%', aspectRatio: '2/3', objectFit: 'cover', borderRadius: 8, boxShadow: '0 8px 30px rgba(0,0,0,0.15)' }} />
                                     <Paper elevation={8} sx={{ position: 'absolute', bottom: -20, right: -40, p: 2, borderRadius: 3, display: 'flex', alignItems: 'center', gap: 1 }}>
                                         <CalendarMonthOutlined sx={{ color: '#e53935' }}/>
                                         <Typography variant="body2" fontWeight="bold">Season 9 Coming May 2026!</Typography>
@@ -46,7 +46,7 @@ export default function HomePage() {
                             </Grid>
                             <Grid size={{ xs: 6 }}>
                                 <Box sx={{ position: 'relative', pt: 6 }}>
-                                    <img src="https://image.tmdb.org/t/p/w500/Awa8K1o8sKiv9O1JbH7e68M9sB4.jpg" alt="Anime" style={{ width: '100%', aspectRatio: '2/3', objectFit: 'cover', borderRadius: 8, boxShadow: '0 8px 30px rgba(0,0,0,0.15)' }} />
+                                    <img src="https://image.tmdb.org/t/p/w500/kQFPw9W3EO6ZLhg3TI782edq9Fr.jpg" alt="Anime" style={{ width: '100%', aspectRatio: '2/3', objectFit: 'cover', borderRadius: 8, boxShadow: '0 8px 30px rgba(0,0,0,0.15)' }} />
                                     <Paper elevation={8} sx={{ position: 'absolute', top: 20, left: -40, p: 2, borderRadius: 3, backgroundColor: '#0a192f', color: 'white' }}>
                                         <Typography variant="body2" fontWeight="bold">Next Episode in 2 days</Typography>
                                     </Paper>
