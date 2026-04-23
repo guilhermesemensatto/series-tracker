@@ -36,7 +36,7 @@ export default function NavBar() {
                         </Box>
                         <Box sx={{ display: 'flex', gap: 4 }}>
                             <MenuItemLink to='/dashboard'>
-                                Meu Painel
+                                Dashboard
                             </MenuItemLink>
                         </Box>
                         <Box display={'flex'} alignItems={'center'}>

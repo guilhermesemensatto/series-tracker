@@ -36,6 +36,12 @@ public class ShowsController : BaseApiController
         return HandleResult(await Mediator.Send(new CheckInEpisode.Command { ShowId = showId, EpisodeId = episodeId }));
     }
 
+    [HttpPost("{showId}/seasons/{seasonNumber}/checkin")]
+    public async Task<IActionResult> CheckInSeason(int showId, int seasonNumber)
+    {
+        return HandleResult(await Mediator.Send(new CheckInSeason.Command { ShowId = showId, SeasonNumber = seasonNumber }));
+    }
+
     [HttpDelete("{id}")]
     public async Task<IActionResult> RemoveUserShow(int id)
     {

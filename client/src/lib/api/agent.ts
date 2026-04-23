@@ -74,6 +74,7 @@ export const Shows = {
     remove: (id: number) => requests.delete<void>(`/shows/${id}`),
     toggleFavorite: (id: number) => requests.post<void>(`/shows/${id}/favorite`, {}),
     checkIn: (showId: number, episodeId: number) => requests.post<void>(`/shows/${showId}/episodes/${episodeId}/checkin`, {}),
+    checkInSeason: (showId: number, seasonNumber: number) => requests.post<void>(`/shows/${showId}/seasons/${seasonNumber}/checkin`, {}),
 }
 
 export default agent;

@@ -1,5 +1,5 @@
-import { Box, Typography, Grid2 as Grid, Paper, Chip, LinearProgress, Tabs, Tab, IconButton, Stack, Button, Divider } from "@mui/material";
-import { VisibilityOutlined, VisibilityOffOutlined, PlayArrow, InfoOutlined } from "@mui/icons-material";
+import { Box, Typography, Grid2 as Grid, Paper, Chip, LinearProgress, Tabs, Tab, IconButton, Stack, Button, Divider, List, ListItem, ListItemText, Skeleton, Container } from "@mui/material";
+import { VisibilityOutlined, Visibility, PlayArrow, CheckCircleOutline, InfoOutlined } from "@mui/icons-material";
 import { useState, useEffect } from "react";
 import { useParams } from "react-router";
 import { Shows } from "../../lib/api/agent";
@@ -32,35 +32,94 @@ export default function ShowDetails() {
         loadShow();
     }, [id]);
 
-    const toggleWatchState = (episodeId: number) => {
+    const handleToggleWatchState = (episodeId: number) => {
         if (!show || !id) return;
         
-        // Optimistically update UI
+        // Optimistic UI Update
         const newShow = { ...show };
-        
+        let marked = false;
+
         for (const season of newShow.seasons) {
             const ep = season.episodes.find((e: any) => e.id === episodeId);
             if (ep) {
                 ep.watched = !ep.watched;
                 newShow.watchState.watchedCount += ep.watched ? 1 : -1;
+                marked = true;
                 break;
             }
         }
-        setShow(newShow);
+        
+        if (marked) setShow(newShow);
 
-        // Background sync
+        // API Call
         Shows.checkIn(parseInt(id), episodeId).then(() => {
-            loadShow(); // Refresh correct Up Next logic
+            loadShow(); // Refresh for accurate 'Up Next'
         }).catch(() => {
             toast.error("Failed to sync progress");
-            loadShow(); // Revert on failure
+            loadShow();
         });
     }
 
-    if (loading) return <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: '#f4f5f7' }}><LinearProgress sx={{ width: '50%' }} /></Box>;
+    const handleMarkSeasonWatched = () => {
+        if (!show || !id) return;
+        
+        const currentSeason = show.seasons[selectedSeasonTab];
+        if (!currentSeason) return;
+
+        // Optimistic Update
+        const newShow = { ...show };
+        let newWatches = 0;
+        const targetSeason = newShow.seasons[selectedSeasonTab];
+        
+        targetSeason.episodes.forEach((ep: any) => {
+            if (!ep.watched) {
+                ep.watched = true;
+                newWatches++;
+            }
+        });
+
+        if (newWatches > 0) {
+            newShow.watchState.watchedCount += newWatches;
+            setShow(newShow);
+
+            // API Call
+            Shows.checkInSeason(parseInt(id), targetSeason.seasonNumber).then(() => {
+                toast.success(`Season ${targetSeason.seasonNumber} marked as watched!`);
+                loadShow();
+            }).catch(() => {
+                toast.error("Failed to mark season as watched");
+                loadShow();
+            });
+        } else {
+            toast.info("All episodes in this season are already watched.");
+        }
+    }
+
+    if (loading) {
+        return (
+            <Box sx={{ minHeight: '100vh', backgroundColor: '#f4f5f7' }}>
+                <Skeleton variant="rectangular" width="100%" height={500} />
+                <Container maxWidth="xl" sx={{ mt: -10, px: { xs: 2, md: 6 } }}>
+                    <Grid container spacing={4}>
+                        <Grid size={{ xs: 12, md: 8 }}>
+                            <Skeleton variant="rounded" height={600} />
+                        </Grid>
+                        <Grid size={{ xs: 12, md: 4 }}>
+                            <Skeleton variant="rounded" height={300} />
+                        </Grid>
+                    </Grid>
+                </Container>
+            </Box>
+        );
+    }
+
     if (!show) return <Box sx={{ p: 10, textAlign: 'center' }}><Typography variant="h5">Show not found.</Typography></Box>;
 
     const progressPct = show.totalEpisodes > 0 ? Math.min(100, Math.round((show.watchState.watchedCount / show.totalEpisodes) * 100)) : 0;
+    const bgImage = show.backdropPath ? (show.backdropPath.startsWith('http') ? show.backdropPath : `https://image.tmdb.org/t/p/original${show.backdropPath}`) : '/assets/placeholder.png';
+    const posterImage = show.posterPath ? (show.posterPath.startsWith('http') ? show.posterPath : `https://image.tmdb.org/t/p/w500${show.posterPath}`) : '/assets/placeholder.png';
+
+    const currentSeason = show.seasons && show.seasons[selectedSeasonTab];
 
     return (
         <Box sx={{ minHeight: '100vh', backgroundColor: '#f4f5f7', pb: 10 }}>
@@ -68,79 +127,79 @@ export default function ShowDetails() {
             <Box sx={{
                 position: 'relative',
                 width: '100%',
-                minHeight: { xs: 500, md: 400 },
+                minHeight: { xs: 500, md: 450 },
                 display: 'flex',
                 alignItems: 'center',
-                backgroundImage: `url(${show.backdropPath ? (show.backdropPath.startsWith('http') ? show.backdropPath : `https://image.tmdb.org/t/p/original${show.backdropPath}`) : '/assets/placeholder.png'})`,
+                backgroundImage: `url(${bgImage})`,
                 backgroundSize: 'cover',
                 backgroundPosition: 'top center'
             }}>
-                {/* Gradient Masks */}
-                <Box sx={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, background: 'linear-gradient(to right, rgba(11,28,52, 1) 15%, rgba(11,28,52, 0.6) 50%, rgba(11,28,52, 0) 100%)' }} />
-                <Box sx={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, background: 'linear-gradient(to top, #0b1c34 0%, transparent 100%)' }} />
+                {/* Gradient Masks for Contrast */}
+                <Box sx={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, background: 'linear-gradient(to top, rgba(11,28,52, 1) 0%, rgba(11,28,52, 0.4) 60%, transparent 100%)' }} />
                 
                 {/* Foreground Container */}
-                <Grid container spacing={4} sx={{ position: 'relative', zIndex: 2, px: { xs: 3, md: 10 }, pt: 6, pb: 4, width: '100%', alignItems: 'flex-end' }}>
-                    {/* Poster */}
-                    <Grid size={{ xs: 12, sm: 4, md: 3 }} sx={{ display: 'flex', justifyContent: { xs: 'center', sm: 'flex-start' } }}>
-                        <Box sx={{ 
-                            width: { xs: 160, md: 220 }, 
-                            aspectRatio: '2/3', 
-                            borderRadius: 4, 
-                            boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
-                            overflow: 'hidden'
-                        }}>
-                             <img src={show.posterPath ? (show.posterPath.startsWith('http') ? show.posterPath : `https://image.tmdb.org/t/p/w500${show.posterPath}`) : '/assets/placeholder.png'} alt={show.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                        </Box>
-                    </Grid>
+                <Box sx={{ position: 'relative', zIndex: 2, px: { xs: 3, md: 10 }, pt: 8, pb: 6, width: '100%' }}>
+                    <Grid container spacing={5} alignItems="flex-end">
+                        {/* Poster */}
+                        <Grid size={{ xs: 12, sm: 4, md: 3 }} sx={{ display: 'flex', justifyContent: { xs: 'center', sm: 'flex-start' } }}>
+                            <Paper elevation={4} sx={{ 
+                                width: { xs: 160, md: 240 }, 
+                                aspectRatio: '2/3', 
+                                borderRadius: 4, 
+                                overflow: 'hidden'
+                            }}>
+                                 <img src={posterImage} alt={show.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                            </Paper>
+                        </Grid>
 
-                    {/* Meta Data */}
-                    <Grid size={{ xs: 12, sm: 8, md: 9 }}>
-                        <Typography variant="h2" fontWeight="900" color="white" sx={{ mb: 1, letterSpacing: '-1px', display: 'flex', alignItems: 'center', gap: 2 }}>
-                            {show.name}
-                        </Typography>
-                        
-                        <Stack direction="row" spacing={1} sx={{ mb: 3, flexWrap: 'wrap', gap: 1 }}>
-                            <Chip label="2019" size="small" sx={{ color: 'white', backgroundColor: 'rgba(255,255,255,0.1)', fontWeight: 'bold' }} />
-                            <Chip label={show.status} size="small" sx={{ color: '#0b1c34', backgroundColor: '#4cdbba', fontWeight: 'bold' }} />
-                            <Chip label="TV-MA" size="small" sx={{ color: 'white', border: '1px solid rgba(255,255,255,0.4)', backgroundColor: 'transparent', fontWeight: 'bold' }} />
-                            <Chip label={show.runtime} size="small" sx={{ color: 'white', backgroundColor: 'rgba(255,255,255,0.1)', fontWeight: 'bold' }} />
-                        </Stack>
+                        {/* Meta Data */}
+                        <Grid size={{ xs: 12, sm: 8, md: 9 }}>
+                            <Typography variant="h2" fontWeight="900" color="white" sx={{ mb: 1, letterSpacing: '-1px' }}>
+                                {show.name}
+                            </Typography>
+                            
+                            <Stack direction="row" spacing={1} sx={{ mb: 3, flexWrap: 'wrap', gap: 1 }}>
+                                <Chip label={show.status} size="small" sx={{ color: '#0b1c34', backgroundColor: '#4cdbba', fontWeight: 'bold' }} />
+                                {show.runTime && show.runTime !== "m" && (
+                                    <Chip label={show.runTime} size="small" sx={{ color: 'white', backgroundColor: 'rgba(255,255,255,0.1)', fontWeight: 'bold' }} />
+                                )}
+                            </Stack>
 
-                        <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.7)', maxWidth: '800px', mb: 4, fontSize: '1.1rem', lineHeight: 1.6 }}>
-                            {show.overview}
-                        </Typography>
+                            <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.85)', maxWidth: '800px', mb: 4, fontSize: '1.1rem', lineHeight: 1.6 }}>
+                                {show.overview}
+                            </Typography>
 
-                        {/* Master Progress */}
-                        <Box sx={{ maxWidth: 400 }}>
-                            <Box display="flex" justifyContent="space-between" mb={1}>
-                                <Typography variant="subtitle2" fontWeight="bold" color="#4cdbba">
-                                    Overall Progress
-                                </Typography>
-                                <Typography variant="subtitle2" fontWeight="bold" color="white">
-                                    {show.watchState.watchedCount} of {show.totalEpisodes} ({progressPct}%)
-                                </Typography>
+                            {/* Master Progress */}
+                            <Box sx={{ maxWidth: 500 }}>
+                                <Box display="flex" justifyContent="space-between" mb={1}>
+                                    <Typography variant="subtitle2" fontWeight="bold" color="#4cdbba" textTransform="uppercase">
+                                        Overall Progress
+                                    </Typography>
+                                    <Typography variant="subtitle2" fontWeight="bold" color="white">
+                                        {show.watchState.watchedCount} / {show.totalEpisodes} ({progressPct}%)
+                                    </Typography>
+                                </Box>
+                                <LinearProgress 
+                                    variant="determinate" 
+                                    value={progressPct} 
+                                    sx={{ 
+                                        height: 8, 
+                                        borderRadius: 4, 
+                                        backgroundColor: 'rgba(255,255,255,0.2)',
+                                        '& .MuiLinearProgress-bar': { backgroundColor: '#4cdbba', borderRadius: 4 }
+                                    }} 
+                                />
                             </Box>
-                            <LinearProgress 
-                                variant="determinate" 
-                                value={progressPct} 
-                                sx={{ 
-                                    height: 10, 
-                                    borderRadius: 5, 
-                                    backgroundColor: 'rgba(255,255,255,0.1)',
-                                    '& .MuiLinearProgress-bar': { backgroundColor: progressPct === 100 ? '#4cdbba' : '#4cdbba', borderRadius: 5 }
-                                }} 
-                            />
-                        </Box>
+                        </Grid>
                     </Grid>
-                </Grid>
+                </Box>
             </Box>
 
-            {/* QUICK ACTION BANNER */}
-            {show.watchState.upNext && (
-                <Box sx={{ px: { xs: 2, md: 10 }, mt: -3, position: 'relative', zIndex: 10 }}>
-                    <Paper sx={{ p: 0, borderRadius: 4, boxShadow: '0 10px 40px rgba(0,0,0,0.1)', display: 'flex', overflow: 'hidden', alignItems: 'center' }}>
-                        <Box sx={{ backgroundColor: '#0b1c34', p: 3, display: 'flex', flexDirection: 'column', minWidth: 200, justifyContent: 'center' }}>
+            {/* 2. UP NEXT WIDGET (Renders only if progress < 100%) */}
+            {show.watchState.upNext && progressPct < 100 && (
+                <Box sx={{ px: { xs: 2, md: 10 }, mt: -4, position: 'relative', zIndex: 10 }}>
+                    <Paper elevation={2} sx={{ p: 0, borderRadius: 4, display: 'flex', overflow: 'hidden', alignItems: 'center', backgroundColor: 'white' }}>
+                        <Box sx={{ backgroundColor: '#0b1c34', p: 3, display: 'flex', flexDirection: 'column', minWidth: 180, justifyContent: 'center' }}>
                             <Typography variant="overline" color="#4cdbba" fontWeight="900" sx={{ lineHeight: 1, mb: 1 }}>Up Next</Typography>
                             <Typography variant="h6" color="white" fontWeight="900" sx={{ lineHeight: 1.2 }}>
                                 S{show.watchState.upNext.season.toString().padStart(2, '0')}E{show.watchState.upNext.episode.toString().padStart(2, '0')}
@@ -148,12 +207,12 @@ export default function ShowDetails() {
                         </Box>
                         <Box sx={{ p: 3, flexGrow: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
                             <Typography variant="h6" fontWeight="800" color="#0b1c34">
-                                {show.watchState.upNext.title}
+                                {show.watchState.upNext.title || "TBA"}
                             </Typography>
                             <Button 
                                 variant="contained" 
                                 startIcon={<PlayArrow />}
-                                onClick={() => toggleWatchState(show.watchState.upNext.id)}
+                                onClick={() => handleToggleWatchState(show.watchState.upNext.id)}
                                 sx={{ backgroundColor: '#4cdbba', color: '#0b1c34', fontWeight: '900', px: 4, py: 1.5, borderRadius: 8, '&:hover': { backgroundColor: '#3ec0a3' } }}
                             >
                                 Mark as Watched
@@ -163,13 +222,14 @@ export default function ShowDetails() {
                 </Box>
             )}
 
-            {/* 2. TWO-COLUMN LAYOUT */}
-            <Grid container spacing={5} sx={{ px: { xs: 2, md: 10 }, mt: 5 }}>
+            {/* 3. TWO-COLUMN CONTENT AREA */}
+            <Grid container spacing={4} sx={{ px: { xs: 2, md: 10 }, mt: 5 }}>
                 
-                {/* Left Column: Episodes */}
+                {/* Left Column: Episodes Panel */}
                 <Grid size={{ xs: 12, md: 8 }}>
-                    <Paper sx={{ borderRadius: 4, boxShadow: '0 4px 20px rgba(0,0,0,0.03)', overflow: 'hidden', backgroundColor: 'white' }}>
-                        <Box sx={{ borderBottom: 1, borderColor: 'divider', px: 2, pt: 2 }}>
+                    <Paper elevation={1} sx={{ borderRadius: 4, overflow: 'hidden', backgroundColor: 'white', p: 3 }}>
+                        
+                        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ borderBottom: 1, borderColor: 'divider', pb: 1, mb: 2, flexWrap: 'wrap', gap: 2 }}>
                             <Tabs 
                                 value={selectedSeasonTab} 
                                 onChange={(_, newValue) => setSelectedSeasonTab(newValue)} 
@@ -181,71 +241,97 @@ export default function ShowDetails() {
                                     <Tab key={idx} label={`Season ${s.seasonNumber}`} />
                                 ))}
                             </Tabs>
-                        </Box>
-                        
-                        <Stack divider={<Divider />} sx={{ p: 0 }}>
-                            {show.seasons && show.seasons[selectedSeasonTab]?.episodes.map((ep: any, eIdx: number) => (
-                                <Box 
-                                    key={eIdx} 
-                                    sx={{ 
-                                        display: 'flex', alignItems: 'center', p: 3, 
-                                        opacity: ep.watched ? 0.6 : 1, transition: 'opacity 0.2s, background-color 0.2s',
-                                        '&:hover': { backgroundColor: 'rgba(0,0,0,0.02)' }
-                                    }}
-                                >
-                                    <Typography variant="h5" fontWeight="900" color="#e0e0e0" sx={{ width: 40, flexShrink: 0 }}>
-                                        {ep.episodeNumber}
-                                    </Typography>
-                                    
-                                    <Box sx={{ flexGrow: 1, pr: 2 }}>
-                                        <Typography variant="body1" fontWeight="800" color="#0b1c34" sx={{ textDecoration: ep.watched ? 'line-through' : 'none' }}>
-                                            {ep.title}
-                                        </Typography>
-                                        <Typography variant="caption" fontWeight="600" color="text.secondary">
-                                            {ep.airDate}
-                                        </Typography>
-                                    </Box>
 
-                                    <IconButton 
-                                        onClick={() => toggleWatchState(ep.id)}
+                            {currentSeason && (
+                                <Button 
+                                    variant="outlined" 
+                                    size="small" 
+                                    startIcon={<CheckCircleOutline />}
+                                    onClick={handleMarkSeasonWatched}
+                                    sx={{ color: '#0b1c34', borderColor: '#0b1c34', borderRadius: 8, fontWeight: 'bold', '&:hover': { backgroundColor: 'rgba(11,28,52,0.05)' } }}
+                                >
+                                    Mark Season {currentSeason.seasonNumber} as Watched
+                                </Button>
+                            )}
+                        </Stack>
+                        
+                        <List disablePadding>
+                            {currentSeason?.episodes.map((ep: any, eIdx: number) => (
+                                <Box key={eIdx}>
+                                    <ListItem 
                                         sx={{ 
-                                            color: ep.watched ? '#4cdbba' : '#cbd5e1', 
-                                            border: '2px solid', 
-                                            borderColor: ep.watched ? '#4cdbba' : '#cbd5e1',
-                                            backgroundColor: ep.watched ? 'rgba(76, 219, 186, 0.1)' : 'transparent',
-                                            '&:hover': { backgroundColor: 'rgba(76, 219, 186, 0.2)', borderColor: '#4cdbba', color: '#4cdbba' }
+                                            px: 2, py: 2, 
+                                            opacity: ep.watched ? 0.6 : 1, 
+                                            transition: 'opacity 0.2s, background-color 0.2s',
+                                            '&:hover': { backgroundColor: 'rgba(0,0,0,0.02)' }
                                         }}
+                                        secondaryAction={
+                                            <IconButton 
+                                                onClick={() => handleToggleWatchState(ep.id)}
+                                                sx={{ 
+                                                    color: ep.watched ? '#4cdbba' : '#cbd5e1', 
+                                                    border: '2px solid', 
+                                                    borderColor: ep.watched ? '#4cdbba' : '#cbd5e1',
+                                                    backgroundColor: ep.watched ? 'rgba(76, 219, 186, 0.1)' : 'transparent',
+                                                    '&:hover': { backgroundColor: 'rgba(76, 219, 186, 0.2)', borderColor: '#4cdbba', color: '#4cdbba' }
+                                                }}
+                                            >
+                                                {ep.watched ? <Visibility /> : <VisibilityOutlined />}
+                                            </IconButton>
+                                        }
                                     >
-                                        {ep.watched ? <VisibilityOutlined /> : <VisibilityOffOutlined />}
-                                    </IconButton>
+                                        <Typography variant="h6" fontWeight="900" color="text.secondary" sx={{ width: 40, flexShrink: 0 }}>
+                                            {ep.episodeNumber}
+                                        </Typography>
+                                        <ListItemText 
+                                            primary={ep.title || `Episode ${ep.episodeNumber}`}
+                                            secondary={ep.airDate !== "Unknown" ? ep.airDate : "TBA"}
+                                            slotProps={{
+                                                primary: { variant: 'body1', fontWeight: '800', color: '#0b1c34', sx: { textDecoration: ep.watched ? 'line-through' : 'none', mb: 0.5 } },
+                                                secondary: { variant: 'caption', fontWeight: '600', color: 'text.secondary' }
+                                            }}
+                                            sx={{ pr: 6 }}
+                                        />
+                                    </ListItem>
+                                    {eIdx < currentSeason.episodes.length - 1 && <Divider component="li" />}
                                 </Box>
                             ))}
-                        </Stack>
+                        </List>
                     </Paper>
                 </Grid>
 
-                {/* Right Column: Sidebar */}
+                {/* Right Column: Metadata Sidebar */}
                 <Grid size={{ xs: 12, md: 4 }}>
-                    <Stack spacing={4}>
-                        {/* Info Section */}
-                        <Paper sx={{ p: 4, borderRadius: 4, boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
+                    <Stack spacing={3}>
+                        <Paper elevation={1} sx={{ p: 4, borderRadius: 4 }}>
                             <Typography variant="h6" fontWeight="900" color="#0b1c34" mb={3} display="flex" alignItems="center" gap={1}>
                                 <InfoOutlined /> Show Info
                             </Typography>
                             
-                            <Stack spacing={2}>
+                            <Stack spacing={3}>
                                 <Box>
-                                    <Typography variant="caption" fontWeight="bold" color="text.secondary" textTransform="uppercase">Networks</Typography>
-                                    <Typography variant="body1" fontWeight="800" color="#0b1c34">{show.networks || "Unknown"}</Typography>
+                                    <Typography variant="caption" fontWeight="bold" color="text.secondary" textTransform="uppercase" display="block" mb={1}>
+                                        Networks
+                                    </Typography>
+                                    <Stack direction="row" flexWrap="wrap" gap={1}>
+                                        {show.networks ? show.networks.split(', ').map((net: string, i: number) => (
+                                            <Chip key={i} label={net} variant="outlined" size="small" sx={{ fontWeight: 'bold' }} />
+                                        )) : <Typography variant="body2" color="text.secondary">Unknown</Typography>}
+                                    </Stack>
                                 </Box>
+                                
                                 <Box>
-                                    <Typography variant="caption" fontWeight="bold" color="text.secondary" textTransform="uppercase">Genres</Typography>
-                                    <Typography variant="body1" fontWeight="800" color="#0b1c34">{show.genres || "N/A"}</Typography>
+                                    <Typography variant="caption" fontWeight="bold" color="text.secondary" textTransform="uppercase" display="block" mb={1}>
+                                        Genres
+                                    </Typography>
+                                    <Stack direction="row" flexWrap="wrap" gap={1}>
+                                        {show.genres ? show.genres.split(', ').map((genre: string, i: number) => (
+                                            <Chip key={i} label={genre} size="small" sx={{ backgroundColor: 'rgba(11,28,52,0.06)', color: '#0b1c34', fontWeight: 'bold' }} />
+                                        )) : <Typography variant="body2" color="text.secondary">N/A</Typography>}
+                                    </Stack>
                                 </Box>
                             </Stack>
                         </Paper>
-
-                        {/* Providers and Cast hidden dynamically to preserve structural integrity for future syncing */}
                     </Stack>
                 </Grid>
 
