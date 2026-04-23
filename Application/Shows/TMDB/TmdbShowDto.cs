@@ -97,7 +97,7 @@ public class TmdbEpisodeDto
     public string AirDate { get; set; } = string.Empty;
 
     [JsonPropertyName("runtime")]
-    public int Runtime { get; set; }
+    public int? Runtime { get; set; }
 }
 
 public class TmdbSearchResponse

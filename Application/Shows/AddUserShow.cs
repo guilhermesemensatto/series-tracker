@@ -48,15 +48,15 @@ public class AddUserShow
                 localShow = new Show
                 {
                     Id = tmdbShow.Id,
-                    Name = tmdbShow.Name,
-                    Overview = tmdbShow.Overview,
-                    PosterPath = tmdbShow.PosterPath,
-                    BackdropPath = tmdbShow.BackdropPath,
-                    Status = tmdbShow.Status,
+                    Name = tmdbShow.Name ?? "",
+                    Overview = tmdbShow.Overview ?? "",
+                    PosterPath = tmdbShow.PosterPath ?? "",
+                    BackdropPath = tmdbShow.BackdropPath ?? "",
+                    Status = tmdbShow.Status ?? "",
                     FirstAirDate = string.IsNullOrEmpty(tmdbShow.FirstAirDate) ? null : DateTime.Parse(tmdbShow.FirstAirDate),
-                    Genres = string.Join(", ", tmdbShow.Genres.Select(g => g.Name)),
-                    Networks = string.Join(", ", tmdbShow.Networks.Select(n => n.Name)),
-                    RunTime = tmdbShow.EpisodeRunTime.FirstOrDefault().ToString() + "m"
+                    Genres = tmdbShow.Genres != null ? string.Join(", ", tmdbShow.Genres.Select(g => g.Name)) : "",
+                    Networks = tmdbShow.Networks != null ? string.Join(", ", tmdbShow.Networks.Select(n => n.Name)) : "",
+                    RunTime = tmdbShow.EpisodeRunTime != null && tmdbShow.EpisodeRunTime.Any() ? tmdbShow.EpisodeRunTime.FirstOrDefault().ToString() + "m" : ""
                 };
 
                 foreach (var seasonSummary in tmdbShow.Seasons)
@@ -68,9 +68,9 @@ public class AddUserShow
                         {
                             Id = seasonDetails.Id,
                             SeasonNumber = seasonDetails.SeasonNumber,
-                            Name = seasonDetails.Name,
-                            Overview = seasonDetails.Overview,
-                            PosterPath = seasonDetails.PosterPath,
+                            Name = seasonDetails.Name ?? "",
+                            Overview = seasonDetails.Overview ?? "",
+                            PosterPath = seasonDetails.PosterPath ?? "",
                             AirDate = string.IsNullOrEmpty(seasonDetails.AirDate) ? null : DateTime.Parse(seasonDetails.AirDate),
                             ShowId = localShow.Id
                         };
@@ -81,11 +81,11 @@ public class AddUserShow
                             {
                                 Id = ep.Id,
                                 EpisodeNumber = ep.EpisodeNumber,
-                                Name = ep.Name,
-                                Overview = ep.Overview,
-                                StillPath = ep.StillPath,
+                                Name = ep.Name ?? "",
+                                Overview = ep.Overview ?? "",
+                                StillPath = ep.StillPath ?? "",
                                 AirDate = string.IsNullOrEmpty(ep.AirDate) ? null : DateTime.Parse(ep.AirDate),
-                                Runtime = ep.Runtime,
+                                Runtime = ep.Runtime ?? 0,
                                 SeasonId = newSeason.Id
                             });
                         }

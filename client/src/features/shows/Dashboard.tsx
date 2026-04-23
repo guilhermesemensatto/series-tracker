@@ -25,10 +25,17 @@ export default function Dashboard() {
     const [searchOptions, setSearchOptions] = useState<any[]>([]);
     const [searchLoading, setSearchLoading] = useState(false);
 
+    const [timelineData, setTimelineData] = useState<any[]>([]);
+    const [endedShowsData, setEndedShowsData] = useState<any[]>([]);
+
     const loadDashboard = () => {
+        setLoading(true);
         Shows.dashboard().then(response => {
-            const augmented = response.data.map((s: any, idx: number) => augmentShowData(s, idx));
+            const data = response.data;
+            const augmented = (data.trackedShows || []).map((s: any, idx: number) => augmentShowData(s, idx));
             setShows(augmented);
+            setTimelineData(data.upcomingTimeline || []);
+            setEndedShowsData(data.recentlyEnded || []);
         }).catch(err => {
             toast.error("Failed to load dashboard");
             console.error(err);
@@ -104,22 +111,6 @@ export default function Dashboard() {
          });
          handleMenuClose();
     }
-
-    const timelineData = [
-        { period: "THIS WEEK", items: [
-            { id: 1, month: "MAY", day: "12", title: "Rick and Morty - S07E01", poster_path: "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&q=80&w=100" }
-        ]},
-        { period: "NEXT WEEK", items: [
-            { id: 2, month: "MAY", day: "19", title: "The Boys - S04E01", poster_path: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&q=80&w=100" },
-            { id: 3, month: "MAY", day: "21", title: "The Bear - S03E01", poster_path: "https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&q=80&w=100" }
-        ]}
-    ];
-
-    const endedShowsData = [
-        { id: 1, title: 'Succession', cover: 'https://images.unsplash.com/photo-1550596334-7bb40a71b6bc?auto=format&fit=crop&q=80&w=200', endDate: 'May 28, 2023', status: 'Concluded' },
-        { id: 2, title: 'Better Call Saul', cover: 'https://images.unsplash.com/photo-1601639018440-1d8bd78d5236?auto=format&fit=crop&q=80&w=200', endDate: 'Aug 15, 2022', status: 'Concluded' },
-        { id: 3, title: 'Mindhunter', cover: 'https://images.unsplash.com/photo-1594909122845-11baa439b7bf?auto=format&fit=crop&q=80&w=200', endDate: 'Aug 16, 2019', status: 'Canceled' }
-    ];
 
     return (
         <Box sx={{ p: { xs: 2, md: 6 }, minHeight: '100vh', backgroundColor: '#f4f5f7' }}>
@@ -381,42 +372,45 @@ export default function Dashboard() {
                                     </Stack>
                                 ) : (
                                     <Stack spacing={4} divider={<Divider />}>
-                                        {timelineData.map((group, gIdx) => (
-                                            <Box key={gIdx}>
-                                                <Typography variant="overline" fontWeight="900" sx={{ color: '#0b1c34', display: 'block', mb: 2, letterSpacing: 1.5 }}>
-                                                    {group.period}
-                                                </Typography>
-                                                <Stack spacing={3}>
-                                                    {group.items.map(item => (
-                                                        <Box key={item.id} sx={{ display: 'flex', alignItems: 'center', gap: 2.5 }}>
-                                                            {/* Dark High-Contrast Date Marker */}
-                                                            <Box sx={{ 
-                                                                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-                                                                width: 56, height: 56, borderRadius: 3, backgroundColor: '#0b1c34', color: 'white',
-                                                                boxShadow: '0 4px 10px rgba(11,28,52,0.3)' 
-                                                            }}>
-                                                                <Typography variant="caption" fontWeight="900" sx={{ color: '#4cdbba', lineHeight: 1 }}>{item.month}</Typography>
-                                                                <Typography variant="h6" fontWeight="900" lineHeight={1.2}>{item.day}</Typography>
+                                        {timelineData.length === 0 ? (
+                                            <Typography variant="body2" color="text.secondary" textAlign="center" py={2}>
+                                                Nothing upcoming yet.<br/>Track active shows to build your schedule!
+                                            </Typography>
+                                        ) : (
+                                            timelineData.map((group, gIdx) => (
+                                                <Box key={gIdx}>
+                                                    <Typography variant="overline" fontWeight="900" sx={{ color: '#0b1c34', display: 'block', mb: 2, letterSpacing: 1.5 }}>
+                                                        {group.period}
+                                                    </Typography>
+                                                    <Stack spacing={3}>
+                                                        {group.items.map((item: any) => (
+                                                            <Box key={item.id} sx={{ display: 'flex', alignItems: 'center', gap: 2.5 }}>
+                                                                <Box sx={{ 
+                                                                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+                                                                    width: 56, height: 56, borderRadius: 3, backgroundColor: '#0b1c34', color: 'white',
+                                                                    boxShadow: '0 4px 10px rgba(11,28,52,0.3)' 
+                                                                }}>
+                                                                    <Typography variant="caption" fontWeight="900" sx={{ color: '#4cdbba', lineHeight: 1 }}>{item.month}</Typography>
+                                                                    <Typography variant="h6" fontWeight="900" lineHeight={1.2}>{item.day}</Typography>
+                                                                </Box>
+
+                                                                <Avatar 
+                                                                    src={item.posterPath ? `https://image.tmdb.org/t/p/w200${item.posterPath}` : ''} 
+                                                                    alt={item.title}
+                                                                    sx={{ width: 44, height: 44, flexShrink: 0, border: '2px solid #e2e8f0', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
+                                                                >
+                                                                    {item.title.charAt(0)}
+                                                                </Avatar>
+
+                                                                <Typography variant="body1" fontWeight="800" color="#0b1c34" sx={{ lineHeight: 1.2, flexGrow: 1 }}>
+                                                                    {item.title}
+                                                                </Typography>
                                                             </Box>
-
-                                                            {/* Circular Thumbnail with Fallback */}
-                                                            <Avatar 
-                                                                src={item.poster_path.startsWith('http') ? item.poster_path : `https://image.tmdb.org/t/p/w200${item.poster_path}`} 
-                                                                alt={item.title}
-                                                                sx={{ width: 44, height: 44, flexShrink: 0, border: '2px solid #e2e8f0', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                                                            >
-                                                                {item.title.charAt(0)}
-                                                            </Avatar>
-
-                                                            {/* Title */}
-                                                            <Typography variant="body1" fontWeight="800" color="#0b1c34" sx={{ lineHeight: 1.2, flexGrow: 1 }}>
-                                                                {item.title}
-                                                            </Typography>
-                                                        </Box>
-                                                    ))}
-                                                </Stack>
-                                            </Box>
-                                        ))}
+                                                        ))}
+                                                    </Stack>
+                                                </Box>
+                                            ))
+                                        )}
                                     </Stack>
                                 )}
                             </Box>
@@ -432,39 +426,44 @@ export default function Dashboard() {
 
                             <Box sx={{ p: 4 }}>
                                 <Stack spacing={4} divider={<Divider />}>
-                                    {endedShowsData.map(show => (
-                                        <Box key={show.id} sx={{ display: 'flex', alignItems: 'center', gap: 2.5 }}>
-                                            {/* Rounded Square Thumbnail with Fallback */}
-                                            <Avatar 
-                                                variant="rounded"
-                                                src={show.cover} 
-                                                alt={show.title}
-                                                sx={{ width: 48, height: 48, flexShrink: 0, borderRadius: 2, border: '1px solid #e2e8f0', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                                            >
-                                                {show.title.charAt(0)}
-                                            </Avatar>
+                                    {endedShowsData.length === 0 ? (
+                                        <Typography variant="body2" color="text.secondary" textAlign="center" py={2}>
+                                            No shows ended yet.
+                                        </Typography>
+                                    ) : (
+                                        endedShowsData.map(show => (
+                                            <Box key={show.id} sx={{ display: 'flex', alignItems: 'center', gap: 2.5 }}>
+                                                <Avatar 
+                                                    variant="rounded"
+                                                    src={show.cover ? `https://image.tmdb.org/t/p/w200${show.cover}` : ''} 
+                                                    alt={show.title}
+                                                    sx={{ width: 48, height: 48, flexShrink: 0, borderRadius: 2, border: '1px solid #e2e8f0', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
+                                                >
+                                                    {show.title.charAt(0)}
+                                                </Avatar>
 
-                                            <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minWidth: 0 }}>
-                                                <Typography variant="body1" fontWeight="800" color="#0b1c34" sx={{ lineHeight: 1.2, mb: 0.5 }} noWrap>
-                                                    {show.title}
-                                                </Typography>
-                                                <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-                                                    <Typography variant="caption" color="text.secondary" fontWeight="700">
-                                                        Ended on {show.endDate}
+                                                <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minWidth: 0 }}>
+                                                    <Typography variant="body1" fontWeight="800" color="#0b1c34" sx={{ lineHeight: 1.2, mb: 0.5 }} noWrap>
+                                                        {show.title}
                                                     </Typography>
-                                                    <Chip 
-                                                        label={show.status} 
-                                                        size="small" 
-                                                        sx={{ 
-                                                            height: 18, fontSize: '0.65rem', fontWeight: '900', textTransform: 'uppercase',
-                                                            backgroundColor: show.status === 'Concluded' ? 'rgba(76,219,186,0.1)' : 'rgba(239,68,68,0.1)',
-                                                            color: show.status === 'Concluded' ? '#0b1c34' : 'error.main'
-                                                        }} 
-                                                    />
+                                                    <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+                                                        <Typography variant="caption" color="text.secondary" fontWeight="700">
+                                                            Ended on {show.endDate}
+                                                        </Typography>
+                                                        <Chip 
+                                                            label={show.status} 
+                                                            size="small" 
+                                                            sx={{ 
+                                                                height: 18, fontSize: '0.65rem', fontWeight: '900', textTransform: 'uppercase',
+                                                                backgroundColor: show.status === 'Concluded' ? 'rgba(76,219,186,0.1)' : 'rgba(239,68,68,0.1)',
+                                                                color: show.status === 'Concluded' ? '#0b1c34' : 'error.main'
+                                                            }} 
+                                                        />
+                                                    </Box>
                                                 </Box>
                                             </Box>
-                                        </Box>
-                                    ))}
+                                        ))
+                                    )}
                                 </Stack>
                             </Box>
                         </Paper>
