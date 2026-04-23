@@ -45,14 +45,16 @@ export default function Dashboard() {
             if (inputValue.length > 2) {
                 setSearchLoading(true);
                 Shows.search(inputValue).then(res => {
-                    setSearchOptions(res.data.slice(0, 5));
+                    const trackedIds = new Set(shows.map(s => s.id));
+                    const filtered = res.data.filter((opt: any) => !trackedIds.has(opt.id));
+                    setSearchOptions(filtered.slice(0, 5));
                 }).catch(err => console.error(err)).finally(() => setSearchLoading(false));
             } else {
                 setSearchOptions([]);
             }
         }, 400); 
         return () => clearTimeout(timeoutId);
-    }, [inputValue]);
+    }, [inputValue, shows]);
 
     const handleQuickAdd = (tmdbId: number) => {
         Shows.add(tmdbId).then(() => {
@@ -94,35 +96,44 @@ export default function Dashboard() {
                             options={searchOptions}
                             getOptionLabel={(option) => typeof option === 'string' ? option : option.name}
                             value={value}
-                            onChange={(_, newValue) => setValue(newValue)}
+                            onChange={(_, newValue) => {
+                                setValue(newValue);
+                                if (newValue && typeof newValue !== 'string') {
+                                    handleQuickAdd(newValue.id);
+                                }
+                            }}
                             onInputChange={(_, newInputValue) => setInputValue(newInputValue)}
                             inputValue={inputValue}
                             loading={searchLoading}
                             clearOnBlur={false}
-                            renderOption={(props, option) => (
-                                <Box component="li" {...props} sx={{ display: 'flex', gap: 2, alignItems: 'center', p: 1.5, borderBottom: '1px solid #f0f0f0' }}>
-                                    <img
-                                        loading="lazy"
-                                        width="44"
-                                        style={{ aspectRatio: '2/3', objectFit: 'cover', borderRadius: '4px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                                        src={option.poster_path ? `https://image.tmdb.org/t/p/w200${option.poster_path}` : '/assets/placeholder.png'}
-                                        alt={option.name}
-                                    />
-                                    <Box sx={{ flexGrow: 1 }}>
-                                        <Typography variant="body1" fontWeight="800" color="#0b1c34">{option.name}</Typography>
-                                        <Typography variant="caption" color="text.secondary">
-                                            {option.first_air_date ? new Date(option.first_air_date).getFullYear() : 'Unknown Year'}
-                                        </Typography>
+                            renderOption={(props, option) => {
+                                // Extract key from props to avoid React spread warnings, and use custom unique ID
+                                const { key, ...otherProps } = props as any;
+                                return (
+                                    <Box component="li" key={option.id} {...otherProps} sx={{ display: 'flex', gap: 2, alignItems: 'center', p: 1.5, borderBottom: '1px solid #f0f0f0', cursor: 'pointer', '&:hover': { backgroundColor: 'rgba(0,0,0,0.02)' } }}>
+                                        <img
+                                            loading="lazy"
+                                            width="44"
+                                            style={{ aspectRatio: '2/3', objectFit: 'cover', borderRadius: '4px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
+                                            src={option.poster_path ? `https://image.tmdb.org/t/p/w200${option.poster_path}` : '/assets/placeholder.png'}
+                                            alt={option.name}
+                                        />
+                                        <Box sx={{ flexGrow: 1 }}>
+                                            <Typography variant="body1" fontWeight="800" color="#0b1c34">{option.name}</Typography>
+                                            <Typography variant="caption" color="text.secondary">
+                                                {option.first_air_date ? new Date(option.first_air_date).getFullYear() : 'Unknown Year'}
+                                            </Typography>
+                                        </Box>
+                                        <IconButton 
+                                            color="primary" 
+                                            onClick={(e) => { e.stopPropagation(); handleQuickAdd(option.id); }}
+                                            sx={{ backgroundColor: 'rgba(11,28,52,0.05)', '&:hover': { backgroundColor: '#0b1c34', color: 'white' } }}
+                                        >
+                                            <AddCircleOutline />
+                                        </IconButton>
                                     </Box>
-                                    <IconButton 
-                                        color="primary" 
-                                        onClick={(e) => { e.stopPropagation(); handleQuickAdd(option.id); }}
-                                        sx={{ backgroundColor: 'rgba(11,28,52,0.05)', '&:hover': { backgroundColor: '#0b1c34', color: 'white' } }}
-                                    >
-                                        <AddCircleOutline />
-                                    </IconButton>
-                                </Box>
-                            )}
+                                );
+                            }}
                             renderInput={(params) => (
                                 <TextField 
                                     {...params} 
