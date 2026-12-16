@@ -10,6 +10,7 @@ public class UserShow
     
     public UserShowStatus Status { get; set; } = UserShowStatus.PlanToWatch;
     public bool IsFavorite { get; set; }
+    public double? Rating { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
 }

@@ -34,7 +34,7 @@ public class CheckInSeason
             var show = await _context.Shows
                 .Include(s => s.Seasons)
                 .ThenInclude(s => s.Episodes)
-                .FirstOrDefaultAsync(s => s.Id == request.ShowId);
+                .FirstOrDefaultAsync(s => s.Id == request.ShowId, cancellationToken);
 
             if (show == null) return Result<Unit>.Failure("Show not found", 404);
 
@@ -47,23 +47,43 @@ public class CheckInSeason
             var existingUserEpisodes = await _context.UserEpisodes
                 .Where(ue => ue.AppUserId == user.Id && ue.Episode.SeasonId == season.Id)
                 .Select(ue => ue.EpisodeId)
-                .ToListAsync();
+                .ToListAsync(cancellationToken);
 
-            var episodesToMark = season.Episodes.Where(e => !existingUserEpisodes.Contains(e.Id)).ToList();
+            var todayUtc = DateTime.UtcNow.Date;
+            var episodesToMark = season.Episodes
+                .Where(e => !existingUserEpisodes.Contains(e.Id) && (!e.AirDate.HasValue || e.AirDate.Value.Date <= todayUtc))
+                .ToList();
 
             foreach (var ep in episodesToMark)
             {
                 _context.UserEpisodes.Add(new UserEpisode
                 {
                     AppUser = user,
-                    EpisodeId = ep.Id
+                    EpisodeId = ep.Id,
+                    WatchedAt = DateTime.UtcNow
                 });
             }
 
-            var result = await _context.SaveChangesAsync() > 0;
-            
-            // If there were no episodes to mark (already all marked), we consider it successful anyway
-            if (!result && episodesToMark.Any()) return Result<Unit>.Failure("Failed to check in season", 400);
+            await _context.SaveChangesAsync(cancellationToken);
+
+            var regular = show.Seasons.Where(s => s.SeasonNumber > 0).SelectMany(s => s.Episodes).ToList();
+            var primary = regular.Any() ? regular : show.Seasons.SelectMany(s => s.Episodes).ToList();
+            var primaryIds = primary.Select(e => e.Id).ToHashSet();
+            var totalWatched = await _context.UserEpisodes
+                .CountAsync(ue => ue.AppUserId == user.Id && primaryIds.Contains(ue.EpisodeId), cancellationToken);
+
+            if (primary.Count > 0 && totalWatched >= primary.Count)
+            {
+                userShow.Status = UserShowStatus.Completed;
+                userShow.UpdatedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            else if (totalWatched > 0 && userShow.Status != UserShowStatus.Dropped)
+            {
+                userShow.Status = UserShowStatus.Watching;
+                userShow.UpdatedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync(cancellationToken);
+            }
 
             return Result<Unit>.Success(Unit.Value);
         }

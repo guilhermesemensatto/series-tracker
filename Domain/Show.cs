@@ -12,6 +12,7 @@ public class Show
     public string Networks { get; set; } = string.Empty; // Comma separated
     public string RunTime { get; set; } = string.Empty;
     public DateTime? FirstAirDate { get; set; }
+    public string MediaType { get; set; } = "tv"; // "tv" or "movie"
     
     // Relationships
     public ICollection<Season> Seasons { get; set; } = new List<Season>();
