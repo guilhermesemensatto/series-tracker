@@ -48,7 +48,7 @@ export default function PhotoUploadWidget({ uploadPhoto, loading }: Props) {
       }}
     >
       <Box>
-        <Typography variant="caption" fontWeight={700} sx={{ color: 'var(--brand-secondary)', textTransform: 'uppercase', letterSpacing: '0.07em', display: 'block', mb: 1 }}>
+        <Typography variant="caption" sx={{ fontWeight: 700, color: 'var(--brand-secondary)', textTransform: 'uppercase', letterSpacing: '0.07em', display: 'block', mb: 1 }}>
           1. Select photo
         </Typography>
         <Box
@@ -70,14 +70,14 @@ export default function PhotoUploadWidget({ uploadPhoto, loading }: Props) {
         >
           <input {...getInputProps()} />
           <UploadCloud size={44} style={{ color: 'var(--brand-secondary)' }} />
-          <Typography variant="body2" fontWeight={600} sx={{ color: 'var(--text-primary)' }}>
+          <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--text-primary)' }}>
             Drop image here or click to browse
           </Typography>
         </Box>
       </Box>
 
       <Box>
-        <Typography variant="caption" fontWeight={700} sx={{ color: 'var(--brand-secondary)', textTransform: 'uppercase', letterSpacing: '0.07em', display: 'block', mb: 1 }}>
+        <Typography variant="caption" sx={{ fontWeight: 700, color: 'var(--brand-secondary)', textTransform: 'uppercase', letterSpacing: '0.07em', display: 'block', mb: 1 }}>
           2. Crop
         </Typography>
         {files[0]?.preview && (
@@ -98,7 +98,7 @@ export default function PhotoUploadWidget({ uploadPhoto, loading }: Props) {
       <Box>
         {files[0]?.preview && (
           <>
-            <Typography variant="caption" fontWeight={700} sx={{ color: 'var(--brand-secondary)', textTransform: 'uppercase', letterSpacing: '0.07em', display: 'block', mb: 1 }}>
+            <Typography variant="caption" sx={{ fontWeight: 700, color: 'var(--brand-secondary)', textTransform: 'uppercase', letterSpacing: '0.07em', display: 'block', mb: 1 }}>
               3. Preview & Upload
             </Typography>
             <div

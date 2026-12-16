@@ -88,6 +88,11 @@ export default function WatchDateMenu({
           sx: {
             width: 310,
             p: 1,
+            backgroundColor: 'var(--surface-card)',
+            backgroundImage: 'none',
+            border: '1px solid var(--border-strong)',
+            boxShadow: 'var(--shadow-elevated)',
+            borderRadius: '14px',
           },
         },
       }}
@@ -140,7 +145,7 @@ export default function WatchDateMenu({
                 <Icon size={14} />
               </Box>
               <Box sx={{ minWidth: 0 }}>
-                <Typography variant="body2" fontWeight={700} sx={{ color: 'var(--text-primary)', lineHeight: 1.25 }}>
+                <Typography variant="body2" sx={{ fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.25 }}>
                   {opt.title}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'var(--text-secondary)', display: 'block', mt: 0.25, lineHeight: 1.35 }}>

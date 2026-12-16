@@ -56,8 +56,18 @@ export default function RegisterForm() {
   }, [setValue]);
 
   useEffect(() => {
-    rollAnonymousHandle();
-  }, [rollAnonymousHandle]);
+    let active = true;
+    AccountApi.suggestHandle()
+      .then((res) => {
+        if (active && res?.publicHandle) {
+          setValue('publicHandle', res.publicHandle, { shouldValidate: true });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [setValue]);
 
   const onSubmit = async (data: RegisterSchema) => {
     try {
@@ -141,7 +151,7 @@ export default function RegisterForm() {
             <MailCheck size={28} />
           </Box>
 
-          <Typography variant="h5" fontWeight={800} sx={{ fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}>
+          <Typography variant="h5" sx={{ fontWeight: 800, fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}>
             {t('verifyPendingTitle')}
           </Typography>
 
@@ -177,7 +187,7 @@ export default function RegisterForm() {
                 borderColor: 'var(--status-paused-border)',
               }}
             >
-              <Typography variant="caption" fontWeight={800} sx={{ color: 'var(--status-paused-fg)', display: 'block', mb: 0.5 }}>
+              <Typography variant="caption" sx={{ fontWeight: 800, color: 'var(--status-paused-fg)', display: 'block', mb: 0.5 }}>
                 {t('verifyDevBannerTitle')}
               </Typography>
               <Typography variant="caption" sx={{ color: 'var(--text-secondary)', display: 'block', mb: 1.25 }}>
@@ -262,7 +272,7 @@ export default function RegisterForm() {
           gap: 2.25,
         }}
       >
-        <Stack alignItems="center" textAlign="center" spacing={1} sx={{ mb: 0.5 }}>
+        <Stack spacing={1} sx={{ alignItems: "center", textAlign: "center", mb: 0.5 }}>
           <Box
             sx={{
               width: 48,
@@ -353,7 +363,7 @@ export default function RegisterForm() {
           {t('registerSubmit')}
         </Button>
 
-        <Typography variant="body2" textAlign="center" sx={{ color: 'var(--text-secondary)', mt: 0.5 }}>
+        <Typography variant="body2" sx={{ textAlign: "center", color: 'var(--text-secondary)', mt: 0.5 }}>
           {t('registerHasAccount')}{' '}
           <Box
             component={Link}

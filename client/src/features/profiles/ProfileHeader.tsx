@@ -16,12 +16,10 @@ export default function ProfileHeader({ profile, stats }: Props) {
     <Box className="dual-cue-card" sx={{ p: { xs: 2.5, md: 3.5 }, mb: 3 }}>
       <Stack
         direction={{ xs: 'column', md: 'row' }}
-        alignItems={{ xs: 'flex-start', md: 'center' }}
-        justifyContent="space-between"
-        spacing={3}
+        spacing={3} sx={{ alignItems: { xs: 'flex-start', md: 'center' }, justifyContent: "space-between" }}
       >
         {/* User Identity */}
-        <Stack direction="row" spacing={2.5} alignItems="center">
+        <Stack direction="row" spacing={2.5} sx={{ alignItems: "center" }}>
           <Avatar
             src={profile.imageUrl}
             alt={profile.displayName}
@@ -39,7 +37,7 @@ export default function ProfileHeader({ profile, stats }: Props) {
           </Avatar>
 
           <Box>
-            <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 0.85 }}>
+            <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap", mb: 0.85 }}>
               {profile.publicHandle && (
                 <Box
                   sx={{
@@ -155,9 +153,9 @@ export default function ProfileHeader({ profile, stats }: Props) {
             const Icon = item.icon;
             return (
               <Box key={item.label} className="dual-cue-subblock" sx={{ p: 1.5 }}>
-                <Stack direction="row" alignItems="center" spacing={0.75} sx={{ color: 'var(--text-muted)' }}>
+                <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", color: 'var(--text-muted)' }}>
                   <Icon size={14} style={{ color: item.color }} />
-                  <Typography variant="caption" fontWeight={600}>
+                  <Typography variant="caption" sx={{ fontWeight: 600 }}>
                     {item.label}
                   </Typography>
                 </Stack>

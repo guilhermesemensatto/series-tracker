@@ -18,7 +18,7 @@ export default function ThemeLanguageControls() {
   const open = Boolean(anchorEl);
 
   return (
-    <Stack direction="row" alignItems="center" spacing={1}>
+    <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
       {/* Easy-access PT-BR / EN segmented toggle */}
       <Tooltip title={t('langSwitchTooltip')} arrow>
         <Box
@@ -236,7 +236,7 @@ export default function ThemeLanguageControls() {
                 }}
               >
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="body2" fontWeight={700} sx={{ color: 'var(--text-primary)', lineHeight: 1.2 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2 }}>
                     {item.id === 'prism'
                       ? t('palettePrism')
                       : item.id === 'marquee'
@@ -252,7 +252,7 @@ export default function ThemeLanguageControls() {
                   </Typography>
                 </Box>
 
-                <Stack direction="row" alignItems="center" spacing={0.5} sx={{ flexShrink: 0 }}>
+                <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", flexShrink: 0 }}>
                   {item.swatches.map((hex) => (
                     <Box
                       key={hex}

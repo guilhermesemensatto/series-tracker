@@ -127,7 +127,7 @@ export default function DashboardKpiStrip({
                 : {}),
             }}
           >
-            <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
               <Typography
                 variant="caption"
                 sx={{

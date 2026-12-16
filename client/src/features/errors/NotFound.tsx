@@ -44,7 +44,7 @@ export default function NotFound() {
         >
           <Compass size={28} />
         </Box>
-        <Typography variant="h5" fontWeight={800} sx={{ color: 'var(--text-primary)' }}>
+        <Typography variant="h5" sx={{ fontWeight: 800, color: 'var(--text-primary)' }}>
           {t('notFoundTitle')}
         </Typography>
         <Typography variant="body2" sx={{ color: 'var(--text-secondary)' }}>

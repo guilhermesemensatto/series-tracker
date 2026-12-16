@@ -74,7 +74,7 @@ export default function EpisodeInsightsViewer({
   });
 
   const [insights, setInsights] = useState<EpisodeInsights | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [fetchedKey, setFetchedKey] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [activeStillIdx, setActiveStillIdx] = useState(0);
   const [spoilerRevealed, setSpoilerRevealed] = useState(false);
@@ -85,21 +85,38 @@ export default function EpisodeInsightsViewer({
     localStorage.setItem(LAYOUT_STORAGE_KEY, next);
   };
 
-  useEffect(() => {
-    if (!open || !episode) return;
-    setLoading(true);
-    setError(false);
-    setActiveStillIdx(0);
-    setSpoilerRevealed(episode.watched);
+  const epNumber = episode?.episodeNumber;
+  const epWatched = episode?.watched ?? false;
+  const requestKey =
+    open && epNumber !== undefined ? `${showId}:${seasonNumber}:${epNumber}:${lang}` : null;
+  const loading = Boolean(requestKey && fetchedKey !== requestKey);
 
-    Shows.episodeInsights(showId, seasonNumber, episode.episodeNumber, lang)
-      .then((res) => setInsights(res))
+  useEffect(() => {
+    if (!requestKey || epNumber === undefined) return;
+    let active = true;
+
+    Shows.episodeInsights(showId, seasonNumber, epNumber, lang)
+      .then((res) => {
+        if (!active) return;
+        setInsights(res);
+        setError(false);
+        setActiveStillIdx(0);
+        setSpoilerRevealed(epWatched);
+        setFetchedKey(requestKey);
+      })
       .catch(() => {
+        if (!active) return;
         setInsights(null);
         setError(true);
-      })
-      .finally(() => setLoading(false));
-  }, [open, showId, seasonNumber, episode?.episodeNumber, lang]);
+        setActiveStillIdx(0);
+        setSpoilerRevealed(epWatched);
+        setFetchedKey(requestKey);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [requestKey, showId, seasonNumber, epNumber, epWatched, lang]);
 
   if (!episode) return null;
 
@@ -125,10 +142,8 @@ export default function EpisodeInsightsViewer({
       {/* Sticky Viewer Header with Drawer <-> Modal Selector Button */}
       <Stack
         direction="row"
-        alignItems="center"
-        justifyContent="space-between"
         spacing={1.5}
-        sx={{
+        sx={{ alignItems: "center", justifyContent: "space-between",
           px: { xs: 2, sm: 3 },
           py: 1.75,
           borderBottom: '1px solid var(--border-structural)',
@@ -138,7 +153,7 @@ export default function EpisodeInsightsViewer({
           zIndex: 10,
         }}
       >
-        <Stack direction="row" alignItems="center" spacing={1.1} sx={{ minWidth: 0 }}>
+        <Stack direction="row" spacing={1.1} sx={{ alignItems: "center", minWidth: 0 }}>
           <Box
             sx={{
               width: 32,
@@ -188,7 +203,7 @@ export default function EpisodeInsightsViewer({
           </Box>
         </Stack>
 
-        <Stack direction="row" alignItems="center" spacing={1} sx={{ flexShrink: 0 }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexShrink: 0 }}>
           {/* Drawer vs Modal Switcher */}
           <Box
             role="group"
@@ -335,13 +350,9 @@ export default function EpisodeInsightsViewer({
         {/* Ratings, Meta & Watch-Date Action Bar */}
         <Stack
           direction="row"
-          alignItems="center"
-          justifyContent="space-between"
-          flexWrap="wrap"
-          gap={1.25}
-          sx={{ mb: 2.5 }}
+          sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1.25, mb: 2.5 }}
         >
-          <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" useFlexGap>
+          <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }}>
             {/* IMDb Rating Pill (via OMDb or Direct Link) */}
             {insights?.imdbRating ? (
               <Box
@@ -474,7 +485,7 @@ export default function EpisodeInsightsViewer({
           </Stack>
 
           {/* Quick Watch Toggle + Watch Date Editor */}
-          <Stack direction="row" spacing={0.85} alignItems="center">
+          <Stack direction="row" spacing={0.85} sx={{ alignItems: "center" }}>
             <Button
               size="small"
               variant="contained"
@@ -562,24 +573,19 @@ export default function EpisodeInsightsViewer({
             <Box className="dual-cue-subblock" sx={{ p: 2, mb: 2.5 }}>
               <Stack
                 direction="row"
-                alignItems="center"
-                justifyContent="space-between"
-                flexWrap="wrap"
-                gap={1}
-                sx={{ mb: 1.25 }}
+                sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1, mb: 1.25 }}
               >
-                <Stack direction="row" alignItems="center" spacing={0.85}>
+                <Stack direction="row" spacing={0.85} sx={{ alignItems: "center" }}>
                   <BookOpenText size={16} style={{ color: 'var(--brand-secondary)' }} />
                   <Typography
                     variant="subtitle2"
-                    fontWeight={800}
-                    sx={{ color: 'var(--text-primary)', fontFamily: 'var(--font-display)' }}
+                    sx={{ fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'var(--font-display)' }}
                   >
                     {t('insightsPlotHeading')}
                   </Typography>
                 </Stack>
 
-                <Stack direction="row" alignItems="center" spacing={0.75}>
+                <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
                   {insights?.detailedPlotSource && (
                     <Box
                       sx={{
@@ -645,7 +651,7 @@ export default function EpisodeInsightsViewer({
                     }}
                   >
                     <AlertTriangle size={22} style={{ color: 'var(--status-paused-fg)', marginBottom: 6 }} />
-                    <Typography variant="body2" fontWeight={600} sx={{ color: 'var(--text-primary)', mb: 1.5 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--text-primary)', mb: 1.5 }}>
                       {t('insightsSpoilerWarning')}
                     </Typography>
                     <Button
@@ -685,7 +691,7 @@ export default function EpisodeInsightsViewer({
                     <Typography variant="caption" sx={{ color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em' }}>
                       {t('insightsDirectors')}
                     </Typography>
-                    <Typography variant="body2" fontWeight={700} sx={{ color: 'var(--text-primary)', mt: 0.4 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 700, color: 'var(--text-primary)', mt: 0.4 }}>
                       {insights!.directors.join(', ')}
                     </Typography>
                   </Box>
@@ -696,7 +702,7 @@ export default function EpisodeInsightsViewer({
                     <Typography variant="caption" sx={{ color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em' }}>
                       {t('insightsWriters')}
                     </Typography>
-                    <Typography variant="body2" fontWeight={700} sx={{ color: 'var(--text-primary)', mt: 0.4 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 700, color: 'var(--text-primary)', mt: 0.4 }}>
                       {insights!.writers.join(', ')}
                     </Typography>
                   </Box>
@@ -707,9 +713,9 @@ export default function EpisodeInsightsViewer({
             {/* Guest Stars / Cast */}
             {(insights?.guestStars.length ?? 0) > 0 && (
               <Box sx={{ mb: 2.5 }}>
-                <Stack direction="row" alignItems="center" spacing={0.85} sx={{ mb: 1.25 }}>
+                <Stack direction="row" spacing={0.85} sx={{ alignItems: "center", mb: 1.25 }}>
                   <Users size={15} style={{ color: 'var(--brand-secondary)' }} />
-                  <Typography variant="subtitle2" fontWeight={800} sx={{ color: 'var(--text-primary)' }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'var(--text-primary)' }}>
                     {isMovie ? t('insightsCast') : t('insightsGuestStars')}
                   </Typography>
                 </Stack>
@@ -743,7 +749,7 @@ export default function EpisodeInsightsViewer({
                         {person.name.charAt(0)}
                       </Avatar>
                       <Box sx={{ minWidth: 0 }}>
-                        <Typography variant="caption" fontWeight={700} noWrap sx={{ display: 'block', color: 'var(--text-primary)' }}>
+                        <Typography variant="caption" noWrap sx={{ fontWeight: 700, display: 'block', color: 'var(--text-primary)' }}>
                           {person.name}
                         </Typography>
                         {person.character && (
@@ -761,14 +767,14 @@ export default function EpisodeInsightsViewer({
             {/* Videos (YouTube Featurettes / Trailers) */}
             {(insights?.videos.length ?? 0) > 0 && (
               <Box sx={{ mb: 2.5 }}>
-                <Stack direction="row" alignItems="center" spacing={0.85} sx={{ mb: 1.25 }}>
+                <Stack direction="row" spacing={0.85} sx={{ alignItems: "center", mb: 1.25 }}>
                   <Video size={15} style={{ color: 'var(--brand-primary-text)' }} />
-                  <Typography variant="subtitle2" fontWeight={800} sx={{ color: 'var(--text-primary)' }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'var(--text-primary)' }}>
                     {t('insightsVideos')}
                   </Typography>
                 </Stack>
 
-                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
                   {insights!.videos.map((v) => (
                     <Button
                       key={v.key}

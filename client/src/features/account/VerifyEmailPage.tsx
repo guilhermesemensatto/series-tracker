@@ -8,19 +8,21 @@ import { useI18n } from '../../app/i18n/i18nContext';
 export default function VerifyEmailPage() {
   const [params] = useSearchParams();
   const { t } = useI18n();
-  const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
+  const userId = params.get('userId');
+  const token = params.get('token');
+  const missingParams = !userId || !token;
+  const [status, setStatus] = useState<'loading' | 'success' | 'error'>(
+    missingParams ? 'error' : 'loading',
+  );
   const [handle, setHandle] = useState<string | null>(null);
 
   useEffect(() => {
-    const userId = params.get('userId');
-    const token = params.get('token');
-    if (!userId || !token) {
-      setStatus('error');
-      return;
-    }
+    if (missingParams || !userId || !token) return;
+    let active = true;
 
     AccountApi.verifyEmail(userId, token)
       .then((res) => {
+        if (!active) return;
         if (res.verified) {
           setHandle(res.publicHandle ?? null);
           setStatus('success');
@@ -28,8 +30,14 @@ export default function VerifyEmailPage() {
           setStatus('error');
         }
       })
-      .catch(() => setStatus('error'));
-  }, [params]);
+      .catch(() => {
+        if (active) setStatus('error');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [missingParams, userId, token]);
 
   return (
     <Box
@@ -58,7 +66,7 @@ export default function VerifyEmailPage() {
         {status === 'loading' ? (
           <>
             <CircularProgress size={36} sx={{ color: 'var(--brand-secondary)' }} />
-            <Typography variant="body1" fontWeight={600} sx={{ color: 'var(--text-primary)' }}>
+            <Typography variant="body1" sx={{ fontWeight: 600, color: 'var(--text-primary)' }}>
               {t('verifyChecking')}
             </Typography>
           </>
@@ -79,7 +87,7 @@ export default function VerifyEmailPage() {
             >
               <CheckCircle2 size={30} />
             </Box>
-            <Typography variant="h5" fontWeight={800} sx={{ fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}>
+            <Typography variant="h5" sx={{ fontWeight: 800, fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}>
               {t('verifySuccessTitle')}
             </Typography>
             <Typography variant="body2" sx={{ color: 'var(--text-secondary)', lineHeight: 1.6 }}>
@@ -136,7 +144,7 @@ export default function VerifyEmailPage() {
             >
               <AlertTriangle size={28} />
             </Box>
-            <Typography variant="h5" fontWeight={800} sx={{ fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}>
+            <Typography variant="h5" sx={{ fontWeight: 800, fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}>
               {t('verifyErrorTitle')}
             </Typography>
             <Typography variant="body2" sx={{ color: 'var(--text-secondary)', lineHeight: 1.6 }}>

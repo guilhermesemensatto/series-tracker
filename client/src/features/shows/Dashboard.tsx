@@ -44,10 +44,23 @@ export default function Dashboard() {
   }, [t]);
 
   useEffect(() => {
-    loadDashboard();
-  }, [loadDashboard]);
+    let active = true;
+    Shows.dashboard()
+      .then((res) => {
+        if (active) setData(res);
+      })
+      .catch(() => {
+        if (active) toast.error(t('toastLoadError'));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [t]);
 
-  const shows = data?.trackedShows ?? [];
+  const shows = useMemo(() => data?.trackedShows ?? [], [data?.trackedShows]);
 
   const filteredShows = useMemo(() => {
     const query = filters.search.trim().toLowerCase();
@@ -174,10 +187,8 @@ export default function Dashboard() {
         {/* Page Header + Primary Quick-Add CTA */}
         <Stack
           direction={{ xs: 'column', sm: 'row' }}
-          alignItems={{ xs: 'flex-start', sm: 'flex-end' }}
-          justifyContent="space-between"
           spacing={2}
-          sx={{ mb: 3 }}
+          sx={{ alignItems: { xs: 'flex-start', sm: 'flex-end' }, justifyContent: "space-between", mb: 3 }}
         >
           <Box>
             <Typography
@@ -294,7 +305,7 @@ export default function Dashboard() {
                 >
                   <Clapperboard size={28} />
                 </Box>
-                <Typography variant="h6" fontWeight={800} sx={{ color: 'var(--text-primary)' }}>
+                <Typography variant="h6" sx={{ fontWeight: 800, color: 'var(--text-primary)' }}>
                   {t('emptyLibraryTitle')}
                 </Typography>
                 <Typography variant="body2" sx={{ color: 'var(--text-secondary)', mt: 0.75, maxWidth: 420 }}>
@@ -344,7 +355,7 @@ export default function Dashboard() {
                 >
                   <SearchX size={24} />
                 </Box>
-                <Typography variant="h6" fontWeight={700} sx={{ color: 'var(--text-primary)' }}>
+                <Typography variant="h6" sx={{ fontWeight: 700, color: 'var(--text-primary)' }}>
                   {t('noFilterMatchesTitle')}
                 </Typography>
                 <Typography variant="body2" sx={{ color: 'var(--text-secondary)', mt: 0.6, maxWidth: 380 }}>

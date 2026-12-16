@@ -52,8 +52,7 @@ export default function UserMenu() {
         </Avatar>
         <Typography
           variant="body2"
-          fontWeight={600}
-          sx={{
+          sx={{ fontWeight: 600,
             display: { xs: 'none', sm: 'block' },
             maxWidth: 120,
             overflow: 'hidden',
@@ -92,7 +91,7 @@ export default function UserMenu() {
           <ListItemIcon sx={{ minWidth: 32, color: 'var(--text-secondary)' }}>
             <User size={16} />
           </ListItemIcon>
-          <ListItemText primaryTypographyProps={{ variant: 'body2', fontWeight: 600 }}>
+          <ListItemText slotProps={{ primary: { variant: 'body2', sx: { fontWeight: 600 } } }}>
             {t('navProfile')}
           </ListItemText>
         </MenuItem>
@@ -113,7 +112,7 @@ export default function UserMenu() {
           <ListItemIcon sx={{ minWidth: 32, color: 'inherit' }}>
             <LogOut size={16} />
           </ListItemIcon>
-          <ListItemText primaryTypographyProps={{ variant: 'body2', fontWeight: 600 }}>
+          <ListItemText slotProps={{ primary: { variant: 'body2', sx: { fontWeight: 600 } } }}>
             {t('navLogout')}
           </ListItemText>
         </MenuItem>

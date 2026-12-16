@@ -33,7 +33,7 @@ export default function ProfilePage() {
     return (
       <Container maxWidth="md" sx={{ py: 8 }}>
         <Box className="dual-cue-card" sx={{ p: 5, textAlign: 'center' }}>
-          <Typography variant="h6" fontWeight={700} sx={{ color: 'var(--text-primary)' }}>
+          <Typography variant="h6" sx={{ fontWeight: 700, color: 'var(--text-primary)' }}>
             {t('profileNotFound')}
           </Typography>
         </Box>

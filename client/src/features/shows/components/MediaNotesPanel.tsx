@@ -49,7 +49,8 @@ export default function MediaNotesPanel({
   const { t, formatDateTime } = useI18n();
 
   const [notes, setNotes] = useState<MediaNote[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [reloading, setReloading] = useState(false);
   const [filter, setFilter] = useState<'all' | 'mine' | 'community'>('all');
 
   const [content, setContent] = useState('');
@@ -59,28 +60,51 @@ export default function MediaNotesPanel({
   const [submitting, setSubmitting] = useState(false);
   const [revealedSpoilers, setRevealedSpoilers] = useState<Set<string>>(new Set());
   const onNotesCountChangeRef = useRef(onNotesCountChange);
-  onNotesCountChangeRef.current = onNotesCountChange;
+  useEffect(() => {
+    onNotesCountChangeRef.current = onNotesCountChange;
+  }, [onNotesCountChange]);
+
+  const queryKey = `${showId}:${scope}:${seasonNumber ?? ''}:${episodeId ?? ''}:${filter}`;
+  const loading = reloading || loadedKey !== queryKey;
 
   const loadNotes = useCallback(
     (notifyParent = false) => {
-      setLoading(true);
+      setReloading(true);
       Notes.list(showId, scope, { seasonNumber, episodeId, filter })
         .then((res) => {
           const list = res || [];
           setNotes(list);
+          setLoadedKey(queryKey);
           if (notifyParent && onNotesCountChangeRef.current) {
             onNotesCountChangeRef.current(list.length);
           }
         })
-        .catch(() => setNotes([]))
-        .finally(() => setLoading(false));
+        .catch(() => {
+          setNotes([]);
+          setLoadedKey(queryKey);
+        })
+        .finally(() => setReloading(false));
     },
-    [showId, scope, seasonNumber, episodeId, filter],
+    [showId, scope, seasonNumber, episodeId, filter, queryKey],
   );
 
   useEffect(() => {
-    loadNotes(false);
-  }, [loadNotes]);
+    let active = true;
+    Notes.list(showId, scope, { seasonNumber, episodeId, filter })
+      .then((res) => {
+        if (!active) return;
+        setNotes(res || []);
+        setLoadedKey(queryKey);
+      })
+      .catch(() => {
+        if (!active) return;
+        setNotes([]);
+        setLoadedKey(queryKey);
+      });
+    return () => {
+      active = false;
+    };
+  }, [showId, scope, seasonNumber, episodeId, filter, queryKey]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -178,12 +202,10 @@ export default function MediaNotesPanel({
       {/* Header + Filter Pills */}
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
-        alignItems={{ xs: 'flex-start', sm: 'center' }}
-        justifyContent="space-between"
         spacing={1.25}
-        sx={{ mb: 2 }}
+        sx={{ alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: "space-between", mb: 2 }}
       >
-        <Stack direction="row" alignItems="center" spacing={1}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
           <Box
             sx={{
               width: 30,
@@ -285,12 +307,10 @@ export default function MediaNotesPanel({
 
         <Stack
           direction={{ xs: 'column', sm: 'row' }}
-          alignItems={{ xs: 'stretch', sm: 'center' }}
-          justifyContent="space-between"
           spacing={1.25}
-          sx={{ mt: 1.25 }}
+          sx={{ alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: "space-between", mt: 1.25 }}
         >
-          <Stack direction="row" spacing={0.85} flexWrap="wrap" useFlexGap>
+          <Stack direction="row" spacing={0.85} useFlexGap sx={{ flexWrap: "wrap" }}>
             {/* Public vs Private toggle */}
             <Box
               component="button"
@@ -340,7 +360,7 @@ export default function MediaNotesPanel({
             </Box>
           </Stack>
 
-          <Stack direction="row" alignItems="center" spacing={1} justifyContent="flex-end">
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "flex-end" }}>
             <Typography variant="caption" className="tabular-nums" sx={{ color: 'var(--text-muted)' }}>
               {content.length}/2000
             </Typography>
@@ -419,8 +439,8 @@ export default function MediaNotesPanel({
                 }}
               >
                 {/* Author Row (Anonymous @handle only!) */}
-                <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1} sx={{ mb: 1 }}>
-                  <Stack direction="row" alignItems="center" spacing={1} sx={{ minWidth: 0 }}>
+                <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between", mb: 1 }}>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0 }}>
                     <Avatar
                       src={note.authorAvatar || undefined}
                       sx={{
@@ -560,7 +580,7 @@ export default function MediaNotesPanel({
                 )}
 
                 {/* Actions Row: Like + Owner Edit/Delete */}
-                <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mt: 1.25 }}>
+                <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", mt: 1.25 }}>
                   {note.isPublic ? (
                     <Box
                       component="button"

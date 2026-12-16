@@ -14,8 +14,8 @@ export default function ProfileAbout() {
 
   return (
     <Box>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
-        <Typography variant="h6" fontWeight={700} sx={{ color: 'var(--text-primary)' }}>
+      <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", mb: 2 }}>
+        <Typography variant="h6" sx={{ fontWeight: 700, color: 'var(--text-primary)' }}>
           {t('profileAboutTitle')} {profile?.displayName}
         </Typography>
 

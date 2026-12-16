@@ -41,7 +41,7 @@ export default function NavBar() {
           }}
         >
           {/* Left: Brand + Primary Nav */}
-          <Stack direction="row" alignItems="center" spacing={{ xs: 1.5, md: 3 }}>
+          <Stack direction="row" spacing={{ xs: 1.5, md: 3 }} sx={{ alignItems: "center" }}>
             <Box
               component={NavLink}
               to={currentUser ? '/dashboard' : '/'}
@@ -83,7 +83,7 @@ export default function NavBar() {
             </Box>
 
             {currentUser && (
-              <Stack direction="row" alignItems="center" spacing={0.75}>
+              <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
                 <Box
                   component={NavLink}
                   to="/dashboard"
@@ -154,7 +154,7 @@ export default function NavBar() {
           </Stack>
 
           {/* Right: Quick Theme/Palette/Language controls + Account */}
-          <Stack direction="row" alignItems="center" spacing={{ xs: 1, sm: 1.5 }}>
+          <Stack direction="row" spacing={{ xs: 1, sm: 1.5 }} sx={{ alignItems: "center" }}>
             <ThemeLanguageControls />
 
             <Box
@@ -169,7 +169,7 @@ export default function NavBar() {
             {currentUser ? (
               <UserMenu />
             ) : (
-              <Stack direction="row" spacing={1} alignItems="center">
+              <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                 <Button
                   component={NavLink}
                   to="/login"

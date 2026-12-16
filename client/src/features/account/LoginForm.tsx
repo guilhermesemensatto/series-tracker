@@ -57,7 +57,7 @@ export default function LoginForm() {
           gap: 2.25,
         }}
       >
-        <Stack alignItems="center" textAlign="center" spacing={1} sx={{ mb: 0.5 }}>
+        <Stack spacing={1} sx={{ alignItems: "center", textAlign: "center", mb: 0.5 }}>
           <Box
             sx={{
               width: 48,
@@ -110,7 +110,7 @@ export default function LoginForm() {
           {t('loginSubmit')}
         </Button>
 
-        <Typography variant="body2" textAlign="center" sx={{ color: 'var(--text-secondary)', mt: 0.5 }}>
+        <Typography variant="body2" sx={{ textAlign: "center", color: 'var(--text-secondary)', mt: 0.5 }}>
           {t('loginNoAccount')}{' '}
           <Box
             component={Link}

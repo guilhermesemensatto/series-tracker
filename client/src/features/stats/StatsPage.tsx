@@ -17,6 +17,13 @@ function readCssToken(name: string, fallback: string): string {
   return val || fallback;
 }
 
+interface EChartsTooltipItem {
+  name?: string;
+  value?: number;
+  marker?: string;
+  percent?: number;
+}
+
 export default function StatsPage() {
   const { mode, palette } = useAppTheme();
   const { t, lang, translateStatus, translateGenre, formatDuration, formatDays, formatShortDate, formatDateTime } =
@@ -28,13 +35,19 @@ export default function StatsPage() {
   const [range, setRange] = useState<TimeRange>('all');
 
   useEffect(() => {
-    setLoading(true);
+    let active = true;
     Promise.all([Shows.stats(), Shows.history()])
       .then(([statsRes, historyRes]) => {
+        if (!active) return;
         setStats(statsRes);
         setHistory(historyRes || []);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const readThemeColors = () => ({
@@ -57,9 +70,12 @@ export default function StatsPage() {
 
   const [chartColors, setChartColors] = useState(readThemeColors);
 
-  // Sync chart palette immediately after DOM data-theme/data-palette updates
+  // Sync chart palette right after DOM data-theme/data-palette updates
   useLayoutEffect(() => {
-    setChartColors(readThemeColors());
+    const frame = requestAnimationFrame(() => {
+      setChartColors(readThemeColors());
+    });
+    return () => cancelAnimationFrame(frame);
   }, [mode, palette]);
 
   const filteredActivity = useMemo(() => {
@@ -99,10 +115,10 @@ export default function StatsPage() {
         ...sharedTooltipStyle,
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
-        formatter: (params: any) => {
+        formatter: (params: EChartsTooltipItem | EChartsTooltipItem[]) => {
           const item = Array.isArray(params) ? params[0] : params;
           if (!item) return '';
-          return `<div style="font-weight:700;margin-bottom:4px">${item.name}</div><div>${item.marker} <strong>${item.value}</strong> ${t('tooltipEpisodes')}</div>`;
+          return `<div style="font-weight:700;margin-bottom:4px">${item.name ?? ''}</div><div>${item.marker ?? ''} <strong>${item.value ?? 0}</strong> ${t('tooltipEpisodes')}</div>`;
         },
       },
       xAxis: {
@@ -159,10 +175,11 @@ export default function StatsPage() {
       tooltip: {
         ...sharedTooltipStyle,
         trigger: 'axis',
-        formatter: (params: any) => {
+        formatter: (params: EChartsTooltipItem | EChartsTooltipItem[]) => {
           const item = Array.isArray(params) ? params[0] : params;
           if (!item) return '';
-          return `<div style="font-weight:700;margin-bottom:4px">${item.name}</div><div>${item.marker} <strong>${item.value}</strong> ${t('tooltipMinutes')} (${formatDuration(item.value)})</div>`;
+          const mins = Number(item.value ?? 0);
+          return `<div style="font-weight:700;margin-bottom:4px">${item.name ?? ''}</div><div>${item.marker ?? ''} <strong>${mins}</strong> ${t('tooltipMinutes')} (${formatDuration(mins)})</div>`;
         },
       },
       xAxis: {
@@ -241,8 +258,8 @@ export default function StatsPage() {
       tooltip: {
         ...sharedTooltipStyle,
         trigger: 'item',
-        formatter: (p: any) =>
-          `${p.marker} <strong>${p.name}</strong>: ${p.value} ${t('tooltipTitles')} (${p.percent}%)`,
+        formatter: (p: EChartsTooltipItem) =>
+          `${p.marker ?? ''} <strong>${p.name ?? ''}</strong>: ${p.value ?? 0} ${t('tooltipTitles')} (${p.percent ?? 0}%)`,
       },
       legend: {
         bottom: 0,
@@ -281,10 +298,10 @@ export default function StatsPage() {
         ...sharedTooltipStyle,
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
-        formatter: (params: any) => {
+        formatter: (params: EChartsTooltipItem | EChartsTooltipItem[]) => {
           const item = Array.isArray(params) ? params[0] : params;
           if (!item) return '';
-          return `<strong>${item.name}</strong>: ${item.value} ${t('tooltipTitles')}`;
+          return `<strong>${item.name ?? ''}</strong>: ${item.value ?? 0} ${t('tooltipTitles')}`;
         },
       },
       xAxis: {
@@ -327,10 +344,10 @@ export default function StatsPage() {
         ...sharedTooltipStyle,
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
-        formatter: (params: any) => {
+        formatter: (params: EChartsTooltipItem | EChartsTooltipItem[]) => {
           const item = Array.isArray(params) ? params[0] : params;
           if (!item) return '';
-          return `<strong>${item.name}</strong>: ${item.value} ${t('tooltipTitles')}`;
+          return `<strong>${item.name ?? ''}</strong>: ${item.value ?? 0} ${t('tooltipTitles')}`;
         },
       },
       xAxis: {
@@ -367,13 +384,11 @@ export default function StatsPage() {
         {/* Header + Granularity Selector */}
         <Stack
           direction={{ xs: 'column', md: 'row' }}
-          alignItems={{ xs: 'flex-start', md: 'flex-end' }}
-          justifyContent="space-between"
           spacing={2}
-          sx={{ mb: 3 }}
+          sx={{ alignItems: { xs: 'flex-start', md: 'flex-end' }, justifyContent: "space-between", mb: 3 }}
         >
           <Box>
-            <Stack direction="row" alignItems="center" spacing={1.25}>
+            <Stack direction="row" spacing={1.25} sx={{ alignItems: "center" }}>
               <Box
                 sx={{
                   width: 38,
@@ -408,7 +423,7 @@ export default function StatsPage() {
           </Box>
 
           {/* Range Granularity Pills (Zero Mouse-Wheel Scroll Hijack) */}
-          <Stack direction="row" alignItems="center" spacing={1}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
             <Typography variant="caption" sx={{ color: 'var(--text-muted)', fontWeight: 700 }}>
               {t('statsPeriodLabel')}:
             </Typography>
@@ -518,7 +533,7 @@ export default function StatsPage() {
                 const Icon = card.icon;
                 return (
                   <Box key={card.label} className="dual-cue-card" sx={{ p: 2.25 }}>
-                    <Stack direction="row" alignItems="center" justifyContent="space-between">
+                    <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between" }}>
                       <Typography variant="caption" sx={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
                         {card.label}
                       </Typography>
@@ -584,7 +599,7 @@ export default function StatsPage() {
           }}
         >
           <Box className="dual-cue-card" sx={{ p: 2.5 }}>
-            <Typography variant="subtitle1" fontWeight={700} sx={{ color: 'var(--text-primary)' }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'var(--text-primary)' }}>
               {t('chartEpisodesTitle')}
             </Typography>
             <Typography variant="caption" sx={{ color: 'var(--text-muted)', display: 'block', mb: 1.5 }}>
@@ -607,7 +622,7 @@ export default function StatsPage() {
           </Box>
 
           <Box className="dual-cue-card" sx={{ p: 2.5 }}>
-            <Typography variant="subtitle1" fontWeight={700} sx={{ color: 'var(--text-primary)' }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'var(--text-primary)' }}>
               {t('chartMinutesTitle')}
             </Typography>
             <Typography variant="caption" sx={{ color: 'var(--text-muted)', display: 'block', mb: 1.5 }}>
@@ -640,7 +655,7 @@ export default function StatsPage() {
           }}
         >
           <Box className="dual-cue-card" sx={{ p: 2.5 }}>
-            <Typography variant="subtitle1" fontWeight={700} sx={{ color: 'var(--text-primary)' }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'var(--text-primary)' }}>
               {t('chartStatusTitle')}
             </Typography>
             <Typography variant="caption" sx={{ color: 'var(--text-muted)', display: 'block', mb: 1.5 }}>
@@ -650,7 +665,7 @@ export default function StatsPage() {
           </Box>
 
           <Box className="dual-cue-card" sx={{ p: 2.5 }}>
-            <Typography variant="subtitle1" fontWeight={700} sx={{ color: 'var(--text-primary)' }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'var(--text-primary)' }}>
               {t('chartGenresTitle')}
             </Typography>
             <Typography variant="caption" sx={{ color: 'var(--text-muted)', display: 'block', mb: 1.5 }}>
@@ -660,7 +675,7 @@ export default function StatsPage() {
           </Box>
 
           <Box className="dual-cue-card" sx={{ p: 2.5 }}>
-            <Typography variant="subtitle1" fontWeight={700} sx={{ color: 'var(--text-primary)' }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'var(--text-primary)' }}>
               {t('chartRatingsTitle')}
             </Typography>
             <Typography variant="caption" sx={{ color: 'var(--text-muted)', display: 'block', mb: 1.5 }}>
@@ -685,7 +700,7 @@ export default function StatsPage() {
 
         {/* RECENT WATCH HISTORY */}
         <Box className="dual-cue-card" sx={{ p: 2.5 }}>
-          <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 2 }}>
+          <Stack direction="row" spacing={1.25} sx={{ alignItems: "center", mb: 2 }}>
             <Box
               sx={{
                 width: 32,
@@ -702,7 +717,7 @@ export default function StatsPage() {
               <History size={16} />
             </Box>
             <Box>
-              <Typography variant="subtitle1" fontWeight={700} sx={{ color: 'var(--text-primary)', lineHeight: 1.2 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2 }}>
                 {t('historyTitle')}
               </Typography>
               <Typography variant="caption" sx={{ color: 'var(--text-muted)' }}>
@@ -782,7 +797,7 @@ export default function StatsPage() {
                   </Box>
 
                   <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                    <Typography variant="body2" fontWeight={700} noWrap sx={{ color: 'var(--text-primary)' }}>
+                    <Typography variant="body2" noWrap sx={{ fontWeight: 700, color: 'var(--text-primary)' }}>
                       {item.showName}
                     </Typography>
                     <Typography variant="caption" noWrap sx={{ display: 'block', color: 'var(--text-secondary)' }}>

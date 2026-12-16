@@ -146,8 +146,7 @@ export default function DashboardFilters({
       {/* Row 1: Search + Advanced Filters Toggle + Sort */}
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
-        spacing={1.25}
-        alignItems={{ xs: 'stretch', sm: 'center' }}
+        spacing={1.25} sx={{ alignItems: { xs: 'stretch', sm: 'center' } }}
       >
         <TextField
           size="small"
@@ -400,7 +399,7 @@ export default function DashboardFilters({
               >
                 {t('filterMediaType')}
               </Typography>
-              <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+              <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
                 {(
                   [
                     { id: 'all', label: t('mediaAll') },
@@ -454,7 +453,7 @@ export default function DashboardFilters({
               >
                 {t('filterShowState')}
               </Typography>
-              <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+              <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
                 <Box
                   component="button"
                   type="button"
@@ -515,7 +514,7 @@ export default function DashboardFilters({
               >
                 {t('filterCuration')}
               </Typography>
-              <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+              <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
                 <Box
                   component="button"
                   type="button"
@@ -581,7 +580,7 @@ export default function DashboardFilters({
               >
                 {t('filterGenres')}
               </Typography>
-              <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+              <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
                 {availableGenres.map(([genre, count]) => {
                   const active = filters.genres.includes(genre);
                   return (
@@ -622,11 +621,7 @@ export default function DashboardFilters({
       {/* Row 3: Results Count + Removable Active Filter Chips */}
       <Stack
         direction="row"
-        alignItems="center"
-        justifyContent="space-between"
-        flexWrap="wrap"
-        gap={1}
-        sx={{ mt: 1.5, pt: 1.25, borderTop: '1px solid var(--border-subtle)' }}
+        sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1, mt: 1.5, pt: 1.25, borderTop: '1px solid var(--border-subtle)' }}
       >
         <Typography variant="caption" className="tabular-nums" sx={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
           {t('resultsShowing')}{' '}
@@ -641,7 +636,7 @@ export default function DashboardFilters({
         </Typography>
 
         {activeChips.length > 0 && (
-          <Stack direction="row" alignItems="center" spacing={0.75} flexWrap="wrap" useFlexGap>
+          <Stack direction="row" spacing={0.75} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }}>
             {activeChips.map((chip) => (
               <Box
                 key={chip.key}

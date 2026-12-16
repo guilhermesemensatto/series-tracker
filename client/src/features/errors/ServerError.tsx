@@ -36,7 +36,7 @@ export default function ServerError() {
             <AlertTriangle size={22} />
           </Box>
           <Box>
-            <Typography variant="h5" fontWeight={800} sx={{ color: 'var(--text-primary)' }}>
+            <Typography variant="h5" sx={{ fontWeight: 800, color: 'var(--text-primary)' }}>
               {err?.message || t('serverErrorTitle')}
             </Typography>
             <Typography variant="body2" sx={{ color: 'var(--text-secondary)' }}>

@@ -118,11 +118,9 @@ export default function HomePage() {
         <Container maxWidth="xl">
           <Stack
             direction="row"
-            alignItems="center"
-            justifyContent="space-between"
-            sx={{ height: 'var(--navbar-height)' }}
+            sx={{ alignItems: "center", justifyContent: "space-between", height: 'var(--navbar-height)' }}
           >
-            <Stack direction="row" alignItems="center" spacing={1.25}>
+            <Stack direction="row" spacing={1.25} sx={{ alignItems: "center" }}>
               <Box
                 sx={{
                   width: 34,
@@ -150,7 +148,7 @@ export default function HomePage() {
               </Typography>
             </Stack>
 
-            <Stack direction="row" alignItems="center" spacing={{ xs: 1, sm: 1.5 }}>
+            <Stack direction="row" spacing={{ xs: 1, sm: 1.5 }} sx={{ alignItems: "center" }}>
               <Button
                 href="#features"
                 size="small"
@@ -289,9 +287,7 @@ export default function HomePage() {
 
           <Stack
             direction={{ xs: 'column', sm: 'row' }}
-            justifyContent="center"
-            alignItems="center"
-            spacing={1.5}
+            spacing={1.5} sx={{ justifyContent: "center", alignItems: "center" }}
           >
             {currentUser ? (
               <Button
@@ -448,11 +444,11 @@ export default function HomePage() {
                   </Box>
 
                   <Box sx={{ p: 1.25 }}>
-                    <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
-                      <Typography variant="body2" fontWeight={700} noWrap sx={{ color: 'var(--text-primary)' }}>
+                    <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "center" }}>
+                      <Typography variant="body2" noWrap sx={{ fontWeight: 700, color: 'var(--text-primary)' }}>
                         {item.title}
                       </Typography>
-                      <Typography variant="caption" className="tabular-nums" fontWeight={700} sx={{ color: 'var(--text-secondary)' }}>
+                      <Typography variant="caption" className="tabular-nums" sx={{ fontWeight: 700, color: 'var(--text-secondary)' }}>
                         {item.progress}
                       </Typography>
                     </Stack>

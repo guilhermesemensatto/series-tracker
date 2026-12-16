@@ -35,39 +35,41 @@ export default function QuickAddModal({ open, onClose, trackedShows, onAdded }: 
   const [addingKey, setAddingKey] = useState<string | null>(null);
 
   const trackedSet = new Set(trackedShows.map((s) => `${s.mediaType}:${s.tmdbId}`));
+  const trimmedQuery = query.trim();
+  const visibleResults = trimmedQuery.length < 2 ? [] : results;
+  const isSearching = trimmedQuery.length >= 2 && loading;
+
+  const handleClose = () => {
+    setQuery('');
+    setResults([]);
+    setAddingKey(null);
+    setLoading(false);
+    onClose();
+  };
 
   useEffect(() => {
-    if (!open) {
-      setQuery('');
-      setResults([]);
-      setAddingKey(null);
-      return;
-    }
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const trimmed = query.trim();
-    if (trimmed.length < 2) {
-      setResults([]);
-      setLoading(false);
-      return;
-    }
+    if (!open || trimmedQuery.length < 2) return;
+    let active = true;
 
     const timer = setTimeout(() => {
       setLoading(true);
-      Shows.search(trimmed, mediaFilter)
+      Shows.search(trimmedQuery, mediaFilter)
         .then((res) => {
-          setResults(res.data || []);
+          if (active) setResults(res.data || []);
         })
         .catch(() => {
-          setResults([]);
+          if (active) setResults([]);
         })
-        .finally(() => setLoading(false));
+        .finally(() => {
+          if (active) setLoading(false);
+        });
     }, 350);
 
-    return () => clearTimeout(timer);
-  }, [query, mediaFilter, open]);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [trimmedQuery, mediaFilter, open]);
 
   const handleAdd = async (item: TmdbSearchItem) => {
     const mediaType: MediaType = item.media_type === 'movie' ? 'movie' : 'tv';
@@ -77,8 +79,9 @@ export default function QuickAddModal({ open, onClose, trackedShows, onAdded }: 
       await Shows.add(item.id, mediaType);
       toast.success(t('toastAdded'));
       onAdded();
-    } catch (err: any) {
-      if (err?.response?.status === 400) {
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      if (status === 400) {
         toast.error(t('toastAlreadyTracked'));
       } else {
         toast.error(t('toastAddError'));
@@ -91,7 +94,7 @@ export default function QuickAddModal({ open, onClose, trackedShows, onAdded }: 
   return (
     <Dialog
       open={open}
-      onClose={onClose}
+      onClose={handleClose}
       fullWidth
       maxWidth="sm"
       slotProps={{
@@ -114,7 +117,7 @@ export default function QuickAddModal({ open, onClose, trackedShows, onAdded }: 
         }}
       >
         <Box>
-          <Typography variant="h6" fontWeight={800} sx={{ color: 'var(--text-primary)' }}>
+          <Typography variant="h6" sx={{ fontWeight: 800, color: 'var(--text-primary)' }}>
             {t('addModalTitle')}
           </Typography>
           <Typography variant="body2" sx={{ color: 'var(--text-secondary)', mt: 0.25 }}>
@@ -123,7 +126,7 @@ export default function QuickAddModal({ open, onClose, trackedShows, onAdded }: 
         </Box>
         <IconButton
           size="small"
-          onClick={onClose}
+          onClick={handleClose}
           aria-label="Close"
           sx={{
             color: 'var(--text-secondary)',
@@ -226,7 +229,7 @@ export default function QuickAddModal({ open, onClose, trackedShows, onAdded }: 
                 {t('addModalMinChars')}
               </Typography>
             </Box>
-          ) : loading ? (
+          ) : isSearching ? (
             <Stack spacing={1.25}>
               {[1, 2, 3, 4].map((n) => (
                 <Box
@@ -250,7 +253,7 @@ export default function QuickAddModal({ open, onClose, trackedShows, onAdded }: 
                 </Box>
               ))}
             </Stack>
-          ) : results.length === 0 ? (
+          ) : visibleResults.length === 0 ? (
             <Box
               sx={{
                 py: 5,
@@ -267,7 +270,7 @@ export default function QuickAddModal({ open, onClose, trackedShows, onAdded }: 
             </Box>
           ) : (
             <Stack spacing={1.1}>
-              {results.map((item) => {
+              {visibleResults.map((item) => {
                 const mediaType: MediaType = item.media_type === 'movie' ? 'movie' : 'tv';
                 const itemKey = `${mediaType}:${item.id}`;
                 const alreadyAdded = trackedSet.has(itemKey);
@@ -325,15 +328,14 @@ export default function QuickAddModal({ open, onClose, trackedShows, onAdded }: 
                     <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                       <Typography
                         variant="body2"
-                        fontWeight={700}
                         noWrap
                         title={item.name}
-                        sx={{ color: 'var(--text-primary)', fontSize: '0.92rem' }}
+                        sx={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.92rem' }}
                       >
                         {item.name}
                       </Typography>
 
-                      <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 0.4, flexWrap: 'wrap' }}>
+                      <Stack direction="row" spacing={1} sx={{ alignItems: "center", mt: 0.4, flexWrap: 'wrap' }}>
                         <Box
                           sx={{
                             display: 'inline-flex',
@@ -358,7 +360,7 @@ export default function QuickAddModal({ open, onClose, trackedShows, onAdded }: 
                         </Typography>
 
                         {item.vote_average > 0 && (
-                          <Stack direction="row" alignItems="center" spacing={0.35}>
+                          <Stack direction="row" spacing={0.35} sx={{ alignItems: "center" }}>
                             <Star size={11} fill="var(--accent-rating)" color="var(--accent-rating)" />
                             <Typography variant="caption" className="tabular-nums" sx={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
                               {item.vote_average.toFixed(1)}

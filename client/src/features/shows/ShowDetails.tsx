@@ -72,6 +72,7 @@ export default function ShowDetails() {
 
   const [show, setShow] = useState<ShowDetailsData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadedId, setLoadedId] = useState<string | null>(null);
   const [selectedSeasonIdx, setSelectedSeasonIdx] = useState(0);
   const [expandedEpId, setExpandedEpId] = useState<number | null>(null);
   const [focusedEpisode, setFocusedEpisode] = useState<FocusedEpisode | null>(null);
@@ -94,43 +95,61 @@ export default function ShowDetails() {
     defaultDate?: string;
   }>({ anchor: null, target: 'seasonCheckIn' });
 
+  const applyLoadedShow = useCallback((data: ShowDetailsData, preserveTab: boolean, targetId: string) => {
+    setShow(data);
+    setLoadedId(targetId);
+    if (!preserveTab) {
+      setExpandedEpId(null);
+      setFocusedEpisode(null);
+      setSeasonNotesOpen(false);
+      setInsightsTarget(null);
+      if (data.watchState?.upNext) {
+        const idx = data.seasons.findIndex((s) => s.seasonNumber === data.watchState.upNext!.season);
+        if (idx !== -1) {
+          setSelectedSeasonIdx(idx);
+          setSeasonInitialized(true);
+          return;
+        }
+      }
+      const firstRegularIdx = data.seasons.findIndex((s) => s.seasonNumber > 0);
+      setSelectedSeasonIdx(firstRegularIdx !== -1 ? firstRegularIdx : 0);
+      setSeasonInitialized(true);
+    }
+  }, []);
+
   const loadShow = useCallback(
     (preserveTab = false) => {
       if (!id) return;
       Shows.details(id)
         .then((data) => {
-          setShow(data);
-          if (!preserveTab) {
-            if (data.watchState?.upNext) {
-              const idx = data.seasons.findIndex((s) => s.seasonNumber === data.watchState.upNext!.season);
-              if (idx !== -1) {
-                setSelectedSeasonIdx(idx);
-                setSeasonInitialized(true);
-                return;
-              }
-            }
-            const firstRegularIdx = data.seasons.findIndex((s) => s.seasonNumber > 0);
-            setSelectedSeasonIdx(firstRegularIdx !== -1 ? firstRegularIdx : 0);
-            setSeasonInitialized(true);
-          }
+          applyLoadedShow(data, preserveTab, id);
         })
         .catch(() => {
           toast.error(t('toastLoadError'));
         })
         .finally(() => setLoading(false));
     },
-    [id, t],
+    [id, t, applyLoadedShow],
   );
 
   useEffect(() => {
-    setLoading(true);
-    setSeasonInitialized(false);
-    setExpandedEpId(null);
-    setFocusedEpisode(null);
-    setSeasonNotesOpen(false);
-    setInsightsTarget(null);
-    loadShow(false);
-  }, [id, loadShow]);
+    if (!id) return;
+    let active = true;
+    Shows.details(id)
+      .then((data) => {
+        if (!active) return;
+        applyLoadedShow(data, false, id);
+      })
+      .catch(() => {
+        if (active) toast.error(t('toastLoadError'));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, t, applyLoadedShow]);
 
   const handleToggleEpisode = (
     episodeId: number,
@@ -274,7 +293,7 @@ export default function ShowDetails() {
     });
   };
 
-  if (loading && !seasonInitialized) {
+  if ((loading || loadedId !== id) && !seasonInitialized) {
     return (
       <Box sx={{ minHeight: 'calc(100vh - var(--navbar-height))', pb: 8 }}>
         <Skeleton variant="rectangular" width="100%" height={400} />
@@ -298,7 +317,7 @@ export default function ShowDetails() {
     return (
       <Container maxWidth="md" sx={{ py: 10 }}>
         <Box className="dual-cue-card" sx={{ p: 6, textAlign: 'center' }}>
-          <Typography variant="h5" fontWeight={800} sx={{ color: 'var(--text-primary)' }}>
+          <Typography variant="h5" sx={{ fontWeight: 800, color: 'var(--text-primary)' }}>
             {t('showNotFound')}
           </Typography>
           <Button
@@ -485,7 +504,7 @@ export default function ShowDetails() {
             </Box>
 
             <Box sx={{ minWidth: 0 }}>
-              <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 1.5 }}>
+              <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap", mb: 1.5 }}>
                 <Box
                   sx={{
                     display: 'inline-flex',
@@ -580,7 +599,7 @@ export default function ShowDetails() {
                 )}
               </Stack>
 
-              <Stack direction="row" alignItems="center" spacing={1.5} sx={{ mb: 1.5 }}>
+              <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", mb: 1.5 }}>
                 <Typography
                   variant="h2"
                   component="h1"
@@ -632,7 +651,7 @@ export default function ShowDetails() {
               </Typography>
 
               <Box sx={{ maxWidth: 520 }}>
-                <Stack direction="row" justifyContent="space-between" alignItems="baseline" sx={{ mb: 0.9 }}>
+                <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "baseline", mb: 0.9 }}>
                   <Typography
                     variant="caption"
                     sx={{
@@ -698,9 +717,8 @@ export default function ShowDetails() {
           >
             <Stack
               direction={{ xs: 'column', sm: 'row' }}
-              alignItems={{ xs: 'flex-start', sm: 'center' }}
               spacing={2.25}
-              sx={{ minWidth: 0, flexGrow: 1 }}
+              sx={{ alignItems: { xs: 'flex-start', sm: 'center' }, minWidth: 0, flexGrow: 1 }}
             >
               <Box
                 sx={{
@@ -732,7 +750,7 @@ export default function ShowDetails() {
               </Box>
 
               <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-                <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" sx={{ mb: 0.6 }}>
+                <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", mb: 0.6 }}>
                   <Box
                     sx={{
                       px: 1,
@@ -787,7 +805,7 @@ export default function ShowDetails() {
               </Box>
             </Stack>
 
-            <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" sx={{ flexShrink: 0 }}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", flexShrink: 0 }}>
               <Button
                 variant="outlined"
                 size="small"
@@ -892,15 +910,12 @@ export default function ShowDetails() {
               <Box className="dual-cue-card" sx={{ p: 3 }}>
                 <Stack
                   direction={{ xs: 'column', sm: 'row' }}
-                  alignItems={{ xs: 'flex-start', sm: 'center' }}
-                  justifyContent="space-between"
-                  spacing={2}
+                  spacing={2} sx={{ alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: "space-between" }}
                 >
                   <Box>
                     <Typography
                       variant="h6"
-                      fontWeight={800}
-                      sx={{ color: 'var(--text-primary)', fontFamily: 'var(--font-display)' }}
+                      sx={{ fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'var(--font-display)' }}
                     >
                       {show.name}
                     </Typography>
@@ -909,7 +924,7 @@ export default function ShowDetails() {
                     </Typography>
                   </Box>
 
-                  <Stack direction="row" spacing={1} flexWrap="wrap">
+                  <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
                     <Button
                       variant="outlined"
                       startIcon={<Sparkles size={16} />}
@@ -952,11 +967,9 @@ export default function ShowDetails() {
                 <Box sx={{ p: { xs: 2, sm: 2.5 }, borderBottom: '1px solid var(--border-subtle)' }}>
                   <Stack
                     direction={{ xs: 'column', md: 'row' }}
-                    alignItems={{ xs: 'flex-start', md: 'center' }}
-                    justifyContent="space-between"
-                    spacing={1.5}
+                    spacing={1.5} sx={{ alignItems: { xs: 'flex-start', md: 'center' }, justifyContent: "space-between" }}
                   >
-                    <Stack direction="row" spacing={0.85} flexWrap="wrap" useFlexGap>
+                    <Stack direction="row" spacing={0.85} useFlexGap sx={{ flexWrap: "wrap" }}>
                       {show.seasons.map((season, idx) => {
                         const active = idx === selectedSeasonIdx;
                         const sWatched = season.episodes.filter((e) => e.watched).length;
@@ -1019,7 +1032,7 @@ export default function ShowDetails() {
 
                     {/* Season Actions: Check-in Split Button OR Completed + Adjust Dates */}
                     {currentSeason && (
-                      <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" sx={{ flexShrink: 0 }}>
+                      <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", flexShrink: 0 }}>
                         {/* Season-level Social Notes Toggle */}
                         <Button
                           size="small"
@@ -1253,11 +1266,10 @@ export default function ShowDetails() {
                             </Box>
 
                             <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                              <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap">
+                              <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
                                 <Typography
                                   variant="body2"
-                                  fontWeight={700}
-                                  sx={{
+                                  sx={{ fontWeight: 700,
                                     color: ep.watched ? 'var(--text-secondary)' : 'var(--text-primary)',
                                     fontSize: '0.94rem',
                                   }}
@@ -1305,7 +1317,7 @@ export default function ShowDetails() {
                                 )}
                               </Stack>
 
-                              <Stack direction="row" alignItems="center" spacing={1.25} flexWrap="wrap" sx={{ mt: 0.35 }}>
+                              <Stack direction="row" spacing={1.25} sx={{ alignItems: "center", flexWrap: "wrap", mt: 0.35 }}>
                                 <Typography
                                   variant="caption"
                                   className="tabular-nums"
@@ -1341,7 +1353,7 @@ export default function ShowDetails() {
                               </Stack>
                             </Box>
 
-                            <Stack direction="row" alignItems="center" spacing={0.75} sx={{ flexShrink: 0 }}>
+                            <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", flexShrink: 0 }}>
                               <Tooltip title={t('insightsBtn')} arrow>
                                 <IconButton
                                   size="small"
@@ -1482,7 +1494,7 @@ export default function ShowDetails() {
                                     : t('noOverviewEpisode')}
                                 </Typography>
 
-                                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                                <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
                                   <Button
                                     size="small"
                                     variant="contained"
@@ -1556,7 +1568,7 @@ export default function ShowDetails() {
           >
             {/* Card 1: My Tracking */}
             <Box className="dual-cue-card" sx={{ p: 2.5 }}>
-              <Stack direction="row" alignItems="center" spacing={1.1} sx={{ mb: 2 }}>
+              <Stack direction="row" spacing={1.1} sx={{ alignItems: "center", mb: 2 }}>
                 <Box
                   sx={{
                     width: 30,
@@ -1632,7 +1644,7 @@ export default function ShowDetails() {
                 })}
               </Box>
 
-              <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 0.85 }}>
+              <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", mb: 0.85 }}>
                 <Typography
                   variant="caption"
                   sx={{
@@ -1754,7 +1766,7 @@ export default function ShowDetails() {
 
             {/* Card 2: Show Info */}
             <Box className="dual-cue-card" sx={{ p: 2.5 }}>
-              <Stack direction="row" alignItems="center" spacing={1.1} sx={{ mb: 2 }}>
+              <Stack direction="row" spacing={1.1} sx={{ alignItems: "center", mb: 2 }}>
                 <Box
                   sx={{
                     width: 30,
@@ -1783,7 +1795,7 @@ export default function ShowDetails() {
                   <Typography variant="caption" sx={{ color: 'var(--text-muted)', display: 'block', fontWeight: 600 }}>
                     {t('timeWatchedLabel')}
                   </Typography>
-                  <Typography variant="body2" className="tabular-nums" fontWeight={800} sx={{ color: 'var(--text-primary)', mt: 0.25 }}>
+                  <Typography variant="body2" className="tabular-nums" sx={{ fontWeight: 800, color: 'var(--text-primary)', mt: 0.25 }}>
                     {formatDuration(show.watchedMinutes)}
                   </Typography>
                 </Box>
@@ -1792,7 +1804,7 @@ export default function ShowDetails() {
                   <Typography variant="caption" sx={{ color: 'var(--text-muted)', display: 'block', fontWeight: 600 }}>
                     {t('episodesCountLabel')}
                   </Typography>
-                  <Typography variant="body2" className="tabular-nums" fontWeight={800} sx={{ color: 'var(--text-primary)', mt: 0.25 }}>
+                  <Typography variant="body2" className="tabular-nums" sx={{ fontWeight: 800, color: 'var(--text-primary)', mt: 0.25 }}>
                     {show.watchState.watchedCount} / {show.totalEpisodes}
                   </Typography>
                 </Box>
@@ -1801,7 +1813,7 @@ export default function ShowDetails() {
                   <Typography variant="caption" sx={{ color: 'var(--text-muted)', display: 'block', fontWeight: 600 }}>
                     {t('firstAirLabel')}
                   </Typography>
-                  <Typography variant="body2" className="tabular-nums" fontWeight={700} sx={{ color: 'var(--text-primary)', mt: 0.25, fontSize: '0.8rem' }}>
+                  <Typography variant="body2" className="tabular-nums" sx={{ fontWeight: 700, color: 'var(--text-primary)', mt: 0.25, fontSize: '0.8rem' }}>
                     {show.firstAirDate ? formatShortDate(show.firstAirDate) : t('unknownLabel')}
                   </Typography>
                 </Box>
@@ -1810,7 +1822,7 @@ export default function ShowDetails() {
                   <Typography variant="caption" sx={{ color: 'var(--text-muted)', display: 'block', fontWeight: 600 }}>
                     {t('runtimeLabel')}
                   </Typography>
-                  <Typography variant="body2" className="tabular-nums" fontWeight={700} sx={{ color: 'var(--text-primary)', mt: 0.25, fontSize: '0.8rem' }}>
+                  <Typography variant="body2" className="tabular-nums" sx={{ fontWeight: 700, color: 'var(--text-primary)', mt: 0.25, fontSize: '0.8rem' }}>
                     {show.runTime && show.runTime !== 'm' ? show.runTime : '—'}
                   </Typography>
                 </Box>
@@ -1834,7 +1846,7 @@ export default function ShowDetails() {
                   {t('networksLabel')}
                 </Typography>
                 {networkList.length > 0 ? (
-                  <Stack direction="row" flexWrap="wrap" gap={0.75}>
+                  <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.75 }}>
                     {networkList.map((net) => (
                       <Box
                         key={net}
@@ -1875,7 +1887,7 @@ export default function ShowDetails() {
                   {t('genresLabel')}
                 </Typography>
                 {genreList.length > 0 ? (
-                  <Stack direction="row" flexWrap="wrap" gap={0.75}>
+                  <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.75 }}>
                     {genreList.map((genre) => (
                       <Box
                         key={genre}

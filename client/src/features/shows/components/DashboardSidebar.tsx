@@ -39,15 +39,13 @@ export default function DashboardSidebar({
       <Box className="dual-cue-card" sx={{ overflow: 'hidden' }}>
         <Stack
           direction="row"
-          alignItems="center"
-          justifyContent="space-between"
-          sx={{
+          sx={{ alignItems: "center", justifyContent: "space-between",
             px: 2.25,
             py: 1.75,
             borderBottom: '1px solid var(--border-subtle)',
           }}
         >
-          <Stack direction="row" alignItems="center" spacing={1.1}>
+          <Stack direction="row" spacing={1.1} sx={{ alignItems: "center" }}>
             <Box
               sx={{
                 width: 30,
@@ -244,15 +242,14 @@ export default function DashboardSidebar({
                             <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                               <Typography
                                 variant="body2"
-                                fontWeight={700}
                                 noWrap
                                 title={item.showName}
-                                sx={{ color: 'var(--text-primary)', lineHeight: 1.25 }}
+                                sx={{ fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.25 }}
                               >
                                 {item.showName}
                               </Typography>
 
-                              <Stack direction="row" alignItems="center" spacing={0.75} sx={{ mt: 0.4 }}>
+                              <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", mt: 0.4 }}>
                                 {item.mediaType !== 'movie' && (
                                   <Typography
                                     variant="caption"
@@ -297,15 +294,13 @@ export default function DashboardSidebar({
       <Box className="dual-cue-card" sx={{ overflow: 'hidden' }}>
         <Stack
           direction="row"
-          alignItems="center"
-          justifyContent="space-between"
-          sx={{
+          sx={{ alignItems: "center", justifyContent: "space-between",
             px: 2.25,
             py: 1.75,
             borderBottom: '1px solid var(--border-subtle)',
           }}
         >
-          <Stack direction="row" alignItems="center" spacing={1.1}>
+          <Stack direction="row" spacing={1.1} sx={{ alignItems: "center" }}>
             <Box
               sx={{
                 width: 30,
@@ -428,15 +423,14 @@ export default function DashboardSidebar({
                     <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                       <Typography
                         variant="body2"
-                        fontWeight={700}
                         noWrap
                         title={show.title}
-                        sx={{ color: 'var(--text-primary)', lineHeight: 1.25 }}
+                        sx={{ fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.25 }}
                       >
                         {show.title}
                       </Typography>
 
-                      <Stack direction="row" alignItems="center" spacing={0.85} sx={{ mt: 0.4, flexWrap: 'wrap' }}>
+                      <Stack direction="row" spacing={0.85} sx={{ alignItems: "center", mt: 0.4, flexWrap: 'wrap' }}>
                         <Typography
                           variant="caption"
                           className="tabular-nums"

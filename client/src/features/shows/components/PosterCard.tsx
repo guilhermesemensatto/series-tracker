@@ -137,7 +137,7 @@ export default function PosterCard({
               }}
             >
               {isMovie ? <Film size={32} /> : <Tv size={32} />}
-              <Typography variant="caption" textAlign="center" fontWeight={600}>
+              <Typography variant="caption" sx={{ textAlign: "center", fontWeight: 600 }}>
                 {show.name}
               </Typography>
             </Box>
@@ -253,7 +253,7 @@ export default function PosterCard({
               zIndex: 2,
             }}
           >
-            <Stack direction="row" alignItems="center" spacing={0.6}>
+            <Stack direction="row" spacing={0.6} sx={{ alignItems: "center" }}>
               {isMovie && (
                 <Box
                   sx={{
@@ -339,7 +339,7 @@ export default function PosterCard({
 
         {/* Card Footer (Structured Plane 1, Zero Dead Space) */}
         <Box sx={{ p: 1.35, display: 'flex', flexDirection: 'column', gap: 0.45 }}>
-          <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={0.75}>
+          <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", justifyContent: "space-between" }}>
             <Typography
               variant="subtitle2"
               noWrap
@@ -370,7 +370,7 @@ export default function PosterCard({
             </Typography>
           </Stack>
 
-          <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={0.75}>
+          <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", justifyContent: "space-between" }}>
             <Typography
               variant="caption"
               noWrap
@@ -448,7 +448,7 @@ export default function PosterCard({
           <ListItemIcon sx={{ minWidth: 30, color: 'var(--accent-rating)' }}>
             <Star size={15} fill={show.isFavorite ? 'currentColor' : 'none'} />
           </ListItemIcon>
-          <ListItemText primaryTypographyProps={{ variant: 'body2', fontWeight: 600 }}>
+          <ListItemText slotProps={{ primary: { variant: 'body2', sx: { fontWeight: 600 } } }}>
             {show.isFavorite ? t('actionUnfavorite') : t('actionFavorite')}
           </ListItemText>
         </MenuItem>
@@ -491,10 +491,14 @@ export default function PosterCard({
                 <Icon size={15} />
               </ListItemIcon>
               <ListItemText
-                primaryTypographyProps={{
-                  variant: 'body2',
-                  fontWeight: active ? 700 : 500,
-                  color: active ? spec.fg : 'var(--text-primary)',
+                slotProps={{
+                  primary: {
+                    variant: 'body2',
+                    sx: {
+                      fontWeight: active ? 700 : 500,
+                      color: active ? spec.fg : 'var(--text-primary)',
+                    },
+                  },
                 }}
               >
                 {translateStatus(st)}
@@ -508,7 +512,7 @@ export default function PosterCard({
 
         {/* Interactive 1–5 Star Rating Picker */}
         <Box sx={{ px: 1.5, py: 0.6 }}>
-          <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 0.6 }}>
+          <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", mb: 0.6 }}>
             <Typography
               variant="caption"
               sx={{
@@ -577,7 +581,7 @@ export default function PosterCard({
           <ListItemIcon sx={{ minWidth: 30, color: 'inherit' }}>
             <Trash2 size={15} />
           </ListItemIcon>
-          <ListItemText primaryTypographyProps={{ variant: 'body2', fontWeight: 600 }}>
+          <ListItemText slotProps={{ primary: { variant: 'body2', sx: { fontWeight: 600 } } }}>
             {t('actionRemove')}
           </ListItemText>
         </MenuItem>
