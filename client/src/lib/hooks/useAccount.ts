@@ -36,7 +36,6 @@ export const useAccount = () => {
         },
         onSuccess: () => {
             queryClient.removeQueries({ queryKey: ['user'] });
-            queryClient.removeQueries({ queryKey: ['activities'] });
             navigate('/');
         }
     })

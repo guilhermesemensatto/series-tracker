@@ -1,55 +1,157 @@
-import { Avatar, Box, Button, Chip, Divider, Grid2, Paper, Stack, Typography } from "@mui/material";
+import { Avatar, Box, Button, Stack, Typography } from '@mui/material';
+import { BarChart3, Clock, Film, Star, Tv } from 'lucide-react';
+import { Link } from 'react-router';
+import type { ShowStatsData } from '../../lib/types/shows';
+import { useI18n } from '../../app/i18n/i18nContext';
 
 type Props = {
-  profile: Profile
-}
-export default function ProfileHeader({ profile }: Props) {
-  const isFollowing = true;
+  profile: Profile;
+  stats: ShowStatsData | null;
+};
+
+export default function ProfileHeader({ profile, stats }: Props) {
+  const { t, lang, formatDuration } = useI18n();
 
   return (
-    <Paper elevation={3} sx={{ p: 4, borderRadius: 3 }}>
-      <Grid2 container spacing={2}>
-        <Grid2 size={8}>
-          <Stack direction='row' spacing={3} alignItems='center'>
-            <Avatar
-              sx={{ width: 150, height: 150 }}
-              alt={profile.displayName + ' image'}
-              src={profile.imageUrl}
-            />
-            <Box display='flex' flexDirection={'column'} gap={2}>
-              <Typography variant="h4">{profile.displayName}</Typography>
-              {isFollowing && <Chip
-                variant="outlined"
-                color="secondary"
-                label='Following'
-                sx={{ borderRadius: 1 }}
-              />}
-            </Box>
-          </Stack>
-        </Grid2>
-        <Grid2 size={4}>
-          <Stack spacing={2} alignItems={'center'}>
-            <Box display={'flex'} justifyContent={'space-around'} width={'100%'}>
-              <Box textAlign={'center'}>
-                <Typography variant="h6">Followers</Typography>
-                <Typography variant="h3">5</Typography>
-              </Box>
-              <Box textAlign={'center'}>
-                <Typography variant="h6">Following</Typography>
-                <Typography variant="h3">42</Typography>
-              </Box>
-            </Box>
-            <Divider sx={{ width: '100%' }} />
-            <Button
-              fullWidth
-              variant="outlined"
-              color={isFollowing ? 'error' : 'success'}
+    <Box className="dual-cue-card" sx={{ p: { xs: 2.5, md: 3.5 }, mb: 3 }}>
+      <Stack
+        direction={{ xs: 'column', md: 'row' }}
+        alignItems={{ xs: 'flex-start', md: 'center' }}
+        justifyContent="space-between"
+        spacing={3}
+      >
+        {/* User Identity */}
+        <Stack direction="row" spacing={2.5} alignItems="center">
+          <Avatar
+            src={profile.imageUrl}
+            alt={profile.displayName}
+            sx={{
+              width: { xs: 76, sm: 96 },
+              height: { xs: 76, sm: 96 },
+              fontSize: '2rem',
+              fontWeight: 800,
+              backgroundColor: 'var(--brand-primary)',
+              color: 'var(--brand-primary-fg)',
+              border: '2px solid var(--border-strong)',
+            }}
+          >
+            {profile.displayName.charAt(0).toUpperCase()}
+          </Avatar>
+
+          <Box>
+            <Box
+              sx={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                px: 1.1,
+                py: 0.3,
+                borderRadius: 'var(--radius-pill)',
+                fontSize: '0.7rem',
+                fontWeight: 700,
+                backgroundColor: 'var(--brand-secondary-soft)',
+                border: '1px solid var(--brand-secondary-border)',
+                color: 'var(--brand-secondary)',
+                mb: 0.85,
+              }}
             >
-              {isFollowing ? 'Unfollow' : 'Follow'}
-            </Button>
-          </Stack>
-        </Grid2>
-      </Grid2 >
-    </Paper >
-  )
+              {t('profileMemberSince')}
+            </Box>
+            <Typography
+              variant="h4"
+              sx={{
+                fontFamily: 'var(--font-display)',
+                fontWeight: 800,
+                color: 'var(--text-primary)',
+                lineHeight: 1.15,
+              }}
+            >
+              {profile.displayName}
+            </Typography>
+          </Box>
+        </Stack>
+
+        {/* Action to Full Statistics */}
+        <Button
+          component={Link}
+          to="/stats"
+          variant="contained"
+          startIcon={<BarChart3 size={17} />}
+          sx={{
+            px: 2.25,
+            py: 1,
+            backgroundColor: 'var(--brand-primary)',
+            color: 'var(--brand-primary-fg)',
+            '&:hover': { backgroundColor: 'var(--brand-primary-hover)' },
+          }}
+        >
+          {t('profileOpenStats')}
+        </Button>
+      </Stack>
+
+      {/* Real Watch Stats Summary Strip */}
+      {stats && (
+        <Box
+          sx={{
+            mt: 3,
+            pt: 2.5,
+            borderTop: '1px solid var(--border-subtle)',
+            display: 'grid',
+            gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(4, 1fr)' },
+            gap: 1.5,
+          }}
+        >
+          {[
+            {
+              label: t('profileStatsTitles'),
+              value: String(stats.totalTracked),
+              icon: Film,
+              color: 'var(--brand-secondary)',
+            },
+            {
+              label: t('kpiWatchedEps'),
+              value: stats.totalWatchedEpisodes.toLocaleString(lang),
+              icon: Tv,
+              color: 'var(--status-completed-fg)',
+            },
+            {
+              label: t('kpiWatchTime'),
+              value: formatDuration(stats.totalWatchedMinutes),
+              icon: Clock,
+              color: 'var(--status-plan-fg)',
+            },
+            {
+              label: t('statsAvgRating'),
+              value: stats.ratedCount > 0 ? `${stats.averageRating.toFixed(1)} / 5` : '—',
+              icon: Star,
+              color: 'var(--accent-rating)',
+            },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <Box key={item.label} className="dual-cue-subblock" sx={{ p: 1.5 }}>
+                <Stack direction="row" alignItems="center" spacing={0.75} sx={{ color: 'var(--text-muted)' }}>
+                  <Icon size={14} style={{ color: item.color }} />
+                  <Typography variant="caption" fontWeight={600}>
+                    {item.label}
+                  </Typography>
+                </Stack>
+                <Typography
+                  variant="h6"
+                  className="tabular-nums"
+                  sx={{
+                    mt: 0.5,
+                    fontFamily: 'var(--font-display)',
+                    fontWeight: 800,
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  {item.value}
+                </Typography>
+              </Box>
+            );
+          })}
+        </Box>
+      )}
+    </Box>
+  );
 }

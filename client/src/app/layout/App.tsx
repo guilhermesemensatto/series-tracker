@@ -1,27 +1,36 @@
-import { Box, Container, CssBaseline } from "@mui/material";
-import NavBar from "./NavBar";
-import { Outlet, ScrollRestoration, useLocation } from "react-router";
-import HomePage from "../../features/home/HomePage";
+import { Box, CssBaseline } from '@mui/material';
+import NavBar from './NavBar';
+import { Outlet, ScrollRestoration, useLocation } from 'react-router';
+import HomePage from '../../features/home/HomePage';
 
 function App() {
   const location = useLocation();
+  const isHome = location.pathname === '/';
 
   return (
-    <Box sx={{ bgcolor: '#eeeeee', minHeight: '100vh' }}>
+    <Box
+      sx={{
+        backgroundColor: 'var(--surface-canvas)',
+        color: 'var(--text-primary)',
+        minHeight: '100vh',
+        display: 'flex',
+        flexDirection: 'column',
+      }}
+    >
       <ScrollRestoration />
       <CssBaseline />
-      {location.pathname === '/' ? <HomePage /> : (
+      {isHome ? (
+        <HomePage />
+      ) : (
         <>
           <NavBar />
-          <Container maxWidth='xl' sx={{ mt: 3 }}>
+          <Box component="main" sx={{ flexGrow: 1, width: '100%' }}>
             <Outlet />
-          </Container>
+          </Box>
         </>
       )}
-
     </Box>
-  )
+  );
 }
 
-
-export default App
+export default App;

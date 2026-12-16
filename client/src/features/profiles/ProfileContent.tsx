@@ -1,45 +1,64 @@
-import { Box, Paper, Tab, Tabs } from "@mui/material";
-import { useState, type SyntheticEvent } from "react";
-import ProfilePhotos from "./ProfilePhotos";
-import ProfileAbout from "./ProfileAbout";
+import { useState } from 'react';
+import { Box, Stack } from '@mui/material';
+import { Image as ImageIcon, User } from 'lucide-react';
+import { useI18n } from '../../app/i18n/i18nContext';
+import ProfileAbout from './ProfileAbout';
+import ProfilePhotos from './ProfilePhotos';
 
 export default function ProfileContent() {
-  const [value, setValue] = useState(0);
+  const { t } = useI18n();
+  const [activeTab, setActiveTab] = useState<'about' | 'photos'>('about');
 
-  const handleChange = (_: SyntheticEvent, newValue: number) => {
-    setValue(newValue);
-  }
-
-  const tabContent = [
-    { label: 'About', content: <ProfileAbout /> },
-    { label: 'Photos', content: <ProfilePhotos /> },
-    { label: 'Events', content: <div>Events</div> },
-    { label: 'Followers', content: <div>Followers</div> },
-    { label: 'Following', content: <div>Following</div> },
-  ]
+  const tabs = [
+    { id: 'about' as const, label: t('profileTabAbout'), icon: User },
+    { id: 'photos' as const, label: t('profileTabPhotos'), icon: ImageIcon },
+  ];
 
   return (
-    <Box
-      component={Paper}
-      mt={2}
-      p={3}
-      elevation={3}
-      height={500}
-      sx={{ display: 'flex', alignItems: 'flex-start', borderRadius: 3 }}
-    >
-      <Tabs
-        orientation="vertical"
-        value={value}
-        onChange={handleChange}
-        sx={{ borderRight: 1, height: 450, minWidth: 200 }}
-      >
-        {tabContent.map((tab, index) => (
-          <Tab key={index} label={tab.label} sx={{ mr: 3 }} />
-        ))}
-      </Tabs>
-      <Box sx={{ flexGrow: 1, p: 3, pt: 0 }}>
-        {tabContent[value].content}
+    <Box className="dual-cue-card" sx={{ overflow: 'hidden' }}>
+      <Box sx={{ px: { xs: 2, md: 3 }, pt: 2, pb: 2, borderBottom: '1px solid var(--border-subtle)' }}>
+        <Stack direction="row" spacing={1}>
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <Box
+                key={tab.id}
+                component="button"
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                sx={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 0.8,
+                  px: 1.75,
+                  py: 0.85,
+                  borderRadius: 'var(--radius-pill)',
+                  fontFamily: 'var(--font-sans)',
+                  fontSize: '0.84rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  border: `1px solid ${active ? 'var(--brand-secondary-border)' : 'var(--border-structural)'}`,
+                  backgroundColor: active ? 'var(--brand-secondary-soft)' : 'var(--surface-subblock)',
+                  color: active ? 'var(--brand-secondary)' : 'var(--text-secondary)',
+                  transition: 'all 0.16s ease',
+                  '&:hover': {
+                    borderColor: 'var(--border-strong)',
+                    color: active ? 'var(--brand-secondary)' : 'var(--text-primary)',
+                  },
+                }}
+              >
+                <Icon size={15} />
+                {tab.label}
+              </Box>
+            );
+          })}
+        </Stack>
+      </Box>
+
+      <Box sx={{ p: { xs: 2.5, md: 3 } }}>
+        {activeTab === 'about' ? <ProfileAbout /> : <ProfilePhotos />}
       </Box>
     </Box>
-  )
+  );
 }

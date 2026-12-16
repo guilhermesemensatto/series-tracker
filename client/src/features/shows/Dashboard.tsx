@@ -1,497 +1,404 @@
-import { Box, Typography, CardMedia, Grid2 as Grid, Skeleton, Button, LinearProgress, Stack, Paper, Divider, TextField, Autocomplete, InputAdornment, IconButton, Menu, MenuItem, ListItemIcon, ListItemText, Avatar, Chip } from "@mui/material";
-import { useEffect, useState } from "react";
-import { Shows } from "../../lib/api/agent";
-import { toast } from "react-toastify";
-import { Link } from "react-router";
-import { CalendarMonthOutlined, SearchOutlined, AddCircleOutline, MoreVert, Star, StarBorder, DeleteOutline } from "@mui/icons-material";
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Box, Button, Container, Skeleton, Stack, Typography } from '@mui/material';
+import { Clapperboard, Plus, SearchX } from 'lucide-react';
+import { toast } from 'react-toastify';
+import { Shows } from '../../lib/api/agent';
+import type { DashboardData, TrackedShow, UserShowStatus } from '../../lib/types/shows';
+import { useI18n } from '../../app/i18n/i18nContext';
+import DashboardKpiStrip from './components/DashboardKpiStrip';
+import DashboardFilters, { type DashboardFilterState } from './components/DashboardFilters';
+import PosterCard from './components/PosterCard';
+import DashboardSidebar from './components/DashboardSidebar';
+import QuickAddModal from './components/QuickAddModal';
 
-const augmentShowData = (show: any, idx: number) => {
-    const isMockReturning = idx % 2 === 0;
-    return {
-        ...show,
-        status: isMockReturning ? "Returning Series" : "Ended",
-        totalEpisodes: 30 + idx * 12,
-        watchedEpisodes: 10 + idx * 8,
-        nextEpisodeCountdown: isMockReturning ? `Next: S0${(idx % 10) + 1}E01 airs in 14 days (May 12, 2026)` : null
-    }
+const INITIAL_FILTERS: DashboardFilterState = {
+  search: '',
+  status: 'All',
+  mediaType: 'all',
+  tmdbStatus: 'all',
+  genres: [],
+  favoritesOnly: false,
+  ratedOnly: false,
+  sortBy: 'favorites',
 };
 
 export default function Dashboard() {
-    const [shows, setShows] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
+  const { t } = useI18n();
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [filters, setFilters] = useState<DashboardFilterState>(INITIAL_FILTERS);
 
-    const [inputValue, setInputValue] = useState("");
-    const [value, setValue] = useState<any>(null);
-    const [searchOptions, setSearchOptions] = useState<any[]>([]);
-    const [searchLoading, setSearchLoading] = useState(false);
+  const loadDashboard = useCallback((silent = false) => {
+    if (!silent) setLoading(true);
+    Shows.dashboard()
+      .then((res) => {
+        setData(res);
+      })
+      .catch(() => {
+        toast.error(t('toastLoadError'));
+      })
+      .finally(() => {
+        if (!silent) setLoading(false);
+      });
+  }, [t]);
 
-    const [timelineData, setTimelineData] = useState<any[]>([]);
-    const [endedShowsData, setEndedShowsData] = useState<any[]>([]);
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
 
-    const loadDashboard = () => {
-        setLoading(true);
-        Shows.dashboard().then(data => {
-            const augmented = (data.trackedShows || []).map((s: any, idx: number) => augmentShowData(s, idx));
-            setShows(augmented);
-            setTimelineData(data.upcomingTimeline || []);
-            setEndedShowsData(data.recentlyEnded || []);
-        }).catch(err => {
-            toast.error("Failed to load dashboard");
-            console.error(err);
-        }).finally(() => setLoading(false));
-    }
+  const shows = data?.trackedShows ?? [];
 
-    useEffect(() => {
-        loadDashboard();
-    }, []);
+  const filteredShows = useMemo(() => {
+    const query = filters.search.trim().toLowerCase();
 
-    // Quick Add Debounce Logic
-    useEffect(() => {
-        const timeoutId = setTimeout(() => {
-            if (inputValue.length > 2) {
-                setSearchLoading(true);
-                Shows.search(inputValue).then(res => {
-                    const trackedIds = new Set(shows.map(s => s.id));
-                    const filtered = res.data.filter((opt: any) => !trackedIds.has(opt.id));
-                    setSearchOptions(filtered.slice(0, 5));
-                }).catch(err => console.error(err)).finally(() => setSearchLoading(false));
-            } else {
-                setSearchOptions([]);
-            }
-        }, 400); 
-        return () => clearTimeout(timeoutId);
-    }, [inputValue, shows]);
+    const list = shows.filter((show) => {
+      if (query) {
+        const matchName = show.name.toLowerCase().includes(query);
+        const matchGenre = show.genres.some((g) => g.toLowerCase().includes(query));
+        const matchNetwork = show.networks.some((n) => n.toLowerCase().includes(query));
+        if (!matchName && !matchGenre && !matchNetwork) return false;
+      }
 
-    const handleQuickAdd = (tmdbId: number) => {
-        Shows.add(tmdbId).then(() => {
-            toast.success("Show added to your Tracking Board!");
-            setInputValue("");
-            setValue(null);
-            setSearchOptions([]);
-            loadDashboard(); // Refetch board gracefully
-        }).catch(err => {
-            if(err.response?.status === 400) {
-               toast.error("You are already tracking this show");
-            } else {
-               toast.error("Error adding show");
-            }
-        });
-    };
+      if (filters.status !== 'All' && show.userStatus !== filters.status) return false;
+      if (filters.mediaType !== 'all' && show.mediaType !== filters.mediaType) return false;
+      if (filters.tmdbStatus !== 'all' && show.status !== filters.tmdbStatus) return false;
+      if (filters.favoritesOnly && !show.isFavorite) return false;
+      if (filters.ratedOnly && (!show.rating || show.rating <= 0)) return false;
 
-    const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-    const [selectedShow, setSelectedShow] = useState<any>(null);
+      if (filters.genres.length > 0) {
+        const hasAnyGenre = filters.genres.some((g) => show.genres.includes(g));
+        if (!hasAnyGenre) return false;
+      }
 
-    const handleMenuOpen = (event: React.MouseEvent<HTMLButtonElement>, show: any) => {
-        event.preventDefault();
-        event.stopPropagation();
-        setAnchorEl(event.currentTarget);
-        setSelectedShow(show);
-    };
+      return true;
+    });
 
-    const handleMenuClose = (event?: React.MouseEvent) => {
-        if(event) { event.preventDefault(); event.stopPropagation(); }
-        setAnchorEl(null);
-        setTimeout(() => setSelectedShow(null), 200); 
-    };
+    const sorted = [...list];
+    sorted.sort((a, b) => {
+      const pctA = a.totalEpisodes > 0 ? a.watchedEpisodes / a.totalEpisodes : 0;
+      const pctB = b.totalEpisodes > 0 ? b.watchedEpisodes / b.totalEpisodes : 0;
 
-    const handleToggleFavorite = () => {
-        if(!selectedShow) return;
-        Shows.toggleFavorite(selectedShow.id).then(() => {
-            loadDashboard(); 
-        });
-        handleMenuClose();
-    }
+      switch (filters.sortBy) {
+        case 'favorites':
+          if (a.isFavorite !== b.isFavorite) return b.isFavorite ? 1 : -1;
+          return a.name.localeCompare(b.name);
+        case 'recent':
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        case 'progress':
+          if (pctB !== pctA) return pctB - pctA;
+          return a.name.localeCompare(b.name);
+        case 'rating':
+          if ((b.rating ?? 0) !== (a.rating ?? 0)) return (b.rating ?? 0) - (a.rating ?? 0);
+          return a.name.localeCompare(b.name);
+        case 'title':
+          return a.name.localeCompare(b.name);
+        default:
+          return 0;
+      }
+    });
 
-    const handleRemoveShow = () => {
-         if(!selectedShow) return;
-         Shows.remove(selectedShow.id).then(() => {
-             toast.success("Show removed!");
-             loadDashboard();
-         });
-         handleMenuClose();
-    }
+    return sorted;
+  }, [shows, filters]);
 
-    return (
-        <Box sx={{ p: { xs: 2, md: 6 }, minHeight: '100vh', backgroundColor: '#f4f5f7' }}>
-            <Grid container spacing={5}>
-                
-                {/* LEFT COLUMN: 70% Width (Search & Tracked Shows) */}
-                <Grid size={{ xs: 12, md: 8 }}>
-                    
-                    {/* Floating Quick Add Search Bar */}
-                    <Box sx={{ position: 'relative', mb: 5, zIndex: 10 }}>
-                        <Autocomplete
-                            freeSolo
-                            options={searchOptions}
-                            getOptionLabel={(option) => typeof option === 'string' ? option : option.name}
-                            value={value}
-                            onChange={(_, newValue) => {
-                                setValue(newValue);
-                                if (newValue && typeof newValue !== 'string') {
-                                    handleQuickAdd(newValue.id);
-                                }
-                            }}
-                            onInputChange={(_, newInputValue) => setInputValue(newInputValue)}
-                            inputValue={inputValue}
-                            loading={searchLoading}
-                            clearOnBlur={false}
-                            renderOption={(props, option) => {
-                                // Extract key from props to avoid React spread warnings, and use custom unique ID
-                                const { key, ...otherProps } = props as any;
-                                return (
-                                    <Box component="li" key={option.id} {...otherProps} sx={{ display: 'flex', gap: 2, alignItems: 'center', p: 1.5, borderBottom: '1px solid #f0f0f0', cursor: 'pointer', '&:hover': { backgroundColor: 'rgba(0,0,0,0.02)' } }}>
-                                        <img
-                                            loading="lazy"
-                                            width="44"
-                                            style={{ aspectRatio: '2/3', objectFit: 'cover', borderRadius: '4px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                                            src={option.poster_path ? `https://image.tmdb.org/t/p/w200${option.poster_path}` : '/assets/placeholder.png'}
-                                            alt={option.name}
-                                        />
-                                        <Box sx={{ flexGrow: 1 }}>
-                                            <Typography variant="body1" fontWeight="800" color="#0b1c34">{option.name}</Typography>
-                                            <Typography variant="caption" color="text.secondary">
-                                                {option.first_air_date ? new Date(option.first_air_date).getFullYear() : 'Unknown Year'}
-                                            </Typography>
-                                        </Box>
-                                        <IconButton 
-                                            color="primary" 
-                                            onClick={(e) => { e.stopPropagation(); handleQuickAdd(option.id); }}
-                                            sx={{ backgroundColor: 'rgba(11,28,52,0.05)', '&:hover': { backgroundColor: '#0b1c34', color: 'white' } }}
-                                        >
-                                            <AddCircleOutline />
-                                        </IconButton>
-                                    </Box>
-                                );
-                            }}
-                            renderInput={(params) => (
-                                <TextField 
-                                    {...params} 
-                                    placeholder="Quickly add a new show..." 
-                                    variant="outlined"
-                                    slotProps={{
-                                      input: {
-                                        ...params.InputProps,
-                                        startAdornment: (
-                                            <InputAdornment position="start">
-                                                <SearchOutlined sx={{ color: '#0b1c34', ml: 1, fontSize: 28 }} />
-                                            </InputAdornment>
-                                        ),
-                                        sx: {
-                                            backgroundColor: 'white', 
-                                            borderRadius: 8,
-                                            boxShadow: '0 8px 30px rgba(0,0,0,0.05)',
-                                            py: 0.5,
-                                            px: 2,
-                                            '& fieldset': { border: '1px solid rgba(0,0,0,0.05)' } 
-                                        }
-                                      }
-                                    }}
-                                />
-                            )}
-                        />
-                    </Box>
-
-                    <Typography variant="h4" sx={{ color: '#0b1c34', mb: 4, fontWeight: '900', letterSpacing: '-0.5px' }}>
-                        Your Dashboard
-                    </Typography>
-
-                    {loading ? (
-                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 3 }}>
-                            {[1, 2, 3, 4, 5, 6].map(n => (
-                                <Box key={n} sx={{ display: 'flex', flexDirection: 'column' }}>
-                                    <Skeleton variant="rectangular" sx={{ width: '100%', aspectRatio: '2/3', borderRadius: 2, mb: 1.5 }} />
-                                    <Skeleton width="80%" height={24} />
-                                    <Skeleton width="50%" height={16} />
-                                </Box>
-                            ))}
-                        </Box>
-                    ) : shows.length === 0 ? (
-                        <Paper sx={{ p: 6, textAlign: 'center', borderRadius: 4, boxShadow: '0 10px 30px -10px rgba(0,0,0,0.05)' }}>
-                            <Typography variant="h6" color="#0b1c34" fontWeight="bold" gutterBottom>
-                                No Shows Tracked Yet
-                            </Typography>
-                            <Typography color="text.secondary">Use the search bar above to quick-add your first obsession.</Typography>
-                        </Paper>
-                    ) : (
-                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 3 }}>
-                            {[...shows].sort((a, b) => (b.isFavorite ? 1 : 0) - (a.isFavorite ? 1 : 0)).map((show, idx) => {
-                                const progressPct = Math.min(100, Math.round((show.watchedEpisodes / show.totalEpisodes) * 100));
-                                
-                                return (
-                                <Box 
-                                    component={Link} 
-                                    to={`/shows/${show.id}`} 
-                                    key={idx} 
-                                    sx={{ 
-                                        textDecoration: 'none',
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        '&:hover .poster-overlay': { opacity: 1 },
-                                        '&:hover .poster-dots': { opacity: 1 },
-                                        '&:hover .poster-img': { transform: 'scale(1.04)' }
-                                    }}
-                                >
-                                    {/* 2:3 Image Container with Hover and dual Progress Option A + B */}
-                                    <Box sx={{ 
-                                        width: '100%', 
-                                        aspectRatio: '2/3', 
-                                        borderRadius: 3, 
-                                        overflow: 'hidden', 
-                                        position: 'relative',
-                                        boxShadow: '0 4px 15px rgba(0,0,0,0.1)',
-                                        mb: 1.5
-                                    }}>
-                                        <CardMedia
-                                            className="poster-img"
-                                            component="img"
-                                            image={show.poster_path ? `https://image.tmdb.org/t/p/w500${show.poster_path}` : '/assets/placeholder.png'}
-                                            alt={show.name}
-                                            sx={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94)' }}
-                                        />
-
-                                        {/* 3 Dots Context Menu */}
-                                        <IconButton 
-                                            className="poster-dots"
-                                            onClick={(e) => handleMenuOpen(e, show)}
-                                            sx={{ 
-                                                position: 'absolute', top: 4, left: 4, zIndex: 5, 
-                                                color: 'white', backgroundColor: 'rgba(0,0,0,0.3)', 
-                                                opacity: show.isFavorite ? 1 : 0, transition: 'opacity 0.2s',
-                                                '&:hover': { backgroundColor: 'rgba(0,0,0,0.8)' },
-                                                width: 32, height: 32
-                                            }}
-                                        >
-                                            <MoreVert fontSize="small" />
-                                        </IconButton>
-
-                                        {/* Favorite Star Badge */}
-                                        {show.isFavorite && (
-                                            <Star sx={{ position: 'absolute', top: 8, right: 46, color: '#fbc02d', zIndex: 4, fontSize: 24, filter: 'drop-shadow(0px 2px 4px rgba(0,0,0,0.5))' }} />
-                                        )}
-                                        
-                                        {/* Option B: Floating Percentage Badge */}
-                                        <Box sx={{
-                                            position: 'absolute',
-                                            top: 8, right: 8,
-                                            backgroundColor: 'rgba(11,28,52,0.7)',
-                                            backdropFilter: 'blur(10px)',
-                                            borderRadius: 2,
-                                            px: 1, py: 0.5,
-                                            zIndex: 2,
-                                            boxShadow: '0 2px 10px rgba(0,0,0,0.2)'
-                                        }}>
-                                            <Typography variant="body2" fontWeight="900" color="white" lineHeight={1}>
-                                                {progressPct}%
-                                            </Typography>
-                                        </Box>
-
-                                        {/* Hover Overlay with Icon */}
-                                        <Box 
-                                            className="poster-overlay"
-                                            sx={{
-                                                position: 'absolute',
-                                                top: 0, left: 0, right: 0, bottom: 0,
-                                                backgroundColor: 'rgba(11,28,52,0.4)',
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'center',
-                                                opacity: 0,
-                                                transition: 'opacity 0.3s ease-in-out',
-                                                zIndex: 1
-                                            }}
-                                        >
-                                            <Box 
-                                                component="span"
-                                                sx={{ 
-                                                    width: 48, height: 48, borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.2)', backdropFilter: 'blur(4px)',
-                                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                    border: '1px solid rgba(255,255,255,0.4)', color: 'white'
-                                                }}
-                                            >
-                                                ▶
-                                            </Box>
-                                        </Box>
-
-                                        {/* Seamless Bottom Progress Bar (Option A) */}
-                                        <LinearProgress 
-                                            variant="determinate" 
-                                            value={progressPct} 
-                                            sx={{ 
-                                                position: 'absolute',
-                                                bottom: 0, left: 0, right: 0,
-                                                height: 4, 
-                                                backgroundColor: 'rgba(255,255,255,0.3)',
-                                                zIndex: 3,
-                                                '& .MuiLinearProgress-bar': { backgroundColor: progressPct === 100 ? '#4cdbba' : '#4cdbba' }
-                                            }} 
-                                        />
-                                    </Box>
-
-                                    {/* Sub-text Block */}
-                                    <Box sx={{ px: 0.5 }}>
-                                        <Typography variant="subtitle1" fontWeight="800" color="#0b1c34" noWrap title={show.name} sx={{ lineHeight: 1.2, mb: 0.5 }}>
-                                            {show.name}
-                                        </Typography>
-                                        
-                                        <Typography variant="caption" sx={{ color: '#7a869a', fontWeight: '600', display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                            {show.watchedEpisodes === show.totalEpisodes ? (
-                                                <span style={{ color: '#4cdbba' }}>Up to date</span>
-                                            ) : (
-                                                <>Up next: S0{Math.ceil((show.watchedEpisodes + 1)/10)}E0{(show.watchedEpisodes + 1)%10 || 10}</>
-                                            )}
-                                        </Typography>
-                                    </Box>
-                                </Box>
-                            )})}
-                        </Box>
-                    )}
-                </Grid>
-
-                {/* RIGHT COLUMN: 30% Width (Sticky Mini Calendar Timeline) */}
-                <Grid size={{ xs: 12, md: 4 }}>
-                    <Box sx={{ position: 'sticky', top: 24, zIndex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                        {/* Upcoming Schedule Widget */}
-                        <Paper sx={{ p: 0, borderRadius: 4, boxShadow: '0 8px 30px rgba(0,0,0,0.06)', overflow: 'hidden', backgroundColor: '#fff' }}>
-                            <Box sx={{ backgroundColor: '#0b1c34', p: 3, display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                                <CalendarMonthOutlined sx={{ color: '#64ffda', fontSize: 24 }} />
-                                <Typography variant="h6" fontWeight="900" color="white" sx={{ textTransform: 'uppercase', letterSpacing: 1 }}>
-                                    Upcoming
-                                </Typography>
-                            </Box>
-
-                            <Box sx={{ p: 4 }}>
-                                {loading ? (
-                                    <Stack spacing={4}>
-                                        <Skeleton variant="text" width="60%" />
-                                        <Box display="flex" gap={2}>
-                                            <Skeleton variant="rounded" width={56} height={56} />
-                                            <Skeleton variant="circular" width={40} height={40} />
-                                            <Skeleton variant="text" width="100%" />
-                                        </Box>
-                                    </Stack>
-                                ) : (
-                                    <Stack spacing={4} divider={<Divider />}>
-                                        {timelineData.length === 0 ? (
-                                            <Typography variant="body2" color="text.secondary" textAlign="center" py={2}>
-                                                Nothing upcoming yet.<br/>Track active shows to build your schedule!
-                                            </Typography>
-                                        ) : (
-                                            timelineData.map((group, gIdx) => (
-                                                <Box key={gIdx}>
-                                                    <Typography variant="overline" fontWeight="900" sx={{ color: '#0b1c34', display: 'block', mb: 2, letterSpacing: 1.5 }}>
-                                                        {group.period}
-                                                    </Typography>
-                                                    <Stack spacing={3}>
-                                                        {group.items.map((item: any) => (
-                                                            <Box key={item.id} sx={{ display: 'flex', alignItems: 'center', gap: 2.5 }}>
-                                                                <Box sx={{ 
-                                                                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-                                                                    width: 56, height: 56, borderRadius: 3, backgroundColor: '#0b1c34', color: 'white',
-                                                                    boxShadow: '0 4px 10px rgba(11,28,52,0.3)' 
-                                                                }}>
-                                                                    <Typography variant="caption" fontWeight="900" sx={{ color: '#4cdbba', lineHeight: 1 }}>{item.month}</Typography>
-                                                                    <Typography variant="h6" fontWeight="900" lineHeight={1.2}>{item.day}</Typography>
-                                                                </Box>
-
-                                                                <Avatar 
-                                                                    src={item.posterPath ? `https://image.tmdb.org/t/p/w200${item.posterPath}` : ''} 
-                                                                    alt={item.title}
-                                                                    sx={{ width: 44, height: 44, flexShrink: 0, border: '2px solid #e2e8f0', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                                                                >
-                                                                    {item.title.charAt(0)}
-                                                                </Avatar>
-
-                                                                <Typography variant="body1" fontWeight="800" color="#0b1c34" sx={{ lineHeight: 1.2, flexGrow: 1 }}>
-                                                                    {item.title}
-                                                                </Typography>
-                                                            </Box>
-                                                        ))}
-                                                    </Stack>
-                                                </Box>
-                                            ))
-                                        )}
-                                    </Stack>
-                                )}
-                            </Box>
-                        </Paper>
-
-                        {/* Ended Shows Widget */}
-                        <Paper sx={{ p: 0, borderRadius: 4, boxShadow: '0 8px 30px rgba(0,0,0,0.06)', overflow: 'hidden', backgroundColor: '#fff' }}>
-                            <Box sx={{ backgroundColor: '#0b1c34', p: 3, display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                                <Typography variant="h6" fontWeight="900" color="white" sx={{ textTransform: 'uppercase', letterSpacing: 1 }}>
-                                    Recently Ended
-                                </Typography>
-                            </Box>
-
-                            <Box sx={{ p: 4 }}>
-                                <Stack spacing={4} divider={<Divider />}>
-                                    {endedShowsData.length === 0 ? (
-                                        <Typography variant="body2" color="text.secondary" textAlign="center" py={2}>
-                                            No shows ended yet.
-                                        </Typography>
-                                    ) : (
-                                        endedShowsData.map(show => (
-                                            <Box key={show.id} sx={{ display: 'flex', alignItems: 'center', gap: 2.5 }}>
-                                                <Avatar 
-                                                    variant="rounded"
-                                                    src={show.cover ? `https://image.tmdb.org/t/p/w200${show.cover}` : ''} 
-                                                    alt={show.title}
-                                                    sx={{ width: 48, height: 48, flexShrink: 0, borderRadius: 2, border: '1px solid #e2e8f0', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                                                >
-                                                    {show.title.charAt(0)}
-                                                </Avatar>
-
-                                                <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minWidth: 0 }}>
-                                                    <Typography variant="body1" fontWeight="800" color="#0b1c34" sx={{ lineHeight: 1.2, mb: 0.5 }} noWrap>
-                                                        {show.title}
-                                                    </Typography>
-                                                    <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-                                                        <Typography variant="caption" color="text.secondary" fontWeight="700">
-                                                            Ended on {show.endDate}
-                                                        </Typography>
-                                                        <Chip 
-                                                            label={show.status} 
-                                                            size="small" 
-                                                            sx={{ 
-                                                                height: 18, fontSize: '0.65rem', fontWeight: '900', textTransform: 'uppercase',
-                                                                backgroundColor: show.status === 'Concluded' ? 'rgba(76,219,186,0.1)' : 'rgba(239,68,68,0.1)',
-                                                                color: show.status === 'Concluded' ? '#0b1c34' : 'error.main'
-                                                            }} 
-                                                        />
-                                                    </Box>
-                                                </Box>
-                                            </Box>
-                                        ))
-                                    )}
-                                </Stack>
-                            </Box>
-                        </Paper>
-                    </Box>
-                </Grid>
-                
-            </Grid>
-
-            {/* Context Menu for Cards */}
-            <Menu
-                anchorEl={anchorEl}
-                open={Boolean(anchorEl)}
-                onClose={handleMenuClose}
-                onClick={handleMenuClose} 
-                sx={{ '& .MuiPaper-root': { borderRadius: 3, minWidth: 160, boxShadow: '0 8px 30px rgba(0,0,0,0.1)' }, zIndex: 9999 }}
-            >
-                <MenuItem onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleToggleFavorite(); }}>
-                    <ListItemIcon>
-                        {selectedShow?.isFavorite ? <StarBorder fontSize="small" /> : <Star fontSize="small" color="warning" />}
-                    </ListItemIcon>
-                    <ListItemText>{selectedShow?.isFavorite ? "Unfavorite" : "Favorite"}</ListItemText>
-                </MenuItem>
-                <MenuItem onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleRemoveShow(); }} sx={{ color: 'error.main' }}>
-                    <ListItemIcon>
-                        <DeleteOutline fontSize="small" color="error" />
-                    </ListItemIcon>
-                    <ListItemText>Remove</ListItemText>
-                </MenuItem>
-            </Menu>
-        </Box>
+  // Optimistic actions
+  const handleToggleFavorite = (show: TrackedShow) => {
+    setData((prev) =>
+      prev
+        ? {
+            ...prev,
+            trackedShows: prev.trackedShows.map((s) =>
+              s.id === show.id ? { ...s, isFavorite: !s.isFavorite } : s,
+            ),
+          }
+        : prev,
     );
+    Shows.toggleFavorite(show.id)
+      .then(() => {
+        toast.success(t('toastFavoriteUpdated'));
+        loadDashboard(true);
+      })
+      .catch(() => loadDashboard(true));
+  };
+
+  const handleChangeStatus = (show: TrackedShow, nextStatus: UserShowStatus) => {
+    setData((prev) =>
+      prev
+        ? {
+            ...prev,
+            trackedShows: prev.trackedShows.map((s) =>
+              s.id === show.id ? { ...s, userStatus: nextStatus } : s,
+            ),
+          }
+        : prev,
+    );
+    Shows.updateStatus(show.id, nextStatus)
+      .then(() => {
+        toast.success(t('toastStatusUpdated'));
+        loadDashboard(true);
+      })
+      .catch(() => loadDashboard(true));
+  };
+
+  const handleChangeRating = (show: TrackedShow, rating: number | null) => {
+    setData((prev) =>
+      prev
+        ? {
+            ...prev,
+            trackedShows: prev.trackedShows.map((s) =>
+              s.id === show.id ? { ...s, rating } : s,
+            ),
+          }
+        : prev,
+    );
+    Shows.updateRating(show.id, rating)
+      .then(() => {
+        toast.success(t('toastRatingUpdated'));
+        loadDashboard(true);
+      })
+      .catch(() => loadDashboard(true));
+  };
+
+  const handleRemove = (show: TrackedShow) => {
+    Shows.remove(show.id)
+      .then(() => {
+        toast.success(t('toastRemoved'));
+        loadDashboard(true);
+      })
+      .catch(() => loadDashboard(true));
+  };
+
+  return (
+    <Box sx={{ py: { xs: 3, md: 4 }, minHeight: 'calc(100vh - var(--navbar-height))' }}>
+      <Container maxWidth="xl">
+        {/* Page Header + Primary Quick-Add CTA */}
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          alignItems={{ xs: 'flex-start', sm: 'flex-end' }}
+          justifyContent="space-between"
+          spacing={2}
+          sx={{ mb: 3 }}
+        >
+          <Box>
+            <Typography
+              variant="h4"
+              component="h1"
+              sx={{
+                fontFamily: 'var(--font-display)',
+                fontWeight: 800,
+                fontSize: { xs: '1.65rem', md: '2rem' },
+                color: 'var(--text-primary)',
+                letterSpacing: '-0.03em',
+                lineHeight: 1.15,
+              }}
+            >
+              {t('dashboardTitle')}
+            </Typography>
+            <Typography variant="body2" sx={{ color: 'var(--text-secondary)', mt: 0.6 }}>
+              {t('dashboardSubtitle')}
+            </Typography>
+          </Box>
+
+          <Button
+            variant="contained"
+            size="medium"
+            onClick={() => setAddModalOpen(true)}
+            startIcon={<Plus size={18} strokeWidth={2.4} />}
+            sx={{
+              px: 2.5,
+              py: 1.1,
+              borderRadius: 'var(--radius-md)',
+              backgroundColor: 'var(--brand-primary)',
+              color: 'var(--brand-primary-fg)',
+              fontWeight: 700,
+              boxShadow: '0 6px 20px var(--brand-primary-soft)',
+              '&:hover': {
+                backgroundColor: 'var(--brand-primary-hover)',
+              },
+            }}
+          >
+            {t('navAddTitle')}
+          </Button>
+        </Stack>
+
+        {/* Compact KPI Strip (4 Dual-Cue Metric Cards) */}
+        <DashboardKpiStrip
+          summary={data?.summary}
+          loading={loading}
+          activeStatus={filters.status}
+          onSelectStatus={(status) => setFilters((prev) => ({ ...prev, status }))}
+        />
+
+        {/* 2-Column Main Content: 70% Library Grid + 30% Sticky Schedule Sidebar */}
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1fr) 340px' },
+            gap: 3,
+            alignItems: 'start',
+          }}
+        >
+          {/* Left Column: Progressive Filters + 2:3 Poster Grid */}
+          <Box sx={{ minWidth: 0 }}>
+            <DashboardFilters
+              shows={shows}
+              filteredCount={filteredShows.length}
+              filters={filters}
+              onChange={setFilters}
+              onClearAll={() => setFilters(INITIAL_FILTERS)}
+            />
+
+            {loading ? (
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(172px, 1fr))',
+                  gap: 2.25,
+                }}
+              >
+                {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                  <Box key={n} className="dual-cue-card" sx={{ overflow: 'hidden' }}>
+                    <Skeleton variant="rectangular" sx={{ width: '100%', aspectRatio: '2 / 3' }} />
+                    <Box sx={{ p: 1.35 }}>
+                      <Skeleton width="80%" height={20} />
+                      <Skeleton width="55%" height={15} sx={{ mt: 0.5 }} />
+                    </Box>
+                  </Box>
+                ))}
+              </Box>
+            ) : shows.length === 0 ? (
+              <Box
+                className="dual-cue-card"
+                sx={{
+                  py: 8,
+                  px: 3,
+                  textAlign: 'center',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                }}
+              >
+                <Box
+                  sx={{
+                    width: 58,
+                    height: 58,
+                    borderRadius: 'var(--radius-lg)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: 'var(--brand-primary-soft)',
+                    color: 'var(--brand-primary)',
+                    border: '1px solid var(--brand-primary-border)',
+                    mb: 2,
+                  }}
+                >
+                  <Clapperboard size={28} />
+                </Box>
+                <Typography variant="h6" fontWeight={800} sx={{ color: 'var(--text-primary)' }}>
+                  {t('emptyLibraryTitle')}
+                </Typography>
+                <Typography variant="body2" sx={{ color: 'var(--text-secondary)', mt: 0.75, maxWidth: 420 }}>
+                  {t('emptyLibraryDesc')}
+                </Typography>
+                <Button
+                  variant="contained"
+                  onClick={() => setAddModalOpen(true)}
+                  startIcon={<Plus size={17} />}
+                  sx={{
+                    mt: 3,
+                    px: 2.75,
+                    py: 1.1,
+                    backgroundColor: 'var(--brand-primary)',
+                    color: 'var(--brand-primary-fg)',
+                    '&:hover': { backgroundColor: 'var(--brand-primary-hover)' },
+                  }}
+                >
+                  {t('emptyLibraryCta')}
+                </Button>
+              </Box>
+            ) : filteredShows.length === 0 ? (
+              <Box
+                className="dual-cue-card"
+                sx={{
+                  py: 7,
+                  px: 3,
+                  textAlign: 'center',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                }}
+              >
+                <Box
+                  sx={{
+                    width: 52,
+                    height: 52,
+                    borderRadius: 'var(--radius-lg)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: 'var(--surface-subblock)',
+                    color: 'var(--text-muted)',
+                    border: '1px solid var(--border-structural)',
+                    mb: 1.75,
+                  }}
+                >
+                  <SearchX size={24} />
+                </Box>
+                <Typography variant="h6" fontWeight={700} sx={{ color: 'var(--text-primary)' }}>
+                  {t('noFilterMatchesTitle')}
+                </Typography>
+                <Typography variant="body2" sx={{ color: 'var(--text-secondary)', mt: 0.6, maxWidth: 380 }}>
+                  {t('noFilterMatchesDesc')}
+                </Typography>
+                <Button
+                  variant="outlined"
+                  onClick={() => setFilters(INITIAL_FILTERS)}
+                  sx={{
+                    mt: 2.5,
+                    borderColor: 'var(--border-strong)',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  {t('filterClearAll')}
+                </Button>
+              </Box>
+            ) : (
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(172px, 1fr))',
+                  gap: 2.25,
+                }}
+              >
+                {filteredShows.map((show) => (
+                  <PosterCard
+                    key={show.id}
+                    show={show}
+                    onToggleFavorite={handleToggleFavorite}
+                    onChangeStatus={handleChangeStatus}
+                    onChangeRating={handleChangeRating}
+                    onRemove={handleRemove}
+                  />
+                ))}
+              </Box>
+            )}
+          </Box>
+
+          {/* Right Column: Sticky Upcoming & Ended Sidebar */}
+          <DashboardSidebar
+            upcomingTimeline={data?.upcomingTimeline ?? []}
+            recentlyEnded={data?.recentlyEnded ?? []}
+            loading={loading}
+          />
+        </Box>
+      </Container>
+
+      <QuickAddModal
+        open={addModalOpen}
+        onClose={() => setAddModalOpen(false)}
+        trackedShows={shows}
+        onAdded={() => loadDashboard(true)}
+      />
+    </Box>
+  );
 }

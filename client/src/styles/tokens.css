@@ -1,0 +1,506 @@
+/* ==========================================================================
+   SeriesTracker Design System — Tokens & Dual-Cue Surface Calibration
+   Engineered for Husky Gaming (VA/TN) + IPS monitors:
+   - 3 explicit surface planes (Canvas -> Card -> Sub-block)
+   - Widened luminance steps to avoid VA black-crush & TN highlight clipping
+   - Mandatory visible structural borders + soft elevation (Dual-Cue)
+   - Tabular numerals on all metrics
+   ========================================================================== */
+
+:root {
+  /* Typography */
+  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+
+  /* Radii */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-pill: 9999px;
+
+  /* Motion */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-snappy: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+
+  /* Layout */
+  --navbar-height: 64px;
+}
+
+/* ==========================================================================
+   PALETTE A: CINEMA PRISM — DARK (Default)
+   Deep midnight indigo + Cinema Coral + Electric Cyan + Amber Gold
+   ========================================================================== */
+:root,
+:root[data-palette='prism'][data-theme='dark'] {
+  color-scheme: dark;
+
+  /* 3 Surface Planes (Dual-Cue VA/TN + IPS calibrated) */
+  --surface-canvas: #0b101d;
+  --surface-card: #141d31;
+  --surface-card-hover: #1a2540;
+  --surface-subblock: #1f2b46;
+  --surface-subblock-hover: #28385b;
+  --surface-navbar: rgba(11, 16, 29, 0.9);
+  --surface-overlay: rgba(8, 12, 24, 0.82);
+
+  /* Structural Borders */
+  --border-subtle: rgba(148, 179, 255, 0.14);
+  --border-structural: #2c3c60;
+  --border-strong: #435a8c;
+
+  /* Shadows + Subtle Top Rim Light */
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-card-hover: 0 12px 28px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --shadow-elevated: 0 18px 42px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+  /* Ink / Typography (WCAG AA/AAA) */
+  --text-primary: #f1f5f9;
+  --text-secondary: #a1b2cf;
+  --text-muted: #7d92b5;
+
+  /* Brand & Expressive Accents */
+  --brand-primary: #e11d48;
+  --brand-primary-hover: #f43f5e;
+  --brand-primary-text: #ff7a96;
+  --brand-primary-soft: rgba(225, 29, 72, 0.18);
+  --brand-primary-border: rgba(244, 63, 94, 0.45);
+  --brand-primary-fg: #ffffff;
+
+  --brand-secondary: #22d3ee;
+  --brand-secondary-hover: #67e8f9;
+  --brand-secondary-soft: rgba(34, 211, 238, 0.16);
+  --brand-secondary-border: rgba(34, 211, 238, 0.42);
+  --brand-secondary-fg: #06131f;
+
+  --accent-rating: #fbbf24;
+  --accent-rating-soft: rgba(251, 191, 36, 0.18);
+  --accent-streak: #fb923c;
+  --accent-streak-soft: rgba(251, 146, 60, 0.18);
+
+  /* Semantic Tracking Status Tokens (5 statuses) */
+  --status-watching-fg: #38e2fa;
+  --status-watching-bg: rgba(34, 211, 238, 0.16);
+  --status-watching-border: rgba(34, 211, 238, 0.44);
+
+  --status-plan-fg: #a5b4fc;
+  --status-plan-bg: rgba(129, 140, 248, 0.18);
+  --status-plan-border: rgba(129, 140, 248, 0.46);
+
+  --status-completed-fg: #34d399;
+  --status-completed-bg: rgba(16, 185, 129, 0.18);
+  --status-completed-border: rgba(16, 185, 129, 0.46);
+
+  --status-paused-fg: #fbbf24;
+  --status-paused-bg: rgba(245, 158, 11, 0.18);
+  --status-paused-border: rgba(245, 158, 11, 0.46);
+
+  --status-dropped-fg: #fda4af;
+  --status-dropped-bg: rgba(244, 63, 94, 0.18);
+  --status-dropped-border: rgba(244, 63, 94, 0.46);
+
+  /* Poster & Hero Scrims */
+  --scrim-poster-top: rgba(11, 16, 29, 0.82);
+  --scrim-poster-bottom: linear-gradient(180deg, rgba(11, 16, 29, 0) 0%, rgba(11, 16, 29, 0.78) 52%, rgba(11, 16, 29, 0.96) 100%);
+  --progress-track: rgba(255, 255, 255, 0.2);
+}
+
+/* ==========================================================================
+   PALETTE A: CINEMA PRISM — LIGHT (VA/TN Anti-Washout Calibrated)
+   Cool tinted slate canvas + Crisp white cards + Structural slate borders
+   ========================================================================== */
+:root[data-palette='prism'][data-theme='light'] {
+  color-scheme: light;
+
+  --surface-canvas: #e5ecf6;
+  --surface-card: #ffffff;
+  --surface-card-hover: #f7faff;
+  --surface-subblock: #eff4fc;
+  --surface-subblock-hover: #e2ebf8;
+  --surface-navbar: rgba(255, 255, 255, 0.94);
+  --surface-overlay: rgba(15, 23, 42, 0.72);
+
+  --border-subtle: #d4dfef;
+  --border-structural: #bacae2;
+  --border-strong: #8ea6ca;
+
+  --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.06);
+  --shadow-card-hover: 0 10px 24px rgba(15, 23, 42, 0.12);
+  --shadow-elevated: 0 18px 36px rgba(15, 23, 42, 0.16);
+
+  --text-primary: #0f172a;
+  --text-secondary: #43536b;
+  --text-muted: #5f708a;
+
+  --brand-primary: #d61f45;
+  --brand-primary-hover: #be123c;
+  --brand-primary-text: #be123c;
+  --brand-primary-soft: rgba(214, 31, 69, 0.11);
+  --brand-primary-border: rgba(214, 31, 69, 0.35);
+  --brand-primary-fg: #ffffff;
+
+  --brand-secondary: #0891b2;
+  --brand-secondary-hover: #0e7490;
+  --brand-secondary-soft: rgba(8, 145, 178, 0.12);
+  --brand-secondary-border: rgba(8, 145, 178, 0.36);
+  --brand-secondary-fg: #ffffff;
+
+  --accent-rating: #d97706;
+  --accent-rating-soft: rgba(217, 119, 6, 0.14);
+  --accent-streak: #ea580c;
+  --accent-streak-soft: rgba(234, 88, 12, 0.13);
+
+  --status-watching-fg: #0e7490;
+  --status-watching-bg: #e0f7fb;
+  --status-watching-border: #8ad6e6;
+
+  --status-plan-fg: #4338ca;
+  --status-plan-bg: #ebeaff;
+  --status-plan-border: #b4b2f8;
+
+  --status-completed-fg: #047857;
+  --status-completed-bg: #dff8ef;
+  --status-completed-border: #86dbbe;
+
+  --status-paused-fg: #b45309;
+  --status-paused-bg: #fef3d9;
+  --status-paused-border: #f0c26b;
+
+  --status-dropped-fg: #be123c;
+  --status-dropped-bg: #ffe4ea;
+  --status-dropped-border: #f5a3b6;
+
+  --scrim-poster-top: rgba(15, 23, 42, 0.84);
+  --scrim-poster-bottom: linear-gradient(180deg, rgba(15, 23, 42, 0) 0%, rgba(15, 23, 42, 0.78) 52%, rgba(15, 23, 42, 0.96) 100%);
+  --progress-track: rgba(15, 23, 42, 0.14);
+}
+
+/* ==========================================================================
+   PALETTE B: VELVET MARQUEE — DARK
+   Amethyst Obsidian + Electric Violet + Marquee Gold + Cinematic Mint
+   ========================================================================== */
+:root[data-palette='marquee'][data-theme='dark'] {
+  color-scheme: dark;
+
+  --surface-canvas: #0e0c17;
+  --surface-card: #181527;
+  --surface-card-hover: #201c34;
+  --surface-subblock: #25203b;
+  --surface-subblock-hover: #302a4d;
+  --surface-navbar: rgba(14, 12, 23, 0.9);
+  --surface-overlay: rgba(10, 8, 18, 0.84);
+
+  --border-subtle: rgba(186, 170, 255, 0.15);
+  --border-structural: #352f54;
+  --border-strong: #51477d;
+
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-card-hover: 0 12px 28px rgba(0, 0, 0, 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --shadow-elevated: 0 18px 42px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+  --text-primary: #f5f3ff;
+  --text-secondary: #b4aad0;
+  --text-muted: #8c81ad;
+
+  --brand-primary: #7c3aed;
+  --brand-primary-hover: #8b5cf6;
+  --brand-primary-text: #c4b5fd;
+  --brand-primary-soft: rgba(124, 58, 237, 0.22);
+  --brand-primary-border: rgba(139, 92, 246, 0.5);
+  --brand-primary-fg: #ffffff;
+
+  --brand-secondary: #2dd4bf;
+  --brand-secondary-hover: #5eead4;
+  --brand-secondary-soft: rgba(45, 212, 191, 0.16);
+  --brand-secondary-border: rgba(45, 212, 191, 0.44);
+  --brand-secondary-fg: #071916;
+
+  --accent-rating: #f5b731;
+  --accent-rating-soft: rgba(245, 183, 49, 0.18);
+  --accent-streak: #f97316;
+  --accent-streak-soft: rgba(249, 115, 22, 0.18);
+
+  --status-watching-fg: #2dd4bf;
+  --status-watching-bg: rgba(45, 212, 191, 0.16);
+  --status-watching-border: rgba(45, 212, 191, 0.45);
+
+  --status-plan-fg: #7dd3fc;
+  --status-plan-bg: rgba(56, 189, 248, 0.17);
+  --status-plan-border: rgba(56, 189, 248, 0.45);
+
+  --status-completed-fg: #34d399;
+  --status-completed-bg: rgba(52, 211, 153, 0.17);
+  --status-completed-border: rgba(52, 211, 153, 0.45);
+
+  --status-paused-fg: #fbbf24;
+  --status-paused-bg: rgba(251, 191, 36, 0.17);
+  --status-paused-border: rgba(251, 191, 36, 0.45);
+
+  --status-dropped-fg: #fda4af;
+  --status-dropped-bg: rgba(251, 113, 133, 0.18);
+  --status-dropped-border: rgba(251, 113, 133, 0.46);
+
+  --scrim-poster-top: rgba(14, 12, 23, 0.84);
+  --scrim-poster-bottom: linear-gradient(180deg, rgba(14, 12, 23, 0) 0%, rgba(14, 12, 23, 0.8) 52%, rgba(14, 12, 23, 0.97) 100%);
+  --progress-track: rgba(255, 255, 255, 0.2);
+}
+
+/* ==========================================================================
+   PALETTE B: VELVET MARQUEE — LIGHT (Editorial Warm Paper, VA/TN Calibrated)
+   Warm sand-stone canvas + Ivory cards + Crisp structural borders
+   ========================================================================== */
+:root[data-palette='marquee'][data-theme='light'] {
+  color-scheme: light;
+
+  --surface-canvas: #eae5dd;
+  --surface-card: #fffefd;
+  --surface-card-hover: #faf7f1;
+  --surface-subblock: #f3eee5;
+  --surface-subblock-hover: #e9e2d6;
+  --surface-navbar: rgba(255, 254, 253, 0.94);
+  --surface-overlay: rgba(28, 24, 41, 0.74);
+
+  --border-subtle: #ded7cb;
+  --border-structural: #c9c0b1;
+  --border-strong: #a29785;
+
+  --shadow-card: 0 2px 10px rgba(28, 24, 41, 0.06);
+  --shadow-card-hover: 0 10px 24px rgba(28, 24, 41, 0.12);
+  --shadow-elevated: 0 18px 36px rgba(28, 24, 41, 0.16);
+
+  --text-primary: #1c1829;
+  --text-secondary: #534c69;
+  --text-muted: #6e6685;
+
+  --brand-primary: #6d28d9;
+  --brand-primary-hover: #5b21b6;
+  --brand-primary-text: #5b21b6;
+  --brand-primary-soft: rgba(109, 40, 217, 0.11);
+  --brand-primary-border: rgba(109, 40, 217, 0.35);
+  --brand-primary-fg: #ffffff;
+
+  --brand-secondary: #0f766e;
+  --brand-secondary-hover: #115e59;
+  --brand-secondary-soft: rgba(15, 118, 110, 0.12);
+  --brand-secondary-border: rgba(15, 118, 110, 0.36);
+  --brand-secondary-fg: #ffffff;
+
+  --accent-rating: #b7791f;
+  --accent-rating-soft: rgba(183, 121, 31, 0.14);
+  --accent-streak: #c2410c;
+  --accent-streak-soft: rgba(194, 65, 12, 0.13);
+
+  --status-watching-fg: #0f766e;
+  --status-watching-bg: #dcf8f4;
+  --status-watching-border: #7fd4c9;
+
+  --status-plan-fg: #0369a1;
+  --status-plan-bg: #e0f2fe;
+  --status-plan-border: #87cbf5;
+
+  --status-completed-fg: #047857;
+  --status-completed-bg: #dff8ef;
+  --status-completed-border: #82d9bb;
+
+  --status-paused-fg: #b45309;
+  --status-paused-bg: #fef3d9;
+  --status-paused-border: #efc066;
+
+  --status-dropped-fg: #be123c;
+  --status-dropped-bg: #ffe4ea;
+  --status-dropped-border: #f3a1b4;
+
+  --scrim-poster-top: rgba(28, 24, 41, 0.84);
+  --scrim-poster-bottom: linear-gradient(180deg, rgba(28, 24, 41, 0) 0%, rgba(28, 24, 41, 0.8) 52%, rgba(28, 24, 41, 0.97) 100%);
+  --progress-track: rgba(28, 24, 41, 0.14);
+}
+
+/* ==========================================================================
+   PALETTE C: CYBERPUNK — DARK (Night City Noir, VA/TN + IPS Calibrated)
+   Deep electric void + Neon Magenta + Cyber Cyan + Electric Yellow
+   ========================================================================== */
+:root[data-palette='cyberpunk'][data-theme='dark'] {
+  color-scheme: dark;
+
+  --surface-canvas: #070914;
+  --surface-card: #101426;
+  --surface-card-hover: #161c34;
+  --surface-subblock: #1a213d;
+  --surface-subblock-hover: #232d52;
+  --surface-navbar: rgba(7, 9, 20, 0.92);
+  --surface-overlay: rgba(5, 7, 16, 0.86);
+
+  --border-subtle: rgba(0, 229, 255, 0.16);
+  --border-structural: #2b3863;
+  --border-strong: #00d4ee;
+
+  --shadow-card: 0 4px 18px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(0, 229, 255, 0.12);
+  --shadow-card-hover: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 16px rgba(0, 229, 255, 0.16), inset 0 1px 0 rgba(0, 229, 255, 0.22);
+  --shadow-elevated: 0 18px 44px rgba(0, 0, 0, 0.68), 0 0 24px rgba(255, 42, 133, 0.14), inset 0 1px 0 rgba(0, 229, 255, 0.18);
+
+  --text-primary: #f4f7ff;
+  --text-secondary: #a6b7d9;
+  --text-muted: #7f92b8;
+
+  --brand-primary: #df1b73;
+  --brand-primary-hover: #ff2a85;
+  --brand-primary-text: #ff70b0;
+  --brand-primary-soft: rgba(255, 42, 133, 0.2);
+  --brand-primary-border: rgba(255, 42, 133, 0.56);
+  --brand-primary-fg: #ffffff;
+
+  --brand-secondary: #00e5ff;
+  --brand-secondary-hover: #67f4ff;
+  --brand-secondary-soft: rgba(0, 229, 255, 0.16);
+  --brand-secondary-border: rgba(0, 229, 255, 0.5);
+  --brand-secondary-fg: #04121c;
+
+  --accent-rating: #fcee0a;
+  --accent-rating-soft: rgba(252, 238, 10, 0.18);
+  --accent-streak: #ff7a00;
+  --accent-streak-soft: rgba(255, 122, 0, 0.2);
+
+  --status-watching-fg: #00e5ff;
+  --status-watching-bg: rgba(0, 229, 255, 0.16);
+  --status-watching-border: rgba(0, 229, 255, 0.5);
+
+  --status-plan-fg: #d896ff;
+  --status-plan-bg: rgba(181, 84, 255, 0.2);
+  --status-plan-border: rgba(181, 84, 255, 0.52);
+
+  --status-completed-fg: #00f5a0;
+  --status-completed-bg: rgba(0, 245, 160, 0.16);
+  --status-completed-border: rgba(0, 245, 160, 0.48);
+
+  --status-paused-fg: #fcee0a;
+  --status-paused-bg: rgba(252, 238, 10, 0.16);
+  --status-paused-border: rgba(252, 238, 10, 0.48);
+
+  --status-dropped-fg: #ff69a8;
+  --status-dropped-bg: rgba(255, 42, 133, 0.2);
+  --status-dropped-border: rgba(255, 42, 133, 0.54);
+
+  --scrim-poster-top: rgba(7, 9, 20, 0.86);
+  --scrim-poster-bottom: linear-gradient(180deg, rgba(7, 9, 20, 0) 0%, rgba(7, 9, 20, 0.82) 52%, rgba(7, 9, 20, 0.98) 100%);
+  --progress-track: rgba(0, 229, 255, 0.22);
+}
+
+/* ==========================================================================
+   PALETTE C: CYBERPUNK — LIGHT (Neo-Tokyo Daylight, VA/TN + IPS Calibrated)
+   Technical ice-slate canvas + White cyber cards + Magenta & Electric Cyan
+   ========================================================================== */
+:root[data-palette='cyberpunk'][data-theme='light'] {
+  color-scheme: light;
+
+  --surface-canvas: #e0e8f5;
+  --surface-card: #ffffff;
+  --surface-card-hover: #f6faff;
+  --surface-subblock: #ebf2fc;
+  --surface-subblock-hover: #dce8fa;
+  --surface-navbar: rgba(255, 255, 255, 0.94);
+  --surface-overlay: rgba(7, 9, 20, 0.74);
+
+  --border-subtle: #ccd9ef;
+  --border-structural: #aebfdd;
+  --border-strong: #0088b8;
+
+  --shadow-card: 0 2px 10px rgba(10, 18, 40, 0.07);
+  --shadow-card-hover: 0 10px 24px rgba(10, 18, 40, 0.13);
+  --shadow-elevated: 0 18px 36px rgba(10, 18, 40, 0.17);
+
+  --text-primary: #0b1024;
+  --text-secondary: #3f4f6e;
+  --text-muted: #5a6c8e;
+
+  --brand-primary: #c91464;
+  --brand-primary-hover: #a80f52;
+  --brand-primary-text: #a80f52;
+  --brand-primary-soft: rgba(201, 20, 100, 0.11);
+  --brand-primary-border: rgba(201, 20, 100, 0.38);
+  --brand-primary-fg: #ffffff;
+
+  --brand-secondary: #007ea7;
+  --brand-secondary-hover: #006487;
+  --brand-secondary-soft: rgba(0, 126, 167, 0.12);
+  --brand-secondary-border: rgba(0, 126, 167, 0.4);
+  --brand-secondary-fg: #ffffff;
+
+  --accent-rating: #b45309;
+  --accent-rating-soft: rgba(180, 83, 9, 0.14);
+  --accent-streak: #c2410c;
+  --accent-streak-soft: rgba(194, 65, 12, 0.14);
+
+  --status-watching-fg: #007ea7;
+  --status-watching-bg: #dcf4fc;
+  --status-watching-border: #7bcce8;
+
+  --status-plan-fg: #7e22ce;
+  --status-plan-bg: #f2e7ff;
+  --status-plan-border: #c99df5;
+
+  --status-completed-fg: #047857;
+  --status-completed-bg: #dbf8ed;
+  --status-completed-border: #7adbb7;
+
+  --status-paused-fg: #a16207;
+  --status-paused-bg: #fef5ce;
+  --status-paused-border: #e8c758;
+
+  --status-dropped-fg: #be125c;
+  --status-dropped-bg: #ffe3ef;
+  --status-dropped-border: #f39ec2;
+
+  --scrim-poster-top: rgba(7, 9, 20, 0.86);
+  --scrim-poster-bottom: linear-gradient(180deg, rgba(7, 9, 20, 0) 0%, rgba(7, 9, 20, 0.8) 52%, rgba(7, 9, 20, 0.96) 100%);
+  --progress-track: rgba(11, 16, 36, 0.15);
+}
+
+/* ==========================================================================
+   Global Resets & Dual-Cue Utility Classes
+   ========================================================================== */
+html,
+body,
+#root {
+  min-height: 100%;
+  background-color: var(--surface-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.dual-cue-card {
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-structural);
+  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-lg);
+}
+
+.dual-cue-subblock {
+  background-color: var(--surface-subblock);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+/* Clean custom scrollbars */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--surface-canvas);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-structural);
+  border-radius: 9999px;
+  border: 2px solid var(--surface-canvas);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}
