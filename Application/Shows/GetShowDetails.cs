@@ -39,10 +39,27 @@ public class GetShowDetails
             var userShow = await _context.UserShows
                 .FirstOrDefaultAsync(us => us.AppUserId == user.Id && us.ShowId == request.Id, cancellationToken);
 
-            var watchedEpisodesIds = (await _context.UserEpisodes
+            var userEpisodes = await _context.UserEpisodes
                 .Where(ue => ue.AppUserId == user.Id && ue.Episode.Season.ShowId == request.Id)
-                .Select(ue => ue.EpisodeId)
-                .ToListAsync(cancellationToken)).ToHashSet();
+                .ToListAsync(cancellationToken);
+
+            var watchedMap = userEpisodes.ToDictionary(ue => ue.EpisodeId);
+
+            // Count visible notes (own private + all public) across Show, Season, Episode scopes
+            var visibleNotes = await _context.MediaNotes
+                .Where(n => n.ShowId == request.Id && (n.IsPublic || n.AppUserId == user.Id))
+                .Select(n => new { n.SeasonNumber, n.EpisodeId })
+                .ToListAsync(cancellationToken);
+
+            var showNoteCount = visibleNotes.Count(n => !n.SeasonNumber.HasValue && !n.EpisodeId.HasValue);
+            var seasonNoteCounts = visibleNotes
+                .Where(n => n.SeasonNumber.HasValue && !n.EpisodeId.HasValue)
+                .GroupBy(n => n.SeasonNumber!.Value)
+                .ToDictionary(g => g.Key, g => g.Count());
+            var episodeNoteCounts = visibleNotes
+                .Where(n => n.EpisodeId.HasValue)
+                .GroupBy(n => n.EpisodeId!.Value)
+                .ToDictionary(g => g.Key, g => g.Count());
 
             var regularSeasons = show.Seasons.Where(s => s.SeasonNumber > 0).OrderBy(s => s.SeasonNumber).ToList();
             var specialSeasons = show.Seasons.Where(s => s.SeasonNumber == 0).OrderBy(s => s.SeasonNumber).ToList();
@@ -51,10 +68,10 @@ public class GetShowDetails
             var fallbackRuntime = GetDashboard.ParseRunTimeMinutes(show.RunTime);
 
             var totalPrimaryEpisodes = primarySeasons.SelectMany(s => s.Episodes).Count();
-            var watchedPrimaryCount = primarySeasons.SelectMany(s => s.Episodes).Count(e => watchedEpisodesIds.Contains(e.Id));
+            var watchedPrimaryCount = primarySeasons.SelectMany(s => s.Episodes).Count(e => watchedMap.ContainsKey(e.Id));
             var watchedMinutes = primarySeasons
                 .SelectMany(s => s.Episodes)
-                .Where(e => watchedEpisodesIds.Contains(e.Id))
+                .Where(e => watchedMap.ContainsKey(e.Id))
                 .Sum(e => e.Runtime > 0 ? e.Runtime : fallbackRuntime);
 
             var dto = new ShowDetailsDto
@@ -74,6 +91,7 @@ public class GetShowDetails
                 WatchedMinutes = watchedMinutes,
                 IsFavorite = userShow?.IsFavorite ?? false,
                 Rating = userShow?.Rating,
+                ShowNoteCount = showNoteCount,
                 UserStatus = userShow != null
                     ? GetDashboard.ResolveEffectiveStatus(userShow, watchedPrimaryCount, totalPrimaryEpisodes).ToString()
                     : "PlanToWatch"
@@ -89,14 +107,15 @@ public class GetShowDetails
                 var seasonDto = new SeasonDto
                 {
                     SeasonNumber = season.SeasonNumber,
-                    Name = season.Name
+                    Name = season.Name,
+                    NoteCount = seasonNoteCounts.GetValueOrDefault(season.SeasonNumber, 0)
                 };
 
                 var isPrimarySeason = !regularSeasons.Any() || season.SeasonNumber > 0;
 
                 foreach (var ep in season.Episodes.OrderBy(e => e.EpisodeNumber))
                 {
-                    var isWatched = watchedEpisodesIds.Contains(ep.Id);
+                    var isWatched = watchedMap.TryGetValue(ep.Id, out var ue);
 
                     var epDto = new EpisodeDto
                     {
@@ -107,7 +126,11 @@ public class GetShowDetails
                         StillPath = ep.StillPath,
                         Runtime = ep.Runtime,
                         AirDate = ep.AirDate?.ToString("yyyy-MM-dd") ?? "Unknown",
-                        Watched = isWatched
+                        Watched = isWatched,
+                        WatchedAt = isWatched ? ue!.WatchedAt.ToString("yyyy-MM-dd") : null,
+                        DateSource = isWatched ? ue!.DateSource : null,
+                        ExcludeFromTimeline = isWatched && ue!.ExcludeFromTimeline,
+                        NoteCount = episodeNoteCounts.GetValueOrDefault(ep.Id, 0)
                     };
                     seasonDto.Episodes.Add(epDto);
 

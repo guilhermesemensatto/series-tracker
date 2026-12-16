@@ -3,6 +3,8 @@ using Application.Core;
 using Application.Interfaces;
 using Domain;
 using FluentValidation;
+using Infrastructure.Email;
+using Infrastructure.Media;
 using Infrastructure.Photos;
 using Infrastructure.Security;
 using Microsoft.AspNetCore.Authorization;
@@ -24,6 +26,7 @@ builder.Services.AddDbContext<AppDbContext>(opt =>
     opt.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection"));
 });
 builder.Services.AddCors();
+builder.Services.AddMemoryCache();
 builder.Services.AddSignalR();
 builder.Services.AddMediatR(x =>
 {
@@ -36,17 +39,33 @@ builder.Services.AddScoped<IPhotoService, PhotoService>();
 builder.Services.AddAutoMapper(typeof(MappingProfiles).Assembly);
 builder.Services.AddValidatorsFromAssemblyContaining<MappingProfiles>();
 builder.Services.AddTransient<ExceptionMiddleware>();
+
+var requireConfirmedEmail = builder.Configuration.GetValue<bool>("EmailSettings:RequireConfirmedEmail", false);
+
+builder.Services.Configure<DataProtectionTokenProviderOptions>(opt =>
+{
+    opt.TokenLifespan = TimeSpan.FromHours(24);
+});
+
 builder
     .Services.AddIdentityApiEndpoints<User>(opt =>
     {
         opt.User.RequireUniqueEmail = true;
+        opt.SignIn.RequireConfirmedEmail = requireConfirmedEmail;
     })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<AppDbContext>();
 
 builder.Services.Configure<Infrastructure.TMDB.TmdbSettings>(
     builder.Configuration.GetSection("TmdbSettings"));
-builder.Services.AddHttpClient<Application.Interfaces.ITmdbAccessor, Infrastructure.TMDB.TmdbAccessor>();
+builder.Services.Configure<OmdbSettings>(
+    builder.Configuration.GetSection("OmdbSettings"));
+builder.Services.Configure<EmailSettings>(
+    builder.Configuration.GetSection("EmailSettings"));
+
+builder.Services.AddHttpClient<ITmdbAccessor, Infrastructure.TMDB.TmdbAccessor>();
+builder.Services.AddHttpClient<IEpisodeInsightsService, EpisodeInsightsService>();
+builder.Services.AddHttpClient<IEmailSenderService, EmailSenderService>();
 
 builder.Services.Configure<CloudinarySettings>(
     builder.Configuration.GetSection("CloudinarySettings"));
@@ -66,7 +85,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapGroup("api").MapIdentityApi<User>(); //api login
+app.MapGroup("api").MapIdentityApi<User>(); // api login
 
 using var scope = app.Services.CreateScope();
 var services = scope.ServiceProvider;

@@ -1,9 +1,8 @@
-using System;
 using Application.Core;
 using Application.Interfaces;
 using Application.Profiles.DTOs;
-using AutoMapper;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using Persistence;
 
 namespace Application.Profiles.Commands;
@@ -15,20 +14,38 @@ public class EditProfile
         public required EditProfileDto EditProfileDto;
     }
 
-    public class Handler(IUserAccessor userAccessor, AppDbContext context, IMapper mapper)
+    public class Handler(IUserAccessor userAccessor, AppDbContext context)
         : IRequestHandler<Command, Result<Unit>>
     {
         public async Task<Result<Unit>> Handle(Command request, CancellationToken cancellationToken)
         {
             var user = await userAccessor.GetUserAsync();
+            var dto = request.EditProfileDto;
 
-            mapper.Map(request.EditProfileDto, user);
+            user.DisplayName = dto.DisplayName.Trim();
+            user.Bio = dto.Bio;
 
-            var result = await context.SaveChangesAsync(cancellationToken) > 0;
+            if (!string.IsNullOrWhiteSpace(dto.PublicHandle))
+            {
+                var normalized = AnonymousHandleGenerator.Normalize(dto.PublicHandle);
+                if (!AnonymousHandleGenerator.IsValid(normalized))
+                    return Result<Unit>.Failure("Handle must be 3-24 lowercase letters, numbers, or underscores.", 400);
 
-            return result
-                ? Result<Unit>.Success(Unit.Value)
-                : Result<Unit>.Failure("No changes were made", 400);
+                if (!string.Equals(user.PublicHandle, normalized, StringComparison.OrdinalIgnoreCase))
+                {
+                    var taken = await context.Users.AnyAsync(
+                        u => u.Id != user.Id && u.PublicHandle == normalized,
+                        cancellationToken
+                    );
+                    if (taken)
+                        return Result<Unit>.Failure("This anonymous handle is already in use.", 400);
+
+                    user.PublicHandle = normalized;
+                }
+            }
+
+            await context.SaveChangesAsync(cancellationToken);
+            return Result<Unit>.Success(Unit.Value);
         }
     }
 }

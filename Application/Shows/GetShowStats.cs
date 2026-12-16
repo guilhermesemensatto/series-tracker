@@ -18,6 +18,7 @@ public class ShowStatsDto
     public int RatedCount { get; set; }
     public int CurrentStreakDays { get; set; }
     public int LongestStreakDays { get; set; }
+    public int ExcludedFromTimelineCount { get; set; }
     public List<NamedCountDto> StatusBreakdown { get; set; } = new();
     public List<NamedCountDto> GenreBreakdown { get; set; } = new();
     public List<ActivityPointDto> DailyActivity { get; set; } = new();
@@ -112,7 +113,9 @@ public class GetShowStats
                     : GetDashboard.ParseRunTimeMinutes(ue.Episode.Season.Show.RunTime));
 
             var ratedShows = trackedShows.Where(us => us.Rating.HasValue).ToList();
-            var dailyActivity = userEpisodes
+            var timelineEpisodes = userEpisodes.Where(ue => !ue.ExcludeFromTimeline).ToList();
+
+            var dailyActivity = timelineEpisodes
                 .GroupBy(ue => ue.WatchedAt.Date)
                 .OrderBy(g => g.Key)
                 .Select(g => new ActivityPointDto
@@ -126,7 +129,7 @@ public class GetShowStats
                 })
                 .ToList();
 
-            var uniqueDays = userEpisodes.Select(ue => ue.WatchedAt.Date).Distinct().OrderBy(d => d).ToList();
+            var uniqueDays = timelineEpisodes.Select(ue => ue.WatchedAt.Date).Distinct().OrderBy(d => d).ToList();
             int longestStreak = 0;
             int runningStreak = 0;
             for (int i = 0; i < uniqueDays.Count; i++)
@@ -157,8 +160,9 @@ public class GetShowStats
                 TotalWatchedMinutes = totalMinutes,
                 AverageRating = ratedShows.Any() ? Math.Round(ratedShows.Average(us => us.Rating!.Value), 2) : 0,
                 RatedCount = ratedShows.Count,
-                CurrentStreakDays = GetDashboard.ComputeCurrentStreakDays(userEpisodes.Select(ue => ue.WatchedAt)),
+                CurrentStreakDays = GetDashboard.ComputeCurrentStreakDays(timelineEpisodes.Select(ue => ue.WatchedAt)),
                 LongestStreakDays = longestStreak,
+                ExcludedFromTimelineCount = userEpisodes.Count(ue => ue.ExcludeFromTimeline),
                 StatusBreakdown = statusCounts.Select(kv => new NamedCountDto { Name = kv.Key, Count = kv.Value }).ToList(),
                 GenreBreakdown = genreCounts.OrderByDescending(kv => kv.Value).Take(10)
                     .Select(kv => new NamedCountDto { Name = kv.Key, Count = kv.Value }).ToList(),

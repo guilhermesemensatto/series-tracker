@@ -13,6 +13,9 @@ public class CheckInEpisode
     {
         public int ShowId { get; set; }
         public int EpisodeId { get; set; }
+        public string DateMode { get; set; } = "now"; // "now" | "airDate" | "custom" | "unknownPast"
+        public string? CustomDate { get; set; }
+        public bool UpdateOnly { get; set; } = false;
     }
 
     public class Handler : IRequestHandler<Command, Result<Unit>>
@@ -31,23 +34,40 @@ public class CheckInEpisode
             var user = await _userAccessor.GetUserAsync();
             if (user == null) return null!;
 
+            var episodeEntity = await _context.Episodes
+                .FirstOrDefaultAsync(e => e.Id == request.EpisodeId, cancellationToken);
+
             var existingCheckin = await _context.UserEpisodes.FindAsync(user.Id, request.EpisodeId);
             bool markedWatched;
-            if (existingCheckin != null)
+
+            var (watchedAt, excludeFromTimeline, dateSource) = ResolveWatchDate(
+                request.DateMode,
+                request.CustomDate,
+                episodeEntity?.AirDate
+            );
+
+            if (existingCheckin != null && !request.UpdateOnly)
             {
                 _context.UserEpisodes.Remove(existingCheckin);
                 markedWatched = false;
             }
+            else if (existingCheckin != null && request.UpdateOnly)
+            {
+                existingCheckin.WatchedAt = watchedAt;
+                existingCheckin.ExcludeFromTimeline = excludeFromTimeline;
+                existingCheckin.DateSource = dateSource;
+                markedWatched = true;
+            }
             else
             {
-                var episode = new UserEpisode
+                _context.UserEpisodes.Add(new UserEpisode
                 {
                     AppUser = user,
                     EpisodeId = request.EpisodeId,
-                    WatchedAt = DateTime.UtcNow
-                };
-
-                _context.UserEpisodes.Add(episode);
+                    WatchedAt = watchedAt,
+                    ExcludeFromTimeline = excludeFromTimeline,
+                    DateSource = dateSource
+                });
                 markedWatched = true;
             }
 
@@ -94,6 +114,46 @@ public class CheckInEpisode
             }
 
             return Result<Unit>.Success(Unit.Value);
+        }
+
+        public static (DateTime WatchedAt, bool ExcludeFromTimeline, string DateSource) ResolveWatchDate(
+            string? mode,
+            string? customDate,
+            DateTime? episodeAirDate
+        )
+        {
+            var normalized = (mode ?? "now").Trim().ToLowerInvariant();
+            switch (normalized)
+            {
+                case "airdate":
+                    return (
+                        episodeAirDate.HasValue
+                            ? DateTime.SpecifyKind(episodeAirDate.Value.Date.AddHours(12), DateTimeKind.Utc)
+                            : DateTime.UtcNow,
+                        false,
+                        "AirDate"
+                    );
+                case "custom":
+                    if (!string.IsNullOrWhiteSpace(customDate) && DateTime.TryParse(customDate, out var parsed))
+                    {
+                        return (
+                            DateTime.SpecifyKind(parsed.Date.AddHours(12), DateTimeKind.Utc),
+                            false,
+                            "Custom"
+                        );
+                    }
+                    return (DateTime.UtcNow, false, "Exact");
+                case "unknownpast":
+                    return (
+                        episodeAirDate.HasValue
+                            ? DateTime.SpecifyKind(episodeAirDate.Value.Date.AddHours(12), DateTimeKind.Utc)
+                            : DateTime.UtcNow,
+                        true,
+                        "UnknownPast"
+                    );
+                default:
+                    return (DateTime.UtcNow, false, "Exact");
+            }
         }
     }
 }

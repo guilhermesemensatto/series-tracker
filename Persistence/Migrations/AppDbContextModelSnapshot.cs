@@ -54,6 +54,71 @@ namespace Persistence.Migrations
                     b.ToTable("Episodes");
                 });
 
+            modelBuilder.Entity("Domain.MediaNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AppUserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("ContainsSpoilers")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("EpisodeId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("SeasonNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ShowId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppUserId");
+
+                    b.HasIndex("EpisodeId");
+
+                    b.HasIndex("ShowId", "SeasonNumber", "EpisodeId");
+
+                    b.ToTable("MediaNotes");
+                });
+
+            modelBuilder.Entity("Domain.MediaNoteLike", b =>
+                {
+                    b.Property<Guid>("NoteId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AppUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("NoteId", "AppUserId");
+
+                    b.HasIndex("AppUserId");
+
+                    b.ToTable("MediaNoteLikes");
+                });
+
             modelBuilder.Entity("Domain.Photo", b =>
                 {
                     b.Property<string>("Id")
@@ -213,6 +278,10 @@ namespace Persistence.Migrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("PublicHandle")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("TEXT");
 
@@ -232,6 +301,10 @@ namespace Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("UserNameIndex");
 
+                    b.HasIndex("PublicHandle")
+                        .IsUnique()
+                        .HasFilter("PublicHandle <> ''");
+
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
@@ -241,6 +314,13 @@ namespace Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<int>("EpisodeId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("DateSource")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("ExcludeFromTimeline")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("WatchedAt")
@@ -437,6 +517,51 @@ namespace Persistence.Migrations
                     b.Navigation("Season");
                 });
 
+            modelBuilder.Entity("Domain.MediaNote", b =>
+                {
+                    b.HasOne("Domain.User", "AppUser")
+                        .WithMany("MediaNotes")
+                        .HasForeignKey("AppUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Episode", "Episode")
+                        .WithMany()
+                        .HasForeignKey("EpisodeId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Domain.Show", "Show")
+                        .WithMany()
+                        .HasForeignKey("ShowId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AppUser");
+
+                    b.Navigation("Episode");
+
+                    b.Navigation("Show");
+                });
+
+            modelBuilder.Entity("Domain.MediaNoteLike", b =>
+                {
+                    b.HasOne("Domain.User", "AppUser")
+                        .WithMany()
+                        .HasForeignKey("AppUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.MediaNote", "Note")
+                        .WithMany("Likes")
+                        .HasForeignKey("NoteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AppUser");
+
+                    b.Navigation("Note");
+                });
+
             modelBuilder.Entity("Domain.Photo", b =>
                 {
                     b.HasOne("Domain.User", "User")
@@ -567,6 +692,11 @@ namespace Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Domain.MediaNote", b =>
+                {
+                    b.Navigation("Likes");
+                });
+
             modelBuilder.Entity("Domain.Season", b =>
                 {
                     b.Navigation("Episodes");
@@ -584,6 +714,8 @@ namespace Persistence.Migrations
                     b.Navigation("Followers");
 
                     b.Navigation("Followings");
+
+                    b.Navigation("MediaNotes");
 
                     b.Navigation("Photos");
 

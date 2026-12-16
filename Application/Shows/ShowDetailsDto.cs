@@ -18,6 +18,7 @@ public class ShowDetailsDto
     public string UserStatus { get; set; } = "PlanToWatch";
     public bool IsFavorite { get; set; }
     public double? Rating { get; set; }
+    public int ShowNoteCount { get; set; }
     public WatchStateDto WatchState { get; set; } = new WatchStateDto();
     public List<SeasonDto> Seasons { get; set; } = new List<SeasonDto>();
 }
@@ -42,6 +43,7 @@ public class SeasonDto
 {
     public int SeasonNumber { get; set; }
     public string Name { get; set; } = string.Empty;
+    public int NoteCount { get; set; }
     public List<EpisodeDto> Episodes { get; set; } = new List<EpisodeDto>();
 }
 
@@ -55,4 +57,8 @@ public class EpisodeDto
     public int Runtime { get; set; }
     public string AirDate { get; set; } = string.Empty;
     public bool Watched { get; set; }
+    public string? WatchedAt { get; set; }
+    public string? DateSource { get; set; }
+    public bool ExcludeFromTimeline { get; set; }
+    public int NoteCount { get; set; }
 }

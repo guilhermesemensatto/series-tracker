@@ -13,6 +13,22 @@ public class UpdateRatingDto
     public double? Rating { get; set; }
 }
 
+public class CheckInOptionsDto
+{
+    public string DateMode { get; set; } = "now"; // "now" | "airDate" | "custom" | "unknownPast"
+    public string? CustomDate { get; set; }
+    public bool UpdateOnly { get; set; } = false;
+    public bool UpdateExisting { get; set; } = false;
+}
+
+public class UpdateWatchDatesDto
+{
+    public int? SeasonNumber { get; set; }
+    public int? EpisodeId { get; set; }
+    public string DateMode { get; set; } = "airDate";
+    public string? CustomDate { get; set; }
+}
+
 public class ShowsController : BaseApiController
 {
     [HttpGet("search")]
@@ -45,6 +61,23 @@ public class ShowsController : BaseApiController
         return HandleResult(await Mediator.Send(new GetShowDetails.Query { Id = id }));
     }
 
+    [HttpGet("{showId}/seasons/{seasonNumber}/episodes/{episodeNumber}/insights")]
+    public async Task<IActionResult> GetEpisodeInsights(
+        int showId,
+        int seasonNumber,
+        int episodeNumber,
+        [FromQuery] string lang = "pt-BR"
+    )
+    {
+        return HandleResult(await Mediator.Send(new GetEpisodeInsights.Query
+        {
+            ShowId = showId,
+            SeasonNumber = seasonNumber,
+            EpisodeNumber = episodeNumber,
+            Lang = lang
+        }));
+    }
+
     [HttpPost("{id}")]
     public async Task<IActionResult> AddUserShow(int id, [FromQuery] string mediaType = "tv")
     {
@@ -63,16 +96,43 @@ public class ShowsController : BaseApiController
         return HandleResult(await Mediator.Send(new UpdateShowRating.Command { ShowId = id, Rating = body.Rating }));
     }
 
-    [HttpPost("{showId}/episodes/{episodeId}/checkin")]
-    public async Task<IActionResult> CheckInEpisode(int showId, int episodeId)
+    [HttpPut("{showId}/watch-dates")]
+    public async Task<IActionResult> UpdateWatchDates(int showId, [FromBody] UpdateWatchDatesDto body)
     {
-        return HandleResult(await Mediator.Send(new CheckInEpisode.Command { ShowId = showId, EpisodeId = episodeId }));
+        return HandleResult(await Mediator.Send(new UpdateWatchDates.Command
+        {
+            ShowId = showId,
+            SeasonNumber = body.SeasonNumber,
+            EpisodeId = body.EpisodeId,
+            DateMode = body.DateMode,
+            CustomDate = body.CustomDate
+        }));
+    }
+
+    [HttpPost("{showId}/episodes/{episodeId}/checkin")]
+    public async Task<IActionResult> CheckInEpisode(int showId, int episodeId, [FromBody] CheckInOptionsDto? body = null)
+    {
+        return HandleResult(await Mediator.Send(new CheckInEpisode.Command
+        {
+            ShowId = showId,
+            EpisodeId = episodeId,
+            DateMode = body?.DateMode ?? "now",
+            CustomDate = body?.CustomDate,
+            UpdateOnly = body?.UpdateOnly ?? false
+        }));
     }
 
     [HttpPost("{showId}/seasons/{seasonNumber}/checkin")]
-    public async Task<IActionResult> CheckInSeason(int showId, int seasonNumber)
+    public async Task<IActionResult> CheckInSeason(int showId, int seasonNumber, [FromBody] CheckInOptionsDto? body = null)
     {
-        return HandleResult(await Mediator.Send(new CheckInSeason.Command { ShowId = showId, SeasonNumber = seasonNumber }));
+        return HandleResult(await Mediator.Send(new CheckInSeason.Command
+        {
+            ShowId = showId,
+            SeasonNumber = seasonNumber,
+            DateMode = body?.DateMode ?? "now",
+            CustomDate = body?.CustomDate,
+            UpdateExisting = body?.UpdateExisting ?? false
+        }));
     }
 
     [HttpDelete("{id}")]

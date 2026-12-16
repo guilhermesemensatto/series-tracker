@@ -38,7 +38,7 @@ public class GetDashboard
 
             var userEpisodes = await _context.UserEpisodes
                 .Where(ue => ue.AppUserId == user.Id)
-                .Select(ue => new { ue.EpisodeId, ue.WatchedAt })
+                .Select(ue => new { ue.EpisodeId, ue.WatchedAt, ue.ExcludeFromTimeline })
                 .ToListAsync(cancellationToken);
 
             var watchedEpisodeIds = userEpisodes.Select(ue => ue.EpisodeId).ToHashSet();
@@ -131,7 +131,7 @@ public class GetDashboard
                 DroppedCount = result.TrackedShows.Count(x => x.UserStatus == nameof(UserShowStatus.Dropped)),
                 TotalWatchedEpisodes = userEpisodes.Count,
                 TotalWatchedMinutes = result.TrackedShows.Sum(x => x.WatchedMinutes),
-                CurrentStreakDays = ComputeCurrentStreakDays(userEpisodes.Select(ue => ue.WatchedAt))
+                CurrentStreakDays = ComputeCurrentStreakDays(userEpisodes.Where(ue => !ue.ExcludeFromTimeline).Select(ue => ue.WatchedAt))
             };
 
             // Recently Ended sorted newest-first

@@ -9,4 +9,6 @@ public class UserEpisode
     public Episode Episode { get; set; } = null!;
 
     public DateTime WatchedAt { get; set; } = DateTime.UtcNow;
+    public bool ExcludeFromTimeline { get; set; } = false;
+    public string DateSource { get; set; } = "Exact"; // "Exact" | "AirDate" | "Custom" | "UnknownPast"
 }

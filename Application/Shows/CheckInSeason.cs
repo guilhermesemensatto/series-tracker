@@ -13,6 +13,9 @@ public class CheckInSeason
     {
         public int ShowId { get; set; }
         public int SeasonNumber { get; set; }
+        public string DateMode { get; set; } = "now"; // "now" | "airDate" | "custom" | "unknownPast"
+        public string? CustomDate { get; set; }
+        public bool UpdateExisting { get; set; } = false;
     }
 
     public class Handler : IRequestHandler<Command, Result<Unit>>
@@ -46,22 +49,42 @@ public class CheckInSeason
 
             var existingUserEpisodes = await _context.UserEpisodes
                 .Where(ue => ue.AppUserId == user.Id && ue.Episode.SeasonId == season.Id)
-                .Select(ue => ue.EpisodeId)
                 .ToListAsync(cancellationToken);
 
+            var existingMap = existingUserEpisodes.ToDictionary(ue => ue.EpisodeId);
             var todayUtc = DateTime.UtcNow.Date;
-            var episodesToMark = season.Episodes
-                .Where(e => !existingUserEpisodes.Contains(e.Id) && (!e.AirDate.HasValue || e.AirDate.Value.Date <= todayUtc))
-                .ToList();
 
-            foreach (var ep in episodesToMark)
+            foreach (var ep in season.Episodes)
             {
-                _context.UserEpisodes.Add(new UserEpisode
+                if (ep.AirDate.HasValue && ep.AirDate.Value.Date > todayUtc)
+                    continue;
+
+                var (watchedAt, excludeFromTimeline, dateSource) = CheckInEpisode.Handler.ResolveWatchDate(
+                    request.DateMode,
+                    request.CustomDate,
+                    ep.AirDate ?? season.AirDate
+                );
+
+                if (existingMap.TryGetValue(ep.Id, out var existing))
                 {
-                    AppUser = user,
-                    EpisodeId = ep.Id,
-                    WatchedAt = DateTime.UtcNow
-                });
+                    if (request.UpdateExisting)
+                    {
+                        existing.WatchedAt = watchedAt;
+                        existing.ExcludeFromTimeline = excludeFromTimeline;
+                        existing.DateSource = dateSource;
+                    }
+                }
+                else
+                {
+                    _context.UserEpisodes.Add(new UserEpisode
+                    {
+                        AppUser = user,
+                        EpisodeId = ep.Id,
+                        WatchedAt = watchedAt,
+                        ExcludeFromTimeline = excludeFromTimeline,
+                        DateSource = dateSource
+                    });
+                }
             }
 
             await _context.SaveChangesAsync(cancellationToken);

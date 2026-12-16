@@ -13,12 +13,19 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<User>(op
     public required DbSet<Episode> Episodes { get; set; }
     public required DbSet<UserShow> UserShows { get; set; }
     public required DbSet<UserEpisode> UserEpisodes { get; set; }
+    public required DbSet<MediaNote> MediaNotes { get; set; }
+    public required DbSet<MediaNoteLike> MediaNoteLikes { get; set; }
     public required DbSet<Photo> Photos { get; set; }
     public required DbSet<UserFollowing> UserFollowings { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.Entity<User>()
+            .HasIndex(u => u.PublicHandle)
+            .IsUnique()
+            .HasFilter("PublicHandle <> ''");
 
         builder.Entity<UserShow>(x => x.HasKey(s => new { s.AppUserId, s.ShowId }));
 
@@ -44,7 +51,44 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<User>(op
             .WithMany()
             .HasForeignKey(x => x.EpisodeId);
 
-        builder.Entity<UserFollowing>(b => 
+        builder.Entity<MediaNote>(b =>
+        {
+            b.HasKey(n => n.Id);
+            b.Property(n => n.Content).HasMaxLength(2000).IsRequired();
+            b.HasIndex(n => new { n.ShowId, n.SeasonNumber, n.EpisodeId });
+
+            b.HasOne(n => n.AppUser)
+                .WithMany(u => u.MediaNotes)
+                .HasForeignKey(n => n.AppUserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            b.HasOne(n => n.Show)
+                .WithMany()
+                .HasForeignKey(n => n.ShowId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            b.HasOne(n => n.Episode)
+                .WithMany()
+                .HasForeignKey(n => n.EpisodeId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<MediaNoteLike>(b =>
+        {
+            b.HasKey(l => new { l.NoteId, l.AppUserId });
+
+            b.HasOne(l => l.Note)
+                .WithMany(n => n.Likes)
+                .HasForeignKey(l => l.NoteId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            b.HasOne(l => l.AppUser)
+                .WithMany()
+                .HasForeignKey(l => l.AppUserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<UserFollowing>(b =>
         {
             b.HasKey(k => new { k.ObserverId, k.TargetId });
 
