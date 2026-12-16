@@ -8,6 +8,7 @@ import NotFound from '../../features/errors/NotFound';
 import ServerError from '../../features/errors/ServerError';
 import LoginForm from '../../features/account/LoginForm';
 import RegisterForm from '../../features/account/RegisterForm';
+import VerifyEmailPage from '../../features/account/VerifyEmailPage';
 import RequireAuth from './RequireAuth';
 import ProfilePage from '../../features/profiles/ProfilePage';
 
@@ -30,6 +31,7 @@ export const router = createBrowserRouter([
       { path: 'server-error', element: <ServerError /> },
       { path: 'login', element: <LoginForm /> },
       { path: 'register', element: <RegisterForm /> },
+      { path: 'verify-email', element: <VerifyEmailPage /> },
       { path: '*', element: <Navigate replace to="/not-found" /> },
     ],
   },

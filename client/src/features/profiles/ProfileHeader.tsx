@@ -1,5 +1,5 @@
 import { Avatar, Box, Button, Stack, Typography } from '@mui/material';
-import { BarChart3, Clock, Film, Star, Tv } from 'lucide-react';
+import { BarChart3, Clock, Film, ShieldAlert, ShieldCheck, Star, Tv } from 'lucide-react';
 import { Link } from 'react-router';
 import type { ShowStatsData } from '../../lib/types/shows';
 import { useI18n } from '../../app/i18n/i18nContext';
@@ -39,23 +39,49 @@ export default function ProfileHeader({ profile, stats }: Props) {
           </Avatar>
 
           <Box>
-            <Box
-              sx={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                px: 1.1,
-                py: 0.3,
-                borderRadius: 'var(--radius-pill)',
-                fontSize: '0.7rem',
-                fontWeight: 700,
-                backgroundColor: 'var(--brand-secondary-soft)',
-                border: '1px solid var(--brand-secondary-border)',
-                color: 'var(--brand-secondary)',
-                mb: 0.85,
-              }}
-            >
-              {t('profileMemberSince')}
-            </Box>
+            <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 0.85 }}>
+              {profile.publicHandle && (
+                <Box
+                  sx={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    px: 1.2,
+                    py: 0.35,
+                    borderRadius: 'var(--radius-pill)',
+                    fontSize: '0.76rem',
+                    fontWeight: 800,
+                    backgroundColor: 'var(--brand-secondary-soft)',
+                    border: '1px solid var(--brand-secondary-border)',
+                    color: 'var(--brand-secondary)',
+                  }}
+                >
+                  @{profile.publicHandle}
+                </Box>
+              )}
+
+              <Box
+                sx={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 0.5,
+                  px: 1.1,
+                  py: 0.32,
+                  borderRadius: 'var(--radius-pill)',
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  backgroundColor: profile.emailConfirmed
+                    ? 'var(--status-completed-bg)'
+                    : 'var(--status-paused-bg)',
+                  border: `1px solid ${profile.emailConfirmed ? 'var(--status-completed-border)' : 'var(--status-paused-border)'}`,
+                  color: profile.emailConfirmed
+                    ? 'var(--status-completed-fg)'
+                    : 'var(--status-paused-fg)',
+                }}
+              >
+                {profile.emailConfirmed ? <ShieldCheck size={12} /> : <ShieldAlert size={12} />}
+                {profile.emailConfirmed ? t('profileEmailVerified') : t('profileEmailUnverified')}
+              </Box>
+            </Stack>
             <Typography
               variant="h4"
               sx={{

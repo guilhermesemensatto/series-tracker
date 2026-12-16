@@ -559,6 +559,21 @@ export default function StatsPage() {
               })}
         </Box>
 
+        {/* Excluded-from-timeline transparency banner */}
+        {!loading && (stats?.excludedFromTimelineCount ?? 0) > 0 && (
+          <Box
+            className="dual-cue-subblock"
+            sx={{ px: 2, py: 1.25, mb: 2.5, display: 'flex', alignItems: 'center', gap: 1 }}
+          >
+            <Typography variant="caption" className="tabular-nums" sx={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
+              <Box component="strong" sx={{ color: 'var(--accent-rating)' }}>
+                {stats!.excludedFromTimelineCount}
+              </Box>{' '}
+              {t('statsExcludedNotice')}
+            </Typography>
+          </Box>
+        )}
+
         {/* SMALL MULTIPLES ROW 1: Daily Episodes vs Daily Minutes (Separate Scales) */}
         <Box
           sx={{

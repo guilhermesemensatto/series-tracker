@@ -2,6 +2,10 @@ export type UserShowStatus = 'Watching' | 'PlanToWatch' | 'Completed' | 'Paused'
 
 export type MediaType = 'tv' | 'movie';
 
+export type WatchDateMode = 'now' | 'airDate' | 'custom' | 'unknownPast';
+
+export type NoteScope = 'show' | 'season' | 'episode';
+
 export interface DashboardSummary {
   totalTracked: number;
   seriesCount: number;
@@ -118,6 +122,7 @@ export interface ShowStatsData {
   ratedCount: number;
   currentStreakDays: number;
   longestStreakDays: number;
+  excludedFromTimelineCount: number;
   statusBreakdown: { name: string; count: number }[];
   genreBreakdown: { name: string; count: number }[];
   dailyActivity: { date: string; episodes: number; minutes: number }[];
@@ -133,11 +138,16 @@ export interface EpisodeDetailItem {
   runtime: number;
   airDate: string;
   watched: boolean;
+  watchedAt: string | null;
+  dateSource: string | null;
+  excludeFromTimeline: boolean;
+  noteCount: number;
 }
 
 export interface SeasonDetailItem {
   seasonNumber: number;
   name: string;
+  noteCount: number;
   episodes: EpisodeDetailItem[];
 }
 
@@ -167,9 +177,78 @@ export interface ShowDetailsData {
   userStatus: UserShowStatus;
   isFavorite: boolean;
   rating: number | null;
+  showNoteCount: number;
   watchState: {
     watchedCount: number;
     upNext: ShowUpNextDetail | null;
   };
   seasons: SeasonDetailItem[];
+}
+
+export interface EpisodePerson {
+  name: string;
+  character: string;
+  profilePath: string;
+}
+
+export interface EpisodeVideo {
+  name: string;
+  site: string;
+  key: string;
+  type: string;
+}
+
+export interface EpisodeInsights {
+  showId: number;
+  showName: string;
+  mediaType: MediaType;
+  seasonNumber: number;
+  episodeNumber: number;
+  name: string;
+  airDate: string;
+  runtime: number;
+  tmdbOverview: string;
+  tmdbRating: number;
+  tmdbVoteCount: number;
+  imdbId: string | null;
+  imdbUrl: string | null;
+  imdbRating: string | null;
+  imdbVotes: string | null;
+  omdbConfigured: boolean;
+  detailedPlot: string | null;
+  detailedPlotSource: string | null;
+  wikipediaUrl: string | null;
+  directors: string[];
+  writers: string[];
+  guestStars: EpisodePerson[];
+  stills: string[];
+  videos: EpisodeVideo[];
+}
+
+export interface MediaNote {
+  id: string;
+  showId: number;
+  seasonNumber: number | null;
+  episodeId: number | null;
+  content: string;
+  isPublic: boolean;
+  containsSpoilers: boolean;
+  createdAt: string;
+  updatedAt: string | null;
+  authorHandle: string;
+  authorAvatar: string | null;
+  isOwner: boolean;
+  likeCount: number;
+  likedByMe: boolean;
+}
+
+export interface RegisterResponse {
+  id: string;
+  email: string;
+  displayName: string;
+  publicHandle: string;
+  emailConfirmed: boolean;
+  requiresEmailVerification: boolean;
+  emailProvider: string;
+  devVerificationUrl?: string | null;
 }

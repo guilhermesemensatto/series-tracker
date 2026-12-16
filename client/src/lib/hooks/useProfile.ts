@@ -34,6 +34,7 @@ export const useProfile = (id?: string) => {
                 return {
                     ...data,
                     displayName: profile.displayName,
+                    publicHandle: profile.publicHandle || data.publicHandle,
                     bio: profile.bio
                 }
             });
@@ -41,7 +42,8 @@ export const useProfile = (id?: string) => {
                 if (!userData) return userData;
                 return {
                     ...userData,
-                    displayName: profile.displayName
+                    displayName: profile.displayName,
+                    publicHandle: profile.publicHandle || userData.publicHandle
                 }
             });
         }

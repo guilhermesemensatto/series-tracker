@@ -4,11 +4,16 @@ import { toast } from "react-toastify";
 import { router } from "../../app/router/Routes";
 import type {
     DashboardData,
+    EpisodeInsights,
+    MediaNote,
     MediaType,
+    NoteScope,
+    RegisterResponse,
     ShowDetailsData,
     ShowStatsData,
     TmdbSearchItem,
     UserShowStatus,
+    WatchDateMode,
     WatchHistoryItem
 } from "../types/shows";
 
@@ -52,7 +57,9 @@ agent.interceptors.response.use(
             case 401:
                 break;
             case 404:
-                router.navigate('/not-found');
+                if (!error.config?.url?.includes('/insights')) {
+                    router.navigate('/not-found');
+                }
                 break;
             case 500:
                 router.navigate('/server-error', { state: { error: data } });
@@ -71,11 +78,22 @@ const requests = {
     delete: <T>(url: string) => agent.delete<T>(url).then(response => response.data),
 };
 
+export interface CheckInPayload {
+    dateMode?: WatchDateMode;
+    customDate?: string;
+    updateOnly?: boolean;
+    updateExisting?: boolean;
+}
+
 export const Shows = {
     search: (query: string, type: 'all' | 'tv' | 'movie' = 'all') =>
         agent.get<TmdbSearchItem[]>(`/shows/search?query=${encodeURIComponent(query)}&type=${type}`),
     dashboard: () => requests.get<DashboardData>('/shows/dashboard'),
     details: (id: string) => requests.get<ShowDetailsData>(`/shows/details/${id}`),
+    episodeInsights: (showId: number, seasonNumber: number, episodeNumber: number, lang: string) =>
+        requests.get<EpisodeInsights>(
+            `/shows/${showId}/seasons/${seasonNumber}/episodes/${episodeNumber}/insights?lang=${encodeURIComponent(lang)}`
+        ),
     history: () => requests.get<WatchHistoryItem[]>('/shows/history'),
     stats: () => requests.get<ShowStatsData>('/shows/stats'),
     add: (id: number, mediaType: MediaType = 'tv') =>
@@ -86,10 +104,66 @@ export const Shows = {
         requests.put<void>(`/shows/${id}/status`, { status }),
     updateRating: (id: number, rating: number | null) =>
         requests.put<void>(`/shows/${id}/rating`, { rating }),
-    checkIn: (showId: number, episodeId: number) =>
-        requests.post<void>(`/shows/${showId}/episodes/${episodeId}/checkin`, {}),
-    checkInSeason: (showId: number, seasonNumber: number) =>
-        requests.post<void>(`/shows/${showId}/seasons/${seasonNumber}/checkin`, {}),
+    updateWatchDates: (
+        showId: number,
+        payload: { seasonNumber?: number | null; episodeId?: number | null; dateMode: WatchDateMode; customDate?: string }
+    ) => requests.put<number>(`/shows/${showId}/watch-dates`, payload),
+    checkIn: (showId: number, episodeId: number, payload: CheckInPayload = {}) =>
+        requests.post<void>(`/shows/${showId}/episodes/${episodeId}/checkin`, payload),
+    checkInSeason: (showId: number, seasonNumber: number, payload: CheckInPayload = {}) =>
+        requests.post<void>(`/shows/${showId}/seasons/${seasonNumber}/checkin`, payload),
+};
+
+export const Notes = {
+    list: (
+        showId: number,
+        scope: NoteScope,
+        opts?: { seasonNumber?: number; episodeId?: number; filter?: 'all' | 'mine' | 'community' }
+    ) => {
+        const params = new URLSearchParams({ scope, filter: opts?.filter ?? 'all' });
+        if (opts?.seasonNumber !== undefined) params.set('seasonNumber', String(opts.seasonNumber));
+        if (opts?.episodeId !== undefined) params.set('episodeId', String(opts.episodeId));
+        return requests.get<MediaNote[]>(`/notes/show/${showId}?${params.toString()}`);
+    },
+    create: (payload: {
+        showId: number;
+        seasonNumber?: number | null;
+        episodeId?: number | null;
+        content: string;
+        isPublic: boolean;
+        containsSpoilers: boolean;
+    }) => requests.post<MediaNote>('/notes', payload),
+    update: (
+        noteId: string,
+        payload: {
+            showId: number;
+            seasonNumber?: number | null;
+            episodeId?: number | null;
+            content: string;
+            isPublic: boolean;
+            containsSpoilers: boolean;
+        }
+    ) => requests.put<MediaNote>(`/notes/${noteId}`, payload),
+    remove: (noteId: string) => requests.delete<void>(`/notes/${noteId}`),
+    toggleLike: (noteId: string) =>
+        requests.post<{ likeCount: number; likedByMe: boolean }>(`/notes/${noteId}/like`, {}),
+};
+
+export const AccountApi = {
+    suggestHandle: () => requests.get<{ publicHandle: string }>('/account/suggest-handle'),
+    register: (payload: {
+        email: string;
+        displayName: string;
+        password: string;
+        publicHandle?: string;
+        lang?: string;
+    }) => requests.post<RegisterResponse>('/account/register', payload),
+    verifyEmail: (userId: string, token: string) =>
+        requests.get<{ verified: boolean; alreadyConfirmed?: boolean; publicHandle?: string; message?: string }>(
+            `/account/verify-email?userId=${encodeURIComponent(userId)}&token=${encodeURIComponent(token)}`
+        ),
+    resendVerification: (email: string, lang: string) =>
+        requests.post<{ sent: boolean; devVerificationUrl?: string | null }>('/account/resend-verification', { email, lang }),
 };
 
 export default agent;

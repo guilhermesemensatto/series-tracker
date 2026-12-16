@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { Box, Button } from '@mui/material';
-import { Save } from 'lucide-react';
+import { Box, Button, InputAdornment } from '@mui/material';
+import { AtSign, Save } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useParams } from 'react-router';
@@ -31,6 +31,7 @@ export default function ProfileEditForm({ setEditProfileMode }: Props) {
   useEffect(() => {
     reset({
       displayName: profile?.displayName ?? '',
+      publicHandle: profile?.publicHandle ?? '',
       bio: profile?.bio || '',
     });
   }, [profile, reset]);
@@ -48,6 +49,22 @@ export default function ProfileEditForm({ setEditProfileMode }: Props) {
       sx={{ display: 'flex', flexDirection: 'column', gap: 2.25, maxWidth: 560 }}
     >
       <TextInput label={t('profileDisplayName')} control={control} name="displayName" />
+
+      <TextInput
+        label={t('profileHandleLabel')}
+        control={control}
+        name="publicHandle"
+        slotProps={{
+          input: {
+            startAdornment: (
+              <InputAdornment position="start">
+                <AtSign size={16} style={{ color: 'var(--brand-secondary)' }} />
+              </InputAdornment>
+            ),
+          },
+        }}
+      />
+
       <TextInput multiline rows={4} label={t('profileBioLabel')} control={control} name="bio" />
 
       <Box>

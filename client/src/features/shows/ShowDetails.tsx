@@ -14,6 +14,7 @@ import {
 import {
   ArrowLeft,
   Calendar,
+  CalendarClock,
   Check,
   CheckCheck,
   CheckCircle2,
@@ -24,8 +25,10 @@ import {
   Film,
   Info,
   Layers,
+  MessageSquareText,
   Play,
   SlidersHorizontal,
+  Sparkles,
   Star,
   Trash2,
   Tv,
@@ -38,9 +41,13 @@ import type {
   EpisodeDetailItem,
   ShowDetailsData,
   UserShowStatus,
+  WatchDateMode,
 } from '../../lib/types/shows';
 import { STATUS_STYLES, USER_STATUS_ORDER, formatEpisodeCode } from './showStatusConfig';
 import { useI18n } from '../../app/i18n/i18nContext';
+import WatchDateMenu from './components/WatchDateMenu';
+import EpisodeInsightsViewer from './components/EpisodeInsightsViewer';
+import MediaNotesPanel from './components/MediaNotesPanel';
 
 const isFutureDate = (dateString?: string) => {
   if (!dateString || dateString === 'Unknown') return true;
@@ -69,6 +76,23 @@ export default function ShowDetails() {
   const [expandedEpId, setExpandedEpId] = useState<number | null>(null);
   const [focusedEpisode, setFocusedEpisode] = useState<FocusedEpisode | null>(null);
   const [seasonInitialized, setSeasonInitialized] = useState(false);
+
+  // Episode Insights Viewer (Drawer or Modal)
+  const [insightsTarget, setInsightsTarget] = useState<{
+    seasonNumber: number;
+    episodeId: number;
+  } | null>(null);
+
+  // Season Notes collapsible toggle
+  const [seasonNotesOpen, setSeasonNotesOpen] = useState(false);
+
+  // Watch Date Menu state (supports season check-in, season adjust, show adjust, single episode adjust)
+  const [dateMenuState, setDateMenuState] = useState<{
+    anchor: HTMLElement | null;
+    target: 'seasonCheckIn' | 'seasonAdjust' | 'showAdjust' | 'episodeAdjust';
+    episodeId?: number;
+    defaultDate?: string;
+  }>({ anchor: null, target: 'seasonCheckIn' });
 
   const loadShow = useCallback(
     (preserveTab = false) => {
@@ -103,50 +127,61 @@ export default function ShowDetails() {
     setSeasonInitialized(false);
     setExpandedEpId(null);
     setFocusedEpisode(null);
+    setSeasonNotesOpen(false);
+    setInsightsTarget(null);
     loadShow(false);
   }, [id, loadShow]);
 
-  const handleToggleEpisode = (episodeId: number) => {
+  const handleToggleEpisode = (
+    episodeId: number,
+    dateMode: WatchDateMode = 'now',
+    customDate?: string,
+    updateOnly = false,
+  ) => {
     if (!show || !id) return;
 
-    // Optimistic update
-    const nextSeasons = show.seasons.map((season) => ({
-      ...season,
-      episodes: season.episodes.map((ep) =>
-        ep.id === episodeId ? { ...ep, watched: !ep.watched } : ep,
-      ),
-    }));
+    if (!updateOnly) {
+      const nextSeasons = show.seasons.map((season) => ({
+        ...season,
+        episodes: season.episodes.map((ep) =>
+          ep.id === episodeId ? { ...ep, watched: !ep.watched } : ep,
+        ),
+      }));
 
-    const toggledSeason = nextSeasons.find((s) => s.episodes.some((e) => e.id === episodeId));
-    const toggledEp = toggledSeason?.episodes.find((e) => e.id === episodeId);
-    const hasRegular = nextSeasons.some((s) => s.seasonNumber > 0);
-    const affectsPrimary = !hasRegular || (toggledSeason?.seasonNumber ?? 0) > 0;
+      const toggledSeason = nextSeasons.find((s) => s.episodes.some((e) => e.id === episodeId));
+      const toggledEp = toggledSeason?.episodes.find((e) => e.id === episodeId);
+      const hasRegular = nextSeasons.some((s) => s.seasonNumber > 0);
+      const affectsPrimary = !hasRegular || (toggledSeason?.seasonNumber ?? 0) > 0;
 
-    setShow({
-      ...show,
-      seasons: nextSeasons,
-      watchState: {
-        ...show.watchState,
-        watchedCount:
-          affectsPrimary && toggledEp
-            ? show.watchState.watchedCount + (toggledEp.watched ? 1 : -1)
-            : show.watchState.watchedCount,
-      },
-    });
+      setShow({
+        ...show,
+        seasons: nextSeasons,
+        watchState: {
+          ...show.watchState,
+          watchedCount:
+            affectsPrimary && toggledEp
+              ? show.watchState.watchedCount + (toggledEp.watched ? 1 : -1)
+              : show.watchState.watchedCount,
+        },
+      });
 
-    if (focusedEpisode && focusedEpisode.id === episodeId) {
-      setFocusedEpisode({ ...focusedEpisode, watched: !focusedEpisode.watched });
+      if (focusedEpisode && focusedEpisode.id === episodeId) {
+        setFocusedEpisode({ ...focusedEpisode, watched: !focusedEpisode.watched });
+      }
     }
 
-    Shows.checkIn(parseInt(id, 10), episodeId)
-      .then(() => loadShow(true))
+    Shows.checkIn(parseInt(id, 10), episodeId, { dateMode, customDate, updateOnly })
+      .then(() => {
+        if (updateOnly) toast.success(t('toastDatesUpdated'));
+        loadShow(true);
+      })
       .catch(() => {
         toast.error(t('toastSyncError'));
         loadShow(true);
       });
   };
 
-  const handleMarkSeasonWatched = () => {
+  const handleMarkSeasonWatched = (dateMode: WatchDateMode = 'now', customDate?: string) => {
     if (!show || !id) return;
     const currentSeason = show.seasons[selectedSeasonIdx];
     if (!currentSeason) return;
@@ -159,7 +194,11 @@ export default function ShowDetails() {
       return;
     }
 
-    Shows.checkInSeason(parseInt(id, 10), currentSeason.seasonNumber)
+    Shows.checkInSeason(parseInt(id, 10), currentSeason.seasonNumber, {
+      dateMode,
+      customDate,
+      updateExisting: false,
+    })
       .then(() => {
         toast.success(t('toastSeasonMarked'));
         loadShow(true);
@@ -167,6 +206,30 @@ export default function ShowDetails() {
       .catch(() => {
         toast.error(t('toastSyncError'));
         loadShow(true);
+      });
+  };
+
+  const handleAdjustWatchDates = (
+    target: 'seasonAdjust' | 'showAdjust' | 'episodeAdjust',
+    dateMode: WatchDateMode,
+    customDate?: string,
+    episodeId?: number,
+  ) => {
+    if (!show || !id) return;
+    const currentSeason = show.seasons[selectedSeasonIdx];
+
+    Shows.updateWatchDates(parseInt(id, 10), {
+      seasonNumber: target === 'seasonAdjust' ? currentSeason?.seasonNumber : null,
+      episodeId: target === 'episodeAdjust' ? episodeId : null,
+      dateMode,
+      customDate,
+    })
+      .then(() => {
+        toast.success(t('toastDatesUpdated'));
+        loadShow(true);
+      })
+      .catch(() => {
+        toast.error(t('toastSyncError'));
       });
   };
 
@@ -304,6 +367,13 @@ export default function ShowDetails() {
         .filter(Boolean)
     : [];
 
+  // Resolve live EpisodeDetailItem for the open Insights Drawer/Modal so watch toggles reflect instantaneously
+  const insightsEpisode = insightsTarget
+    ? show.seasons
+        .find((s) => s.seasonNumber === insightsTarget.seasonNumber)
+        ?.episodes.find((e) => e.id === insightsTarget.episodeId) ?? null
+    : null;
+
   return (
     <Box sx={{ minHeight: 'calc(100vh - var(--navbar-height))', pb: 10 }}>
       {/* 1. FULL-BLEED HERO BANNER WITH MULTI-LAYER WCAG AA SCRIM */}
@@ -329,16 +399,7 @@ export default function ShowDetails() {
           />
         )}
 
-        {/* Layer 1: Full-surface dim wash preventing bright white backdrops (e.g. Westworld) from breaking white text */}
-        <Box
-          sx={{
-            position: 'absolute',
-            inset: 0,
-            backgroundColor: 'rgba(7, 10, 20, 0.56)',
-          }}
-        />
-
-        {/* Layer 2: Horizontal editorial scrim behind poster & typography */}
+        <Box sx={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(7, 10, 20, 0.56)' }} />
         <Box
           sx={{
             position: 'absolute',
@@ -347,8 +408,6 @@ export default function ShowDetails() {
               'linear-gradient(90deg, rgba(7, 10, 20, 0.94) 0%, rgba(7, 10, 20, 0.8) 54%, rgba(7, 10, 20, 0.42) 100%)',
           }}
         />
-
-        {/* Layer 3: Bottom transition fade */}
         <Box
           sx={{
             position: 'absolute',
@@ -359,7 +418,6 @@ export default function ShowDetails() {
         />
 
         <Container maxWidth="xl" sx={{ position: 'relative', zIndex: 2, pt: 3, pb: { xs: 4, md: 5.5 } }}>
-          {/* Breadcrumb Back Action */}
           <Button
             component={Link}
             to="/dashboard"
@@ -391,7 +449,6 @@ export default function ShowDetails() {
               alignItems: 'end',
             }}
           >
-            {/* Strict 2:3 Poster */}
             <Box
               sx={{
                 width: { xs: 168, sm: 200, md: 220 },
@@ -427,10 +484,8 @@ export default function ShowDetails() {
               )}
             </Box>
 
-            {/* Hero Metadata & Progress */}
             <Box sx={{ minWidth: 0 }}>
               <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 1.5 }}>
-                {/* User Tracking Status Badge */}
                 <Box
                   sx={{
                     display: 'inline-flex',
@@ -450,7 +505,6 @@ export default function ShowDetails() {
                   {translateStatus(show.userStatus)}
                 </Box>
 
-                {/* Media Type Pill */}
                 <Box
                   sx={{
                     display: 'inline-flex',
@@ -470,7 +524,6 @@ export default function ShowDetails() {
                   {isMovie ? t('badgeMovie') : t('badgeSeries')}
                 </Box>
 
-                {/* TMDB Release Status */}
                 {show.status && (
                   <Box
                     sx={{
@@ -527,7 +580,6 @@ export default function ShowDetails() {
                 )}
               </Stack>
 
-              {/* Title + Quick Favorite Toggle */}
               <Stack direction="row" alignItems="center" spacing={1.5} sx={{ mb: 1.5 }}>
                 <Typography
                   variant="h2"
@@ -579,7 +631,6 @@ export default function ShowDetails() {
                 {show.overview || t('noOverviewShow')}
               </Typography>
 
-              {/* Master Progress Bar */}
               <Box sx={{ maxWidth: 520 }}>
                 <Stack direction="row" justifyContent="space-between" alignItems="baseline" sx={{ mb: 0.9 }}>
                   <Typography
@@ -628,7 +679,7 @@ export default function ShowDetails() {
 
       {/* MAIN CONTENT CONTAINER */}
       <Container maxWidth="xl" sx={{ mt: 3.5 }}>
-        {/* 2. UNIFIED UP NEXT / SELECTED EPISODE ACTION CARD (Zero broken stripes, single-row CTA) */}
+        {/* 2. UNIFIED UP NEXT / SELECTED EPISODE ACTION CARD */}
         {!isMovie && activeCardEp && (progressPct < 100 || focusedEpisode) && (
           <Box
             className="dual-cue-card"
@@ -651,7 +702,6 @@ export default function ShowDetails() {
               spacing={2.25}
               sx={{ minWidth: 0, flexGrow: 1 }}
             >
-              {/* Strict 16:9 Episode Still */}
               <Box
                 sx={{
                   width: { xs: '100%', sm: 148 },
@@ -705,11 +755,7 @@ export default function ShowDetails() {
                   <Typography
                     variant="caption"
                     className="tabular-nums"
-                    sx={{
-                      fontWeight: 800,
-                      fontSize: '0.8rem',
-                      color: 'var(--text-primary)',
-                    }}
+                    sx={{ fontWeight: 800, fontSize: '0.8rem', color: 'var(--text-primary)' }}
                   >
                     {formatEpisodeCode(activeCardEp.season, activeCardEp.episode)}
                   </Typography>
@@ -741,7 +787,30 @@ export default function ShowDetails() {
               </Box>
             </Stack>
 
-            <Stack direction="row" alignItems="center" spacing={1} sx={{ flexShrink: 0 }}>
+            <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" sx={{ flexShrink: 0 }}>
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<Sparkles size={15} />}
+                onClick={() =>
+                  setInsightsTarget({
+                    seasonNumber: activeCardEp.season,
+                    episodeId: activeCardEp.id,
+                  })
+                }
+                sx={{
+                  px: 1.75,
+                  py: 1,
+                  borderRadius: 'var(--radius-md)',
+                  borderColor: 'var(--brand-secondary-border)',
+                  backgroundColor: 'var(--brand-secondary-soft)',
+                  color: 'var(--brand-secondary)',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {t('insightsBtn')}
+              </Button>
+
               <Button
                 variant="contained"
                 disabled={isActiveEpFuture}
@@ -758,8 +827,8 @@ export default function ShowDetails() {
                   if (!isActiveEpFuture) handleToggleEpisode(activeCardEp.id);
                 }}
                 sx={{
-                  px: 2.5,
-                  py: 1.05,
+                  px: 2.25,
+                  py: 1,
                   whiteSpace: 'nowrap',
                   borderRadius: 'var(--radius-md)',
                   backgroundColor: isActiveEpFuture
@@ -799,7 +868,6 @@ export default function ShowDetails() {
                     color: 'var(--text-secondary)',
                     backgroundColor: 'var(--surface-subblock)',
                     border: '1px solid var(--border-structural)',
-                    '&:hover': { color: 'var(--text-primary)', borderColor: 'var(--border-strong)' },
                   }}
                 >
                   <X size={16} />
@@ -818,15 +886,15 @@ export default function ShowDetails() {
             alignItems: 'start',
           }}
         >
-          {/* LEFT COLUMN: Movie Check-In OR Seasons & Episodes */}
-          <Box sx={{ minWidth: 0 }}>
+          {/* LEFT COLUMN: Movie OR Seasons + Episodes + 1st-Level Series Community Notes */}
+          <Stack spacing={3} sx={{ minWidth: 0 }}>
             {isMovie && movieEpisode ? (
               <Box className="dual-cue-card" sx={{ p: 3 }}>
                 <Stack
                   direction={{ xs: 'column', sm: 'row' }}
                   alignItems={{ xs: 'flex-start', sm: 'center' }}
                   justifyContent="space-between"
-                  spacing={2.5}
+                  spacing={2}
                 >
                   <Box>
                     <Typography
@@ -841,46 +909,50 @@ export default function ShowDetails() {
                     </Typography>
                   </Box>
 
-                  <Button
-                    variant="contained"
-                    size="large"
-                    disabled={isFutureDate(movieEpisode.airDate)}
-                    startIcon={movieEpisode.watched ? <CheckCircle2 size={18} /> : <Check size={18} />}
-                    onClick={() => handleToggleEpisode(movieEpisode.id)}
-                    sx={{
-                      px: 3,
-                      py: 1.2,
-                      flexShrink: 0,
-                      backgroundColor: movieEpisode.watched
-                        ? 'var(--status-completed-bg)'
-                        : 'var(--brand-primary)',
-                      color: movieEpisode.watched
-                        ? 'var(--status-completed-fg)'
-                        : 'var(--brand-primary-fg)',
-                      border: `1px solid ${movieEpisode.watched ? 'var(--status-completed-border)' : 'transparent'}`,
-                      '&:hover': {
+                  <Stack direction="row" spacing={1} flexWrap="wrap">
+                    <Button
+                      variant="outlined"
+                      startIcon={<Sparkles size={16} />}
+                      onClick={() =>
+                        setInsightsTarget({ seasonNumber: 1, episodeId: movieEpisode.id })
+                      }
+                      sx={{
+                        borderColor: 'var(--brand-secondary-border)',
+                        backgroundColor: 'var(--brand-secondary-soft)',
+                        color: 'var(--brand-secondary)',
+                      }}
+                    >
+                      {t('insightsMovieBtn')}
+                    </Button>
+
+                    <Button
+                      variant="contained"
+                      disabled={isFutureDate(movieEpisode.airDate)}
+                      startIcon={movieEpisode.watched ? <CheckCircle2 size={17} /> : <Check size={17} />}
+                      onClick={() => handleToggleEpisode(movieEpisode.id)}
+                      sx={{
+                        px: 2.5,
                         backgroundColor: movieEpisode.watched
                           ? 'var(--status-completed-bg)'
-                          : 'var(--brand-primary-hover)',
-                      },
-                    }}
-                  >
-                    {movieEpisode.watched ? t('unmarkMovieWatched') : t('markMovieWatched')}
-                  </Button>
+                          : 'var(--brand-primary)',
+                        color: movieEpisode.watched
+                          ? 'var(--status-completed-fg)'
+                          : 'var(--brand-primary-fg)',
+                        border: `1px solid ${movieEpisode.watched ? 'var(--status-completed-border)' : 'transparent'}`,
+                      }}
+                    >
+                      {movieEpisode.watched ? t('unmarkMovieWatched') : t('markMovieWatched')}
+                    </Button>
+                  </Stack>
                 </Stack>
               </Box>
             ) : (
               <Box className="dual-cue-card" sx={{ overflow: 'hidden' }}>
-                {/* Clean Season Selector Pills (Zero MUI scroll arrow clipping!) */}
-                <Box
-                  sx={{
-                    p: { xs: 2, sm: 2.5 },
-                    borderBottom: '1px solid var(--border-subtle)',
-                  }}
-                >
+                {/* Clean Season Selector Pills + Split Watch-Date Button + Season Notes Toggle */}
+                <Box sx={{ p: { xs: 2, sm: 2.5 }, borderBottom: '1px solid var(--border-subtle)' }}>
                   <Stack
-                    direction={{ xs: 'column', sm: 'row' }}
-                    alignItems={{ xs: 'flex-start', sm: 'center' }}
+                    direction={{ xs: 'column', md: 'row' }}
+                    alignItems={{ xs: 'flex-start', md: 'center' }}
                     justifyContent="space-between"
                     spacing={1.5}
                   >
@@ -945,9 +1017,37 @@ export default function ShowDetails() {
                       })}
                     </Stack>
 
-                    {/* Season Action */}
+                    {/* Season Actions: Check-in Split Button OR Completed + Adjust Dates */}
                     {currentSeason && (
-                      <Box sx={{ flexShrink: 0 }}>
+                      <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" sx={{ flexShrink: 0 }}>
+                        {/* Season-level Social Notes Toggle */}
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          startIcon={<MessageSquareText size={14} />}
+                          onClick={() => setSeasonNotesOpen((prev) => !prev)}
+                          sx={{
+                            borderRadius: 'var(--radius-pill)',
+                            px: 1.4,
+                            borderColor: seasonNotesOpen
+                              ? 'var(--brand-secondary-border)'
+                              : 'var(--border-structural)',
+                            backgroundColor: seasonNotesOpen
+                              ? 'var(--brand-secondary-soft)'
+                              : 'var(--surface-subblock)',
+                            color: seasonNotesOpen
+                              ? 'var(--brand-secondary)'
+                              : 'var(--text-secondary)',
+                          }}
+                        >
+                          {t('notesSeasonTitle')}
+                          {currentSeason.noteCount > 0 && (
+                            <Box component="span" className="tabular-nums" sx={{ ml: 0.65, fontWeight: 800 }}>
+                              ({currentSeason.noteCount})
+                            </Box>
+                          )}
+                        </Button>
+
                         {isCurrentSeasonFuture ? (
                           <Box
                             sx={{
@@ -964,48 +1064,121 @@ export default function ShowDetails() {
                             {t('unreleasedLabel')}
                           </Box>
                         ) : isSeasonFullyWatched ? (
+                          <>
+                            <Box
+                              sx={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 0.65,
+                                px: 1.35,
+                                py: 0.6,
+                                borderRadius: 'var(--radius-pill)',
+                                fontSize: '0.76rem',
+                                fontWeight: 700,
+                                backgroundColor: 'var(--status-completed-bg)',
+                                border: '1px solid var(--status-completed-border)',
+                                color: 'var(--status-completed-fg)',
+                              }}
+                            >
+                              <CheckCheck size={14} />
+                              {t('seasonCompleted')}
+                            </Box>
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              startIcon={<CalendarClock size={14} />}
+                              endIcon={<ChevronDown size={14} />}
+                              onClick={(e) =>
+                                setDateMenuState({
+                                  anchor: e.currentTarget,
+                                  target: 'seasonAdjust',
+                                })
+                              }
+                              sx={{
+                                borderRadius: 'var(--radius-pill)',
+                                px: 1.4,
+                                borderColor: 'var(--border-structural)',
+                                backgroundColor: 'var(--surface-subblock)',
+                                color: 'var(--text-primary)',
+                              }}
+                            >
+                              {t('watchDateAdjustSeason')}
+                            </Button>
+                          </>
+                        ) : (
+                          /* Split Button: Primary marks today, chevron chooses AirDate / Custom / Off-timeline */
                           <Box
                             sx={{
                               display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 0.65,
-                              px: 1.45,
-                              py: 0.65,
                               borderRadius: 'var(--radius-pill)',
-                              fontSize: '0.78rem',
-                              fontWeight: 700,
-                              backgroundColor: 'var(--status-completed-bg)',
-                              border: '1px solid var(--status-completed-border)',
-                              color: 'var(--status-completed-fg)',
-                            }}
-                          >
-                            <CheckCheck size={15} />
-                            {t('seasonCompleted')}
-                          </Box>
-                        ) : (
-                          <Button
-                            size="small"
-                            variant="outlined"
-                            startIcon={<CheckCheck size={15} />}
-                            onClick={handleMarkSeasonWatched}
-                            sx={{
-                              borderRadius: 'var(--radius-pill)',
-                              px: 1.75,
-                              borderColor: 'var(--brand-secondary-border)',
-                              color: 'var(--brand-secondary)',
+                              overflow: 'hidden',
+                              border: '1px solid var(--brand-secondary-border)',
                               backgroundColor: 'var(--brand-secondary-soft)',
-                              '&:hover': {
-                                borderColor: 'var(--brand-secondary)',
-                                backgroundColor: 'var(--brand-secondary-soft)',
-                              },
                             }}
                           >
-                            {t('markSeasonWatched')}
-                          </Button>
+                            <Button
+                              size="small"
+                              startIcon={<CheckCheck size={15} />}
+                              onClick={() => handleMarkSeasonWatched('now')}
+                              sx={{
+                                borderRadius: 0,
+                                px: 1.5,
+                                color: 'var(--brand-secondary)',
+                                '&:hover': { backgroundColor: 'var(--brand-secondary-soft)' },
+                              }}
+                            >
+                              {t('markSeasonWatched')}
+                            </Button>
+                            <IconButton
+                              size="small"
+                              aria-label="Choose watch date mode for season"
+                              onClick={(e) =>
+                                setDateMenuState({
+                                  anchor: e.currentTarget,
+                                  target: 'seasonCheckIn',
+                                })
+                              }
+                              sx={{
+                                borderRadius: 0,
+                                px: 1,
+                                borderLeft: '1px solid var(--brand-secondary-border)',
+                                color: 'var(--brand-secondary)',
+                                '&:hover': { backgroundColor: 'var(--brand-secondary-soft)' },
+                              }}
+                            >
+                              <ChevronDown size={15} />
+                            </IconButton>
+                          </Box>
                         )}
-                      </Box>
+                      </Stack>
                     )}
                   </Stack>
+
+                  {/* Collapsible 2nd-Level Season Notes Panel */}
+                  {currentSeason && (
+                    <Collapse in={seasonNotesOpen} timeout={200} unmountOnExit>
+                      <Box
+                        sx={{
+                          mt: 2.25,
+                          pt: 2.25,
+                          borderTop: '1px solid var(--border-subtle)',
+                        }}
+                      >
+                        <MediaNotesPanel
+                          showId={show.id}
+                          scope="season"
+                          seasonNumber={currentSeason.seasonNumber}
+                          title={
+                            currentSeason.seasonNumber === 0
+                              ? `${t('notesSeasonTitle')} (${t('specialsLabel')})`
+                              : `${t('notesSeasonTitle')} ${currentSeason.seasonNumber}`
+                          }
+                          compact
+                          onNotesCountChange={() => loadShow(true)}
+                        />
+                      </Box>
+                    </Collapse>
+                  )}
                 </Box>
 
                 {/* Episodes List */}
@@ -1055,7 +1228,6 @@ export default function ShowDetails() {
                               cursor: 'pointer',
                             }}
                           >
-                            {/* Episode Number Pill */}
                             <Box
                               className="tabular-nums"
                               sx={{
@@ -1080,16 +1252,13 @@ export default function ShowDetails() {
                               {String(ep.episodeNumber).padStart(2, '0')}
                             </Box>
 
-                            {/* Title & Meta */}
                             <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                               <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap">
                                 <Typography
                                   variant="body2"
                                   fontWeight={700}
                                   sx={{
-                                    color: ep.watched
-                                      ? 'var(--text-secondary)'
-                                      : 'var(--text-primary)',
+                                    color: ep.watched ? 'var(--text-secondary)' : 'var(--text-primary)',
                                     fontSize: '0.94rem',
                                   }}
                                 >
@@ -1112,9 +1281,31 @@ export default function ShowDetails() {
                                     {t('comingSoonLabel')}
                                   </Box>
                                 )}
+
+                                {ep.noteCount > 0 && (
+                                  <Box
+                                    className="tabular-nums"
+                                    sx={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: 0.35,
+                                      px: 0.75,
+                                      py: 0.12,
+                                      borderRadius: 'var(--radius-pill)',
+                                      fontSize: '0.67rem',
+                                      fontWeight: 700,
+                                      backgroundColor: 'var(--brand-secondary-soft)',
+                                      color: 'var(--brand-secondary)',
+                                      border: '1px solid var(--brand-secondary-border)',
+                                    }}
+                                  >
+                                    <MessageSquareText size={10} />
+                                    {ep.noteCount}
+                                  </Box>
+                                )}
                               </Stack>
 
-                              <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mt: 0.35 }}>
+                              <Stack direction="row" alignItems="center" spacing={1.25} flexWrap="wrap" sx={{ mt: 0.35 }}>
                                 <Typography
                                   variant="caption"
                                   className="tabular-nums"
@@ -1134,11 +1325,50 @@ export default function ShowDetails() {
                                     · {ep.runtime} min
                                   </Typography>
                                 )}
+
+                                {ep.watched && (
+                                  <Typography
+                                    variant="caption"
+                                    className="tabular-nums"
+                                    sx={{ color: 'var(--status-completed-fg)', fontWeight: 600, fontSize: '0.7rem' }}
+                                  >
+                                    ·{' '}
+                                    {ep.excludeFromTimeline
+                                      ? t('watchDateOffTimeline')
+                                      : `${t('watchDateWatchedOn')} ${formatShortDate(ep.watchedAt || undefined)}`}
+                                  </Typography>
+                                )}
                               </Stack>
                             </Box>
 
-                            {/* High-Contrast Check-In Toggle + Expand Arrow */}
                             <Stack direction="row" alignItems="center" spacing={0.75} sx={{ flexShrink: 0 }}>
+                              <Tooltip title={t('insightsBtn')} arrow>
+                                <IconButton
+                                  size="small"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setInsightsTarget({
+                                      seasonNumber: currentSeason.seasonNumber,
+                                      episodeId: ep.id,
+                                    });
+                                  }}
+                                  aria-label={t('insightsBtn')}
+                                  sx={{
+                                    width: 34,
+                                    height: 34,
+                                    borderRadius: 'var(--radius-pill)',
+                                    backgroundColor: 'var(--brand-secondary-soft)',
+                                    border: '1px solid var(--brand-secondary-border)',
+                                    color: 'var(--brand-secondary)',
+                                    '&:hover': {
+                                      borderColor: 'var(--brand-secondary)',
+                                    },
+                                  }}
+                                >
+                                  <Sparkles size={15} />
+                                </IconButton>
+                              </Tooltip>
+
                               <Tooltip
                                 title={
                                   isFuture
@@ -1199,7 +1429,7 @@ export default function ShowDetails() {
                             </Stack>
                           </Box>
 
-                          {/* Expandable Episode Details (Strict 16:9 Still + Synopsis) */}
+                          {/* Expandable Episode Quick Preview + Raio-X Button + Watch Date Picker */}
                           <Collapse in={isExpanded} timeout={180} unmountOnExit>
                             <Box
                               sx={{
@@ -1245,12 +1475,56 @@ export default function ShowDetails() {
                               <Box>
                                 <Typography
                                   variant="body2"
-                                  sx={{ color: 'var(--text-secondary)', lineHeight: 1.65 }}
+                                  sx={{ color: 'var(--text-secondary)', lineHeight: 1.65, mb: 1.5 }}
                                 >
                                   {ep.overview && ep.overview !== 'Unknown'
                                     ? ep.overview
                                     : t('noOverviewEpisode')}
                                 </Typography>
+
+                                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                                  <Button
+                                    size="small"
+                                    variant="contained"
+                                    startIcon={<Sparkles size={14} />}
+                                    onClick={() =>
+                                      setInsightsTarget({
+                                        seasonNumber: currentSeason.seasonNumber,
+                                        episodeId: ep.id,
+                                      })
+                                    }
+                                    sx={{
+                                      backgroundColor: 'var(--brand-primary)',
+                                      color: 'var(--brand-primary-fg)',
+                                      '&:hover': { backgroundColor: 'var(--brand-primary-hover)' },
+                                    }}
+                                  >
+                                    {t('insightsBtn')}
+                                  </Button>
+
+                                  {!isFuture && (
+                                    <Button
+                                      size="small"
+                                      variant="outlined"
+                                      startIcon={<CalendarClock size={14} />}
+                                      onClick={(e) =>
+                                        setDateMenuState({
+                                          anchor: e.currentTarget,
+                                          target: 'episodeAdjust',
+                                          episodeId: ep.id,
+                                          defaultDate: ep.airDate,
+                                        })
+                                      }
+                                      sx={{
+                                        borderColor: 'var(--border-structural)',
+                                        backgroundColor: 'var(--surface-card)',
+                                        color: 'var(--text-primary)',
+                                      }}
+                                    >
+                                      {t('watchDateAdjustEpisode')}
+                                    </Button>
+                                  )}
+                                </Stack>
                               </Box>
                             </Box>
                           </Collapse>
@@ -1261,9 +1535,16 @@ export default function ShowDetails() {
                 </Box>
               </Box>
             )}
-          </Box>
 
-          {/* RIGHT SIDEBAR: My Tracking Controls + Rich Show Info (Zero Dead Space!) */}
+            {/* 1st-Level Series / Movie Social Notes & Community Panel */}
+            <MediaNotesPanel
+              showId={show.id}
+              scope="show"
+              onNotesCountChange={() => {}}
+            />
+          </Stack>
+
+          {/* RIGHT SIDEBAR: My Tracking + Retroactive Date Tool + Show Info */}
           <Box
             sx={{
               position: { lg: 'sticky' },
@@ -1273,7 +1554,7 @@ export default function ShowDetails() {
               gap: 2.5,
             }}
           >
-            {/* Card 1: My Tracking (Status + 1–5 Star Rating + Favorite + Remove) */}
+            {/* Card 1: My Tracking */}
             <Box className="dual-cue-card" sx={{ p: 2.5 }}>
               <Stack direction="row" alignItems="center" spacing={1.1} sx={{ mb: 2 }}>
                 <Box
@@ -1299,7 +1580,6 @@ export default function ShowDetails() {
                 </Typography>
               </Stack>
 
-              {/* 5 Semantic Status Picker */}
               <Typography
                 variant="caption"
                 sx={{
@@ -1314,14 +1594,7 @@ export default function ShowDetails() {
                 {t('yourStatusLabel')}
               </Typography>
 
-              <Box
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: 0.85,
-                  mb: 2.25,
-                }}
-              >
+              <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0.85, mb: 2.25 }}>
                 {USER_STATUS_ORDER.map((st) => {
                   const spec = STATUS_STYLES[st];
                   const Icon = spec.icon;
@@ -1347,10 +1620,7 @@ export default function ShowDetails() {
                         backgroundColor: active ? spec.bg : 'var(--surface-subblock)',
                         color: active ? spec.fg : 'var(--text-secondary)',
                         transition: 'all 0.16s ease',
-                        '&:hover': {
-                          borderColor: spec.border,
-                          color: spec.fg,
-                        },
+                        '&:hover': { borderColor: spec.border, color: spec.fg },
                       }}
                     >
                       <Icon size={14} style={{ color: spec.fg, flexShrink: 0 }} />
@@ -1362,7 +1632,6 @@ export default function ShowDetails() {
                 })}
               </Box>
 
-              {/* 1–5 Star Rating Picker */}
               <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 0.85 }}>
                 <Typography
                   variant="caption"
@@ -1380,13 +1649,7 @@ export default function ShowDetails() {
                   <Button
                     size="small"
                     onClick={() => handleRatingChange(null)}
-                    sx={{
-                      minWidth: 'auto',
-                      p: 0.25,
-                      px: 0.75,
-                      fontSize: '0.7rem',
-                      color: 'var(--text-muted)',
-                    }}
+                    sx={{ minWidth: 'auto', p: 0.25, px: 0.75, fontSize: '0.7rem', color: 'var(--text-muted)' }}
                   >
                     {t('actionClearRating')}
                   </Button>
@@ -1440,7 +1703,34 @@ export default function ShowDetails() {
                 </Typography>
               </Box>
 
-              <Divider sx={{ my: 1.75, borderColor: 'var(--border-subtle)' }} />
+              {/* Whole-Show Retroactive Watch Date Adjustment */}
+              {show.watchState.watchedCount > 0 && (
+                <Button
+                  fullWidth
+                  size="small"
+                  variant="outlined"
+                  startIcon={<CalendarClock size={15} />}
+                  endIcon={<ChevronDown size={14} />}
+                  onClick={(e) =>
+                    setDateMenuState({
+                      anchor: e.currentTarget,
+                      target: 'showAdjust',
+                      defaultDate: show.firstAirDate,
+                    })
+                  }
+                  sx={{
+                    mb: 1.5,
+                    borderColor: 'var(--border-structural)',
+                    backgroundColor: 'var(--surface-subblock)',
+                    color: 'var(--text-primary)',
+                    '&:hover': { borderColor: 'var(--border-strong)' },
+                  }}
+                >
+                  {t('watchDateAdjustShow')}
+                </Button>
+              )}
+
+              <Divider sx={{ my: 1.5, borderColor: 'var(--border-subtle)' }} />
 
               <Button
                 fullWidth
@@ -1462,7 +1752,7 @@ export default function ShowDetails() {
               </Button>
             </Box>
 
-            {/* Card 2: Rich Technical Metadata */}
+            {/* Card 2: Show Info */}
             <Box className="dual-cue-card" sx={{ p: 2.5 }}>
               <Stack direction="row" alignItems="center" spacing={1.1} sx={{ mb: 2 }}>
                 <Box
@@ -1488,15 +1778,7 @@ export default function ShowDetails() {
                 </Typography>
               </Stack>
 
-              {/* Quick Metrics Grid */}
-              <Box
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: 1.25,
-                  mb: 2.25,
-                }}
-              >
+              <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.25, mb: 2.25 }}>
                 <Box className="dual-cue-subblock" sx={{ p: 1.25 }}>
                   <Typography variant="caption" sx={{ color: 'var(--text-muted)', display: 'block', fontWeight: 600 }}>
                     {t('timeWatchedLabel')}
@@ -1534,7 +1816,6 @@ export default function ShowDetails() {
                 </Box>
               </Box>
 
-              {/* Networks */}
               <Box sx={{ mb: 2 }}>
                 <Typography
                   variant="caption"
@@ -1579,7 +1860,6 @@ export default function ShowDetails() {
                 )}
               </Box>
 
-              {/* Genres */}
               <Box>
                 <Typography
                   variant="caption"
@@ -1624,6 +1904,35 @@ export default function ShowDetails() {
           </Box>
         </Box>
       </Container>
+
+      {/* Shared Watch Date Selector Menu */}
+      <WatchDateMenu
+        anchorEl={dateMenuState.anchor}
+        open={Boolean(dateMenuState.anchor)}
+        onClose={() => setDateMenuState((prev) => ({ ...prev, anchor: null }))}
+        defaultDate={dateMenuState.defaultDate}
+        onSelect={(mode, customDate) => {
+          if (dateMenuState.target === 'seasonCheckIn') {
+            handleMarkSeasonWatched(mode, customDate);
+          } else if (dateMenuState.target === 'episodeAdjust' && dateMenuState.episodeId) {
+            handleToggleEpisode(dateMenuState.episodeId, mode, customDate, true);
+          } else if (dateMenuState.target === 'seasonAdjust' || dateMenuState.target === 'showAdjust') {
+            handleAdjustWatchDates(dateMenuState.target, mode, customDate);
+          }
+        }}
+      />
+
+      {/* Episode / Movie Deep-Dive X-Ray Viewer (Drawer <-> Modal Switcher) */}
+      <EpisodeInsightsViewer
+        open={Boolean(insightsTarget && insightsEpisode)}
+        onClose={() => setInsightsTarget(null)}
+        showId={show.id}
+        mediaType={show.mediaType}
+        seasonNumber={insightsTarget?.seasonNumber ?? 1}
+        episode={insightsEpisode}
+        onToggleWatch={handleToggleEpisode}
+        onNotesUpdated={() => loadShow(true)}
+      />
     </Box>
   );
 }
