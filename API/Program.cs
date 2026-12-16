@@ -26,14 +26,23 @@ builder.Services.AddControllers(opt =>
 });
 
 var dbProvider = builder.Configuration["Database:Provider"] ?? "Sqlite";
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection is not configured.");
+var rawConnectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(rawConnectionString) &&
+    dbProvider.Equals("Postgres", StringComparison.OrdinalIgnoreCase))
+{
+    rawConnectionString = builder.Configuration["DATABASE_URL"];
+}
+
+var connectionString = !string.IsNullOrWhiteSpace(rawConnectionString)
+    ? rawConnectionString
+    : throw new InvalidOperationException("ConnectionStrings:DefaultConnection (or DATABASE_URL for Postgres) is not configured.");
 
 if (dbProvider.Equals("Postgres", StringComparison.OrdinalIgnoreCase))
 {
+    var npgsqlConnectionString = PostgresConnectionHelper.Normalize(connectionString);
     builder.Services.AddDbContext<AppDbContextPostgres>(opt =>
         opt.UseNpgsql(
-            connectionString,
+            npgsqlConnectionString,
             npgsql => npgsql.EnableRetryOnFailure(
                 maxRetryCount: 3,
                 maxRetryDelay: TimeSpan.FromSeconds(5),
