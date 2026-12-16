@@ -7,6 +7,7 @@ using Infrastructure.Email;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -30,6 +31,7 @@ public class AccountController(
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting("auth-write")]
     [HttpPost("register")]
     public async Task<ActionResult> RegisterUser(RegisterDto registerDto)
     {
@@ -133,6 +135,7 @@ public class AccountController(
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting("auth-write")]
     [HttpPost("resend-verification")]
     public async Task<ActionResult> ResendVerification([FromBody] ResendVerificationDto dto)
     {

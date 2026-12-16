@@ -1,0 +1,14 @@
+.git
+.gitignore
+.vs
+.vscode
+client/
+**/bin
+**/obj
+API/reactivities.db*
+.env
+.env.*
+*.pdf
+*.txt
+*.md
+CourseAssets/

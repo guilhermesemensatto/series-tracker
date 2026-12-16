@@ -1,3 +1,4 @@
+using System.Threading.RateLimiting;
 using API.Middleware;
 using Application.Core;
 using Application.Interfaces;
@@ -8,6 +9,8 @@ using Infrastructure.Media;
 using Infrastructure.Photos;
 using Infrastructure.Security;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.EntityFrameworkCore;
@@ -21,10 +24,58 @@ builder.Services.AddControllers(opt =>
     var policy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
     opt.Filters.Add(new AuthorizeFilter(policy));
 });
-builder.Services.AddDbContext<AppDbContext>(opt =>
+
+var dbProvider = builder.Configuration["Database:Provider"] ?? "Sqlite";
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection is not configured.");
+
+if (dbProvider.Equals("Postgres", StringComparison.OrdinalIgnoreCase))
 {
-    opt.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection"));
+    builder.Services.AddDbContext<AppDbContextPostgres>(opt =>
+        opt.UseNpgsql(
+            connectionString,
+            npgsql => npgsql.EnableRetryOnFailure(
+                maxRetryCount: 3,
+                maxRetryDelay: TimeSpan.FromSeconds(5),
+                errorCodesToAdd: null
+            )
+        )
+    );
+    builder.Services.AddScoped<AppDbContext>(sp => sp.GetRequiredService<AppDbContextPostgres>());
+}
+else
+{
+    builder.Services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(connectionString));
+}
+
+builder.Services
+    .AddDataProtection()
+    .SetApplicationName("SeriesTracker")
+    .PersistKeysToDbContext<AppDbContext>();
+
+builder.Services.Configure<ForwardedHeadersOptions>(opt =>
+{
+    opt.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    opt.KnownIPNetworks.Clear();
+    opt.KnownProxies.Clear();
 });
+
+builder.Services.AddRateLimiter(opt =>
+{
+    opt.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    opt.AddPolicy("auth-write", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(15),
+                QueueLimit = 0,
+            }
+        )
+    );
+});
+
 builder.Services.AddCors();
 builder.Services.AddMemoryCache();
 builder.Services.AddSignalR();
@@ -55,6 +106,18 @@ builder
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<AppDbContext>();
 
+builder.Services.ConfigureApplicationCookie(opt =>
+{
+    opt.Cookie.Name = "SeriesTracker.Auth";
+    opt.Cookie.HttpOnly = true;
+    opt.Cookie.SameSite = SameSiteMode.Lax;
+    opt.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+        ? CookieSecurePolicy.SameAsRequest
+        : CookieSecurePolicy.Always;
+    opt.SlidingExpiration = true;
+    opt.ExpireTimeSpan = TimeSpan.FromDays(14);
+});
+
 builder.Services.Configure<Infrastructure.TMDB.TmdbSettings>(
     builder.Configuration.GetSection("TmdbSettings"));
 builder.Services.Configure<OmdbSettings>(
@@ -72,14 +135,38 @@ builder.Services.Configure<CloudinarySettings>(
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+app.UseForwardedHeaders();
 app.UseMiddleware<ExceptionMiddleware>();
-app.UseCors(x =>
-    x.AllowAnyHeader()
-        .AllowAnyMethod()
-        .AllowCredentials()
-        .WithOrigins("https://localhost:3000", "http://localhost:3000")
-);
 
+var allowedOrigins = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+var configuredOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
+if (configuredOrigins != null)
+{
+    foreach (var origin in configuredOrigins.Where(o => !string.IsNullOrWhiteSpace(o)))
+        allowedOrigins.Add(origin.TrimEnd('/'));
+}
+
+var clientAppUrl = builder.Configuration["EmailSettings:ClientAppUrl"];
+if (!string.IsNullOrWhiteSpace(clientAppUrl))
+    allowedOrigins.Add(clientAppUrl.TrimEnd('/'));
+
+if (app.Environment.IsDevelopment())
+{
+    allowedOrigins.Add("https://localhost:3000");
+    allowedOrigins.Add("http://localhost:3000");
+}
+
+if (allowedOrigins.Count > 0)
+{
+    app.UseCors(x =>
+        x.AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials()
+            .WithOrigins([.. allowedOrigins])
+    );
+}
+
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -92,9 +179,13 @@ var services = scope.ServiceProvider;
 try
 {
     var context = services.GetRequiredService<AppDbContext>();
-    var userManager = services.GetRequiredService<UserManager<User>>();
     await context.Database.MigrateAsync();
-    await DbInitializer.SeedData(context, userManager);
+
+    if (app.Environment.IsDevelopment())
+    {
+        var userManager = services.GetRequiredService<UserManager<User>>();
+        await DbInitializer.SeedData(context, userManager);
+    }
 }
 catch (Exception ex)
 {

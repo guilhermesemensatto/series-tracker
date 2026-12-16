@@ -416,7 +416,12 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
-API/appsettings.json
+# Environment secret files (keep templates & client Vite config tracked)
+.env
+.env.*
+!.env.production.example
+!client/.env.development
+!client/.env.production
 API/reactivities.db
 API/reactivities.db-shm
 API/reactivities.db-wal

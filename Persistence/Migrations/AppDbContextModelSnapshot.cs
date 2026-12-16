@@ -15,7 +15,7 @@ namespace Persistence.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "9.0.12");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("Domain.Episode", b =>
                 {
@@ -303,7 +303,7 @@ namespace Persistence.Migrations
 
                     b.HasIndex("PublicHandle")
                         .IsUnique()
-                        .HasFilter("PublicHandle <> ''");
+                        .HasFilter("\"PublicHandle\" <> ''");
 
                     b.ToTable("AspNetUsers", (string)null);
                 });
@@ -376,6 +376,23 @@ namespace Persistence.Migrations
                     b.HasIndex("ShowId");
 
                     b.ToTable("UserShows");
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("FriendlyName")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Xml")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DataProtectionKeys");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>

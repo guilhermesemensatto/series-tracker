@@ -1,22 +1,24 @@
-using System;
 using Domain;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Persistence;
 
-public class AppDbContext(DbContextOptions options) : IdentityDbContext<User>(options)
+public class AppDbContext(DbContextOptions options)
+    : IdentityDbContext<User>(options), IDataProtectionKeyContext
 {
-    public required DbSet<Show> Shows { get; set; }
-    public required DbSet<Season> Seasons { get; set; }
-    public required DbSet<Episode> Episodes { get; set; }
-    public required DbSet<UserShow> UserShows { get; set; }
-    public required DbSet<UserEpisode> UserEpisodes { get; set; }
-    public required DbSet<MediaNote> MediaNotes { get; set; }
-    public required DbSet<MediaNoteLike> MediaNoteLikes { get; set; }
-    public required DbSet<Photo> Photos { get; set; }
-    public required DbSet<UserFollowing> UserFollowings { get; set; }
+    public DbSet<Show> Shows { get; set; } = null!;
+    public DbSet<Season> Seasons { get; set; } = null!;
+    public DbSet<Episode> Episodes { get; set; } = null!;
+    public DbSet<UserShow> UserShows { get; set; } = null!;
+    public DbSet<UserEpisode> UserEpisodes { get; set; } = null!;
+    public DbSet<MediaNote> MediaNotes { get; set; } = null!;
+    public DbSet<MediaNoteLike> MediaNoteLikes { get; set; } = null!;
+    public DbSet<Photo> Photos { get; set; } = null!;
+    public DbSet<UserFollowing> UserFollowings { get; set; } = null!;
+    public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -25,7 +27,7 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<User>(op
         builder.Entity<User>()
             .HasIndex(u => u.PublicHandle)
             .IsUnique()
-            .HasFilter("PublicHandle <> ''");
+            .HasFilter("\"PublicHandle\" <> ''");
 
         builder.Entity<UserShow>(x => x.HasKey(s => new { s.AppUserId, s.ShowId }));
 
@@ -104,8 +106,13 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<User>(op
         });
 
         var dateTimeConverter = new ValueConverter<DateTime, DateTime>(
-            v => v.ToUniversalTime(),
+            v => NormalizeToUtc(v),
             v => DateTime.SpecifyKind(v, DateTimeKind.Utc)
+        );
+
+        var nullableDateTimeConverter = new ValueConverter<DateTime?, DateTime?>(
+            v => v.HasValue ? NormalizeToUtc(v.Value) : null,
+            v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : null
         );
 
         foreach (var entityType in builder.Model.GetEntityTypes())
@@ -116,7 +123,18 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<User>(op
                 {
                     property.SetValueConverter(dateTimeConverter);
                 }
+                else if (property.ClrType == typeof(DateTime?))
+                {
+                    property.SetValueConverter(nullableDateTimeConverter);
+                }
             }
         }
     }
+
+    private static DateTime NormalizeToUtc(DateTime value) => value.Kind switch
+    {
+        DateTimeKind.Utc => value,
+        DateTimeKind.Local => value.ToUniversalTime(),
+        _ => DateTime.SpecifyKind(value, DateTimeKind.Utc),
+    };
 }
