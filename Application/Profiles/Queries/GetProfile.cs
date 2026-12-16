@@ -1,9 +1,5 @@
-using System;
 using Application.Core;
 using Application.Profiles.DTOs;
-using AutoMapper;
-using AutoMapper.QueryableExtensions;
-using Domain;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Persistence;
@@ -17,7 +13,7 @@ public class GetProfile
         public required string UserId { get; set; }
     }
 
-    public class Handler(AppDbContext context, IMapper mapper)
+    public class Handler(AppDbContext context)
         : IRequestHandler<Query, Result<UserProfile>>
     {
         public async Task<Result<UserProfile>> Handle(
@@ -25,9 +21,18 @@ public class GetProfile
             CancellationToken cancellationToken
         )
         {
-            var profile = await context
-                .Users.ProjectTo<UserProfile>(mapper.ConfigurationProvider)
-                .SingleOrDefaultAsync(x => x.Id == request.UserId, cancellationToken);
+            var profile = await context.Users
+                .Where(x => x.Id == request.UserId)
+                .Select(x => new UserProfile
+                {
+                    Id = x.Id,
+                    DisplayName = x.DisplayName ?? string.Empty,
+                    PublicHandle = x.PublicHandle,
+                    EmailConfirmed = x.EmailConfirmed,
+                    Bio = x.Bio,
+                    ImageUrl = x.ImageUrl,
+                })
+                .SingleOrDefaultAsync(cancellationToken);
 
             return (profile != null)
                 ? Result<UserProfile>.Success(profile)
