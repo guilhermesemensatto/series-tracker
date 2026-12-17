@@ -1,0 +1,214 @@
+name: Deploy SeriesTracker to AWS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "What to deploy"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - frontend
+          - backend
+
+concurrency:
+  group: deploy-aws-production
+  cancel-in-progress: false
+
+jobs:
+  detect-changes:
+    name: Detect changed components
+    runs-on: ubuntu-latest
+    outputs:
+      frontend: ${{ steps.filter.outputs.frontend }}
+      backend: ${{ steps.filter.outputs.backend }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Determine deploy targets
+        id: filter
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TARGET="${{ inputs.target }}"
+            if [ "$TARGET" = "all" ] || [ "$TARGET" = "frontend" ]; then
+              echo "frontend=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "frontend=false" >> "$GITHUB_OUTPUT"
+            fi
+            if [ "$TARGET" = "all" ] || [ "$TARGET" = "backend" ]; then
+              echo "backend=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "backend=false" >> "$GITHUB_OUTPUT"
+            fi
+            exit 0
+          fi
+
+          if git rev-parse HEAD~1 >/dev/null 2>&1; then
+            CHANGED=$(git diff --name-only HEAD~1 HEAD)
+          else
+            CHANGED="client/ API/"
+          fi
+
+          echo "Changed files:"
+          echo "$CHANGED"
+
+          if echo "$CHANGED" | grep -qE '^client/'; then
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "frontend=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if echo "$CHANGED" | grep -qE '^(API|Application|Domain|Infrastructure|Persistence)/|^Dockerfile$|^docker-compose\.prod\.yml$'; then
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "backend=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy-frontend:
+    name: Build & Deploy Frontend (S3 + CloudFront)
+    needs: detect-changes
+    if: needs.detect-changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install dependencies, lint & build
+        working-directory: client
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+
+      - name: Sync hashed assets to S3 (long cache)
+        run: |
+          aws s3 sync client/dist/assets "s3://${{ vars.S3_BUCKET_NAME }}/assets" \
+            --delete \
+            --cache-control "public, max-age=31536000, immutable"
+
+      - name: Sync root files to S3 (no-cache index.html)
+        run: |
+          aws s3 sync client/dist "s3://${{ vars.S3_BUCKET_NAME }}" \
+            --delete \
+            --exclude "assets/*" \
+            --cache-control "no-cache, no-store, must-revalidate"
+
+      - name: Invalidate CloudFront cache
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" \
+            --paths "/index.html" "/"
+
+  deploy-backend:
+    name: Build & Deploy Backend (.NET 10 -> EC2 via SSM)
+    needs: detect-changes
+    if: needs.detect-changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Verify .NET 10 Release build before touching EC2
+        run: dotnet build API/API.csproj -c Release
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+
+      - name: Deploy container on EC2 via AWS SSM (no SSH port needed)
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cat << 'JSONEOF' > ssm-params.json
+          {
+            "commands": [
+              "set -euo pipefail",
+              "sudo -u ec2-user bash -lc 'cd /home/ec2-user/SeriesTracker && git fetch origin main && git reset --hard origin/main'",
+              "cd /home/ec2-user/SeriesTracker",
+              "docker build -t seriestracker-api .",
+              "docker rm -f seriestracker-api || true",
+              "docker run -d --name seriestracker-api --restart unless-stopped --env-file .env -p 8080:8080 --memory 512m --log-opt max-size=10m --log-opt max-file=3 seriestracker-api",
+              "for i in $(seq 1 20); do if curl -fsS http://localhost:8080/api/health; then echo ''; exit 0; fi; sleep 2; done",
+              "docker logs --tail 50 seriestracker-api",
+              "exit 1"
+            ]
+          }
+          JSONEOF
+
+          CMD_ID=$(aws ssm send-command \
+            --instance-ids "${{ vars.EC2_INSTANCE_ID }}" \
+            --document-name "AWS-RunShellScript" \
+            --comment "GitHub Actions deploy ${{ github.sha }}" \
+            --timeout-seconds 600 \
+            --parameters file://ssm-params.json \
+            --query "Command.CommandId" \
+            --output text)
+
+          echo "SSM Command ID: $CMD_ID"
+
+          for i in $(seq 1 60); do
+            sleep 5
+            STATUS=$(aws ssm get-command-invocation \
+              --command-id "$CMD_ID" \
+              --instance-id "${{ vars.EC2_INSTANCE_ID }}" \
+              --query "Status" \
+              --output text 2>/dev/null || echo "Pending")
+            echo "SSM status ($i): $STATUS"
+            if [ "$STATUS" = "Success" ]; then
+              aws ssm get-command-invocation \
+                --command-id "$CMD_ID" \
+                --instance-id "${{ vars.EC2_INSTANCE_ID }}" \
+                --query "StandardOutputContent" \
+                --output text
+              exit 0
+            elif [ "$STATUS" = "Failed" ] || [ "$STATUS" = "Cancelled" ] || [ "$STATUS" = "TimedOut" ]; then
+              echo "=== STDOUT ==="
+              aws ssm get-command-invocation \
+                --command-id "$CMD_ID" \
+                --instance-id "${{ vars.EC2_INSTANCE_ID }}" \
+                --query "StandardOutputContent" \
+                --output text || true
+              echo "=== STDERR ==="
+              aws ssm get-command-invocation \
+                --command-id "$CMD_ID" \
+                --instance-id "${{ vars.EC2_INSTANCE_ID }}" \
+                --query "StandardErrorContent" \
+                --output text || true
+              exit 1
+            fi
+          done
+
+          echo "Timed out waiting for SSM deployment."
+          exit 1
