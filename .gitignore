@@ -416,6 +416,10 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+# Private SSH / TLS keys (never commit!)
+*.pem
+*.key
+
 # Environment secret files (keep templates & client Vite config tracked)
 .env
 .env.*
