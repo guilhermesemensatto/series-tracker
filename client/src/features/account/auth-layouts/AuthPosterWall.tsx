@@ -4,7 +4,7 @@ import type { AuthLayoutProps } from './AuthSplitCinema';
 
 /**
  * Auth Layout 3 — Parede Viva de Pôsteres (Plex / Spotify)
- * Multi-column slow-scrolling poster marquee (GPU translate3d, pauses on hover, reduced-motion safe)
+ * Multi-column continuous slow-scrolling poster marquee (GPU translate3d, reduced-motion safe)
  * behind a high-contrast radial vignette + crisp centered auth card.
  */
 export default function AuthPosterWall({ children, posters }: AuthLayoutProps) {
@@ -29,9 +29,6 @@ export default function AuthPosterWall({ children, posters }: AuthLayoutProps) {
         px: { xs: 2, sm: 3 },
         py: { xs: 4, md: 6 },
         backgroundColor: '#0c0e13',
-        '&:hover .poster-wall-track': {
-          animationPlayState: 'paused',
-        },
       }}
     >
       {/* Animated Vertical Poster Columns */}
