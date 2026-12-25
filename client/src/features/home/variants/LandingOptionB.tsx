@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Box, Button, Chip, Container, Stack, Typography } from '@mui/material';
-import { ArrowDown, ArrowRight, Film, HelpCircle } from 'lucide-react';
+import { ArrowDown, ArrowRight, Film, Flame, HelpCircle, Star } from 'lucide-react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
@@ -16,12 +16,14 @@ import {
   RetroactiveDateWidget,
 } from '../components/InteractiveMiniWidgets';
 import { CANONICAL_SCENES } from '../data/landingShowcaseData';
+import { useDynamicShowcase } from '../hooks/useDynamicShowcase';
 
 gsap.registerPlugin(ScrollTrigger);
 
 export default function LandingOptionB() {
   const { t } = useI18n();
   const { currentUser } = useAccount();
+  const { heroCards } = useDynamicShowcase();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [activeChapter, setActiveChapter] = useState(0);
 
@@ -346,6 +348,104 @@ export default function LandingOptionB() {
                 {t('homeHeroScrollHint')}
               </Button>
             </Stack>
+          </Box>
+
+          {/* Compact 6-Card Dynamic Showcase Strip inside Cinema Hero */}
+          <Box
+            sx={{
+              mt: { xs: 5, md: 6 },
+              display: 'grid',
+              gridTemplateColumns: {
+                xs: 'repeat(3, minmax(0, 1fr))',
+                md: 'repeat(6, minmax(0, 1fr))',
+              },
+              gap: { xs: 1.25, sm: 1.5 },
+            }}
+          >
+            {heroCards.map((item) => (
+              <Box
+                key={item.id}
+                sx={{
+                  borderRadius: 'var(--radius-md)',
+                  overflow: 'hidden',
+                  backgroundColor: 'rgba(18, 21, 28, 0.82)',
+                  border: '1px solid rgba(255, 255, 255, 0.14)',
+                  backdropFilter: 'blur(8px)',
+                  transition: 'transform 180ms ease, border-color 180ms ease',
+                  '&:hover': {
+                    transform: 'translateY(-3px)',
+                    borderColor: 'rgba(255, 255, 255, 0.32)',
+                  },
+                }}
+              >
+                <Box sx={{ position: 'relative', aspectRatio: '2 / 3', width: '100%' }}>
+                  <Box
+                    component="img"
+                    src={item.poster}
+                    alt={item.title}
+                    sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  />
+                  {item.isTrending && (
+                    <Box
+                      sx={{
+                        position: 'absolute',
+                        top: 6,
+                        left: 6,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 0.3,
+                        px: 0.65,
+                        py: 0.2,
+                        borderRadius: 'var(--radius-xs)',
+                        backgroundColor: 'rgba(14, 16, 22, 0.86)',
+                        border: '1px solid rgba(232, 93, 74, 0.5)',
+                        color: '#ff8b7a',
+                        fontSize: '0.6rem',
+                        fontWeight: 800,
+                      }}
+                    >
+                      <Flame size={9} />
+                      {t('homeTrendingBadge')}
+                    </Box>
+                  )}
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      pt: 2.5,
+                      pb: 0.6,
+                      px: 0.75,
+                      background: 'linear-gradient(180deg, transparent 0%, rgba(10,12,16,0.92) 100%)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <Box className="tabular-nums" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25, color: '#f5b841', fontSize: '0.64rem', fontWeight: 700 }}>
+                      <Star size={9} fill="currentColor" />
+                      {item.rating}
+                    </Box>
+                    <Typography variant="caption" className="tabular-nums" sx={{ fontSize: '0.62rem', fontWeight: 700, color: '#f4f2ee' }}>
+                      {item.progress ?? item.year}
+                    </Typography>
+                  </Box>
+                </Box>
+                <Box sx={{ px: 0.9, py: 0.65 }}>
+                  <Typography variant="caption" noWrap sx={{ display: 'block', fontWeight: 700, fontSize: '0.72rem', color: '#f4f2ee' }}>
+                    {item.title}
+                  </Typography>
+                  <Typography variant="caption" sx={{ fontSize: '0.63rem', fontWeight: 600, color: item.isTrending ? '#2ec4b6' : '#a7aebc' }}>
+                    {item.isTrending
+                      ? item.mediaType === 'movie'
+                        ? t('badgeMovie')
+                        : t('badgeSeries')
+                      : t(item.statusKey)}
+                  </Typography>
+                </Box>
+              </Box>
+            ))}
           </Box>
         </Container>
       </Box>

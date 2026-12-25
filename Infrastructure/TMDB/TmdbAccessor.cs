@@ -105,4 +105,106 @@ public class TmdbAccessor : ITmdbAccessor
 
         return await response.Content.ReadFromJsonAsync<TmdbSeasonDto>();
     }
+
+    private static readonly HashSet<int> AnchorShowcaseIds = [1396, 76479, 66732];
+
+    public async Task<List<ShowcaseItemDto>> GetTrendingShowcaseAsync(string lang = "pt-BR")
+    {
+        if (string.IsNullOrWhiteSpace(_settings.ApiKey))
+            return [];
+
+        var tmdbLang = lang.StartsWith("en", StringComparison.OrdinalIgnoreCase) ? "en-US" : "pt-BR";
+
+        var tvTask = _httpClient.GetAsync($"/3/trending/tv/week?language={tmdbLang}");
+        var movieTask = _httpClient.GetAsync($"/3/trending/movie/week?language={tmdbLang}");
+        await Task.WhenAll(tvTask, movieTask);
+
+        var items = new List<ShowcaseItemDto>();
+
+        if (tvTask.Result.IsSuccessStatusCode)
+        {
+            var tvData = await tvTask.Result.Content.ReadFromJsonAsync<TmdbSearchResponse>();
+            if (tvData?.Results != null)
+            {
+                items.AddRange(
+                    tvData.Results
+                        .Where(x =>
+                            !x.Adult
+                            && !AnchorShowcaseIds.Contains(x.Id)
+                            && !string.IsNullOrWhiteSpace(x.Name)
+                            && !string.IsNullOrWhiteSpace(x.PosterPath)
+                            && !string.IsNullOrWhiteSpace(x.BackdropPath)
+                            && x.VoteCount >= 150
+                            && x.VoteAverage >= 6.8
+                            && HasReadableLatinTitle(x.Name))
+                        .OrderByDescending(x => x.VoteAverage * Math.Log10(x.VoteCount + 10))
+                        .Take(10)
+                        .Select(x => new ShowcaseItemDto
+                        {
+                            Id = x.Id,
+                            Title = x.Name.Trim(),
+                            Year = ExtractYear(x.FirstAirDate),
+                            MediaType = "tv",
+                            PosterUrl = $"https://image.tmdb.org/t/p/w500{x.PosterPath}",
+                            BackdropUrl = $"https://image.tmdb.org/t/p/w1280{x.BackdropPath}",
+                            VoteAverage = Math.Round(x.VoteAverage, 1),
+                            VoteCount = x.VoteCount
+                        }));
+            }
+        }
+
+        if (movieTask.Result.IsSuccessStatusCode)
+        {
+            var movieData = await movieTask.Result.Content.ReadFromJsonAsync<TmdbMovieSearchResponse>();
+            if (movieData?.Results != null)
+            {
+                items.AddRange(
+                    movieData.Results
+                        .Where(x =>
+                            !x.Adult
+                            && !AnchorShowcaseIds.Contains(x.Id)
+                            && !string.IsNullOrWhiteSpace(x.Title)
+                            && !string.IsNullOrWhiteSpace(x.PosterPath)
+                            && !string.IsNullOrWhiteSpace(x.BackdropPath)
+                            && x.VoteCount >= 150
+                            && x.VoteAverage >= 6.8
+                            && HasReadableLatinTitle(x.Title))
+                        .OrderByDescending(x => x.VoteAverage * Math.Log10(x.VoteCount + 10))
+                        .Take(10)
+                        .Select(x => new ShowcaseItemDto
+                        {
+                            Id = x.Id,
+                            Title = x.Title.Trim(),
+                            Year = ExtractYear(x.ReleaseDate),
+                            MediaType = "movie",
+                            PosterUrl = $"https://image.tmdb.org/t/p/w500{x.PosterPath}",
+                            BackdropUrl = $"https://image.tmdb.org/t/p/w1280{x.BackdropPath}",
+                            VoteAverage = Math.Round(x.VoteAverage, 1),
+                            VoteCount = x.VoteCount
+                        }));
+            }
+        }
+
+        return items;
+    }
+
+    private static string ExtractYear(string? isoDate)
+    {
+        if (string.IsNullOrWhiteSpace(isoDate) || isoDate.Length < 4)
+            return "";
+        return isoDate[..4];
+    }
+
+    private static bool HasReadableLatinTitle(string title)
+    {
+        var latinLetters = 0;
+        var totalLetters = 0;
+        foreach (var ch in title)
+        {
+            if (!char.IsLetter(ch)) continue;
+            totalLetters++;
+            if (ch <= '\u024F') latinLetters++;
+        }
+        return totalLetters == 0 || (double)latinLetters / totalLetters >= 0.7;
+    }
 }

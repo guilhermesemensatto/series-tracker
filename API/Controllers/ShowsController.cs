@@ -1,4 +1,5 @@
 using Application.Shows;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers;
@@ -31,6 +32,13 @@ public class UpdateWatchDatesDto
 
 public class ShowsController : BaseApiController
 {
+    [AllowAnonymous]
+    [HttpGet("showcase")]
+    public async Task<IActionResult> Showcase([FromQuery] string lang = "pt-BR")
+    {
+        return HandleResult(await Mediator.Send(new GetShowcase.Query { Lang = lang }));
+    }
+
     [HttpGet("search")]
     public async Task<IActionResult> Search([FromQuery] string query, [FromQuery] string type = "all")
     {

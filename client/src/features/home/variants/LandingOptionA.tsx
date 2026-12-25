@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Box, Button, Chip, Container, Stack, Typography } from '@mui/material';
-import { ArrowDown, ArrowRight, HelpCircle, Star } from 'lucide-react';
+import { ArrowDown, ArrowRight, Flame, HelpCircle, Star } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 'motion/react';
 import { Link } from 'react-router';
 import { useI18n } from '../../../app/i18n/i18nContext';
@@ -13,11 +13,13 @@ import {
   ReleaseRadarWidget,
   RetroactiveDateWidget,
 } from '../components/InteractiveMiniWidgets';
-import { CANONICAL_SCENES, SHOWCASE_LIBRARY } from '../data/landingShowcaseData';
+import { CANONICAL_SCENES } from '../data/landingShowcaseData';
+import { useDynamicShowcase } from '../hooks/useDynamicShowcase';
 
 export default function LandingOptionA() {
   const { t } = useI18n();
   const { currentUser } = useAccount();
+  const { heroCards } = useDynamicShowcase();
   const prefersReducedMotion = useReducedMotion();
   const [activeChapter, setActiveChapter] = useState(0);
   const chapterRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -307,7 +309,7 @@ export default function LandingOptionA() {
             </Stack>
           </Box>
 
-          {/* Wide 6-Poster Editorial Filmstrip */}
+          {/* Wide 6-Poster Editorial Filmstrip (3 Anchors + 3 Live Dynamic Trending) */}
           <Box
             sx={{
               mt: { xs: 4, md: 5 },
@@ -320,7 +322,7 @@ export default function LandingOptionA() {
               textAlign: 'left',
             }}
           >
-            {SHOWCASE_LIBRARY.map((item) => (
+            {heroCards.map((item) => (
               <Box key={item.id}>
                 <Box
                   className="dual-cue-card"
@@ -333,13 +335,38 @@ export default function LandingOptionA() {
                     },
                   }}
                 >
-                  <Box sx={{ position: 'relative', aspectRatio: '2 / 3', width: '100%', overflow: 'hidden' }}>
+                  <Box sx={{ position: 'relative', aspectRatio: '2 / 3', width: '100%', overflow: 'hidden', backgroundColor: 'var(--surface-subblock)' }}>
                     <Box
                       component="img"
                       src={item.poster}
                       alt={item.title}
                       sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                     />
+                    {item.isTrending && (
+                      <Box
+                        sx={{
+                          position: 'absolute',
+                          top: 7,
+                          left: 7,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 0.35,
+                          px: 0.7,
+                          py: 0.22,
+                          borderRadius: 'var(--radius-xs)',
+                          backgroundColor: 'rgba(14, 16, 22, 0.86)',
+                          border: '1px solid var(--brand-primary-border)',
+                          color: '#ff8b7a',
+                          fontSize: '0.62rem',
+                          fontWeight: 800,
+                          letterSpacing: '0.03em',
+                          backdropFilter: 'blur(6px)',
+                        }}
+                      >
+                        <Flame size={10} />
+                        {t('homeTrendingBadge')}
+                      </Box>
+                    )}
                     <Box
                       sx={{
                         position: 'absolute',
@@ -370,19 +397,25 @@ export default function LandingOptionA() {
                         {item.rating}
                       </Box>
                       <Typography variant="caption" className="tabular-nums" sx={{ fontSize: '0.65rem', fontWeight: 700, color: '#f4f2ee' }}>
-                        {item.progress}
+                        {item.progress ?? item.year}
                       </Typography>
                     </Box>
-                    <Box sx={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.2)' }}>
-                      <Box sx={{ height: '100%', width: `${item.pct}%`, backgroundColor: item.statusColor }} />
-                    </Box>
+                    {item.pct !== undefined && (
+                      <Box sx={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.2)' }}>
+                        <Box sx={{ height: '100%', width: `${item.pct}%`, backgroundColor: item.statusColor }} />
+                      </Box>
+                    )}
                   </Box>
                   <Box sx={{ px: 1, py: 0.75 }}>
                     <Typography variant="caption" noWrap sx={{ display: 'block', fontWeight: 700, fontSize: '0.75rem', color: 'var(--text-primary)' }}>
                       {item.title}
                     </Typography>
                     <Typography variant="caption" sx={{ fontSize: '0.66rem', fontWeight: 600, color: item.statusColor }}>
-                      {t(item.statusKey)}
+                      {item.isTrending
+                        ? item.mediaType === 'movie'
+                          ? t('badgeMovie')
+                          : t('badgeSeries')
+                        : t(item.statusKey)}
                     </Typography>
                   </Box>
                 </Box>

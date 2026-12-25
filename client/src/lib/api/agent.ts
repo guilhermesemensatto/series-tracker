@@ -85,7 +85,20 @@ export interface CheckInPayload {
     updateExisting?: boolean;
 }
 
+export interface ShowcaseApiItem {
+    id: number;
+    title: string;
+    year: string;
+    mediaType: 'tv' | 'movie';
+    posterUrl: string;
+    backdropUrl: string;
+    voteAverage: number;
+    voteCount: number;
+}
+
 export const Shows = {
+    showcase: (lang: string) =>
+        requests.get<ShowcaseApiItem[]>(`/shows/showcase?lang=${encodeURIComponent(lang)}`),
     search: (query: string, type: 'all' | 'tv' | 'movie' = 'all') =>
         agent.get<TmdbSearchItem[]>(`/shows/search?query=${encodeURIComponent(query)}&type=${type}`),
     dashboard: () => requests.get<DashboardData>('/shows/dashboard'),

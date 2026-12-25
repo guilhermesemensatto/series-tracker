@@ -337,6 +337,13 @@ const MESSAGES = {
     homeFinalCta: 'Criar conta gratuita',
     homeFooter: 'SeriesTracker',
     homeTmdbNotice: 'Este produto utiliza a API do TMDB, mas não é endossado ou certificado pelo TMDB.',
+    homeTrendingBadge: 'Em alta',
+    authBackdropLabel: 'Em destaque agora',
+    authPasswordShow: 'Mostrar senha',
+    authPasswordHide: 'Ocultar senha',
+    authHandlePreviewLabel: 'Sua identidade pública na comunidade',
+    authSwitchLogin: 'Entrar',
+    authSwitchRegister: 'Criar conta',
 
     // Scrollytelling Chapters
     storyCh1Eyebrow: 'CAPÍTULO 01 · O RUÍDO MENTAL',
@@ -748,6 +755,13 @@ const MESSAGES = {
     homeFinalCta: 'Create Free Account',
     homeFooter: 'SeriesTracker',
     homeTmdbNotice: 'This product uses the TMDB API but is not endorsed or certified by TMDB.',
+    homeTrendingBadge: 'Trending',
+    authBackdropLabel: 'Featured right now',
+    authPasswordShow: 'Show password',
+    authPasswordHide: 'Hide password',
+    authHandlePreviewLabel: 'Your public community identity',
+    authSwitchLogin: 'Sign In',
+    authSwitchRegister: 'Sign Up',
 
     // Scrollytelling Chapters
     storyCh1Eyebrow: 'CHAPTER 01 · THE MENTAL CLUTTER',

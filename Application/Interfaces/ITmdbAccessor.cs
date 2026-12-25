@@ -9,4 +9,5 @@ public interface ITmdbAccessor
     Task<TmdbShowDto?> GetShowDetailsAsync(int externalShowId);
     Task<TmdbShowDto?> GetMovieDetailsAsync(int externalMovieId);
     Task<TmdbSeasonDto?> GetSeasonDetailsAsync(int externalShowId, int seasonNumber);
+    Task<List<ShowcaseItemDto>> GetTrendingShowcaseAsync(string lang = "pt-BR");
 }

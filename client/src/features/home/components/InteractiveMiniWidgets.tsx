@@ -9,6 +9,7 @@ import {
   Eye,
   EyeOff,
   Flag,
+  Flame,
   Heart,
   MessageSquare,
   ShieldAlert,
@@ -20,9 +21,9 @@ import {
   CANONICAL_SCENES,
   ENDED_DEMO_ITEMS,
   OZYMANDIAS_STILLS,
-  SHOWCASE_LIBRARY,
   UPCOMING_DEMO_ITEMS,
 } from '../data/landingShowcaseData';
+import { useDynamicShowcase } from '../hooks/useDynamicShowcase';
 
 /**
  * Widget 1 — Mental Clutter -> Calm Release Radar & Ended Series
@@ -30,13 +31,16 @@ import {
  */
 export function ReleaseRadarWidget({ compact = false }: { compact?: boolean }) {
   const { t, lang } = useI18n();
+  const { heroCards } = useDynamicShowcase();
   const [filter, setFilter] = useState<'all' | 'watching' | 'completed'>('all');
 
-  const filteredShows = SHOWCASE_LIBRARY.filter((s) => {
-    if (filter === 'watching') return s.statusKey === 'statusWatching';
-    if (filter === 'completed') return s.statusKey === 'statusCompleted';
-    return true;
-  }).slice(0, compact ? 4 : 4);
+  const filteredShows = heroCards
+    .filter((s) => {
+      if (filter === 'watching') return s.statusKey === 'statusWatching' || s.isTrending;
+      if (filter === 'completed') return s.statusKey === 'statusCompleted';
+      return true;
+    })
+    .slice(0, compact ? 4 : 6);
 
   return (
     <Box
@@ -182,7 +186,10 @@ export function ReleaseRadarWidget({ compact = false }: { compact?: boolean }) {
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+          gridTemplateColumns: {
+            xs: 'repeat(3, minmax(0, 1fr))',
+            sm: `repeat(${Math.min(filteredShows.length || 3, compact ? 4 : 6)}, minmax(0, 1fr))`,
+          },
           gap: 1,
         }}
       >
@@ -204,25 +211,49 @@ export function ReleaseRadarWidget({ compact = false }: { compact?: boolean }) {
                 loading="lazy"
                 sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
               />
-              <Box
-                sx={{
-                  position: 'absolute',
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  height: 3,
-                  backgroundColor: 'rgba(0,0,0,0.45)',
-                }}
-              >
-                <Box sx={{ height: '100%', width: `${show.pct}%`, backgroundColor: show.statusColor }} />
-              </Box>
+              {show.isTrending && (
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    top: 4,
+                    left: 4,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 0.25,
+                    px: 0.45,
+                    py: 0.15,
+                    borderRadius: '4px',
+                    backgroundColor: 'rgba(14, 16, 22, 0.86)',
+                    color: '#ff8b7a',
+                    fontSize: '0.55rem',
+                    fontWeight: 800,
+                  }}
+                >
+                  <Flame size={8} />
+                  {t('homeTrendingBadge')}
+                </Box>
+              )}
+              {show.pct !== undefined && (
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: 3,
+                    backgroundColor: 'rgba(0,0,0,0.45)',
+                  }}
+                >
+                  <Box sx={{ height: '100%', width: `${show.pct}%`, backgroundColor: show.statusColor }} />
+                </Box>
+              )}
             </Box>
             <Box sx={{ px: 0.75, py: 0.55 }}>
               <Typography variant="caption" noWrap sx={{ display: 'block', fontWeight: 700, fontSize: '0.68rem', color: 'var(--text-primary)' }}>
                 {show.title}
               </Typography>
               <Typography variant="caption" className="tabular-nums" sx={{ fontSize: '0.63rem', color: show.statusColor, fontWeight: 600 }}>
-                {show.progress}
+                {show.progress ?? `★ ${show.rating}`}
               </Typography>
             </Box>
           </Box>

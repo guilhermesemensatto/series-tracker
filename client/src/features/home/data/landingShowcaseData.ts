@@ -4,13 +4,15 @@ export interface ShowcaseTitle {
   id: number;
   title: string;
   year: string;
+  mediaType: 'tv' | 'movie';
   poster: string;
   backdrop: string;
   statusKey: 'statusWatching' | 'statusCompleted' | 'statusPlanToWatch';
   statusColor: string;
-  progress: string;
-  pct: number;
+  progress?: string;
+  pct?: number;
   rating: string;
+  isTrending?: boolean;
   nextEpisode?: string;
   endedLabel?: string;
 }
@@ -58,11 +60,15 @@ export const OZYMANDIAS_STILLS = [
   },
 ] as const;
 
-export const SHOWCASE_LIBRARY: ShowcaseTitle[] = [
+/**
+ * 3 Fixed Anchor Classics (Always represented in the 6-card hero showcase).
+ */
+export const ANCHOR_SHOWCASE: ShowcaseTitle[] = [
   {
     id: 1396,
     title: 'Breaking Bad',
     year: '2008',
+    mediaType: 'tv',
     poster: `${TMDB_W500}/ztkUQFLlC19CCMYHW9o1zWhJRNq.jpg`,
     backdrop: CANONICAL_SCENES.breakingBadBackdrop,
     statusKey: 'statusCompleted',
@@ -73,35 +79,10 @@ export const SHOWCASE_LIBRARY: ShowcaseTitle[] = [
     endedLabel: '2013',
   },
   {
-    id: 95396,
-    title: 'Severance',
-    year: '2022',
-    poster: `${TMDB_W500}/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg`,
-    backdrop: CANONICAL_SCENES.severanceBackdrop,
-    statusKey: 'statusWatching',
-    statusColor: 'var(--status-watching-fg)',
-    progress: '17/19',
-    pct: 89,
-    rating: '4.9',
-    nextEpisode: 'S02E09',
-  },
-  {
-    id: 60059,
-    title: 'Better Call Saul',
-    year: '2015',
-    poster: `${TMDB_W500}/fC2HDm5t0kHl7mTm7jxMR31b7by.jpg`,
-    backdrop: CANONICAL_SCENES.betterCallSaulBackdrop,
-    statusKey: 'statusCompleted',
-    statusColor: 'var(--status-completed-fg)',
-    progress: '63/63',
-    pct: 100,
-    rating: '5.0',
-    endedLabel: '2022',
-  },
-  {
     id: 76479,
     title: 'The Boys',
     year: '2019',
+    mediaType: 'tv',
     poster: `${TMDB_W500}/in1R2dDc421JxsoRWaIIAqVI2KE.jpg`,
     backdrop: CANONICAL_SCENES.theBoysBackdrop,
     statusKey: 'statusWatching',
@@ -112,22 +93,10 @@ export const SHOWCASE_LIBRARY: ShowcaseTitle[] = [
     nextEpisode: 'S05E01',
   },
   {
-    id: 70523,
-    title: 'Dark',
-    year: '2017',
-    poster: `${TMDB_W500}/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg`,
-    backdrop: CANONICAL_SCENES.darkBackdrop,
-    statusKey: 'statusPlanToWatch',
-    statusColor: 'var(--status-plan-fg)',
-    progress: '10/26',
-    pct: 38,
-    rating: '4.8',
-    endedLabel: '2020',
-  },
-  {
     id: 66732,
     title: 'Stranger Things',
     year: '2016',
+    mediaType: 'tv',
     poster: `${TMDB_W500}/uOOtwVbSr4QDjAGIifLDwpb2Pdl.jpg`,
     backdrop: CANONICAL_SCENES.strangerThingsBackdrop,
     statusKey: 'statusCompleted',
@@ -137,6 +106,137 @@ export const SHOWCASE_LIBRARY: ShowcaseTitle[] = [
     rating: '4.7',
     endedLabel: '2025',
   },
+];
+
+/**
+ * High-quality verified fallback pool (real 2026 TMDB trending TV + Movies + prestige favorites)
+ * used instantaneously before `/api/shows/showcase` responds or when offline.
+ */
+export const FALLBACK_DYNAMIC_POOL: ShowcaseTitle[] = [
+  {
+    id: 969681,
+    title: 'Spider-Man: Brand New Day',
+    year: '2026',
+    mediaType: 'movie',
+    poster: `${TMDB_W500}/x0nvYzQpyJc5pdT9lMnkMuYAg0O.jpg`,
+    backdrop: `${TMDB_W1280}/subj7knTn4DeS6KS7qI66EQKe9i.jpg`,
+    statusKey: 'statusPlanToWatch',
+    statusColor: 'var(--brand-primary-text)',
+    rating: '8.4',
+    isTrending: true,
+  },
+  {
+    id: 1368337,
+    title: 'The Odyssey',
+    year: '2026',
+    mediaType: 'movie',
+    poster: `${TMDB_W500}/rKg1iPC0xrmyd9cZYvcil8d9I6W.jpg`,
+    backdrop: `${TMDB_W1280}/iDiTY1wA35YWzTmXLTtqaxtN6tc.jpg`,
+    statusKey: 'statusPlanToWatch',
+    statusColor: 'var(--brand-primary-text)',
+    rating: '8.0',
+    isTrending: true,
+  },
+  {
+    id: 1170608,
+    title: 'Dune: Part Three',
+    year: '2026',
+    mediaType: 'movie',
+    poster: `${TMDB_W500}/46qTJvJLtJSZ1rk3QTSOrsGrGz7.jpg`,
+    backdrop: `${TMDB_W1280}/Ab0xvjvnZIbqKUItfX08jf1qH17.jpg`,
+    statusKey: 'statusPlanToWatch',
+    statusColor: 'var(--brand-primary-text)',
+    rating: '7.4',
+    isTrending: true,
+  },
+  {
+    id: 259909,
+    title: 'Dexter: Resurrection',
+    year: '2025',
+    mediaType: 'tv',
+    poster: `${TMDB_W500}/wnQ99OpwyVUxRZbfeqhNE1aab6h.jpg`,
+    backdrop: `${TMDB_W1280}/vcpj6rRDS93ImHCLPY8bwBuFGjR.jpg`,
+    statusKey: 'statusWatching',
+    statusColor: 'var(--brand-secondary)',
+    rating: '8.6',
+    isTrending: true,
+  },
+  {
+    id: 124364,
+    title: 'From',
+    year: '2022',
+    mediaType: 'tv',
+    poster: `${TMDB_W500}/eK9ZDIq7gPFRJ0GGaWvgrXLZgXX.jpg`,
+    backdrop: `${TMDB_W1280}/m7eiSGHFzr584zFmetGqkqaU6BN.jpg`,
+    statusKey: 'statusWatching',
+    statusColor: 'var(--brand-secondary)',
+    rating: '8.5',
+    isTrending: true,
+  },
+  {
+    id: 153312,
+    title: 'Tulsa King',
+    year: '2022',
+    mediaType: 'tv',
+    poster: `${TMDB_W500}/y13WOeZ2rz2Ezpws0RJ0I8sQpG4.jpg`,
+    backdrop: `${TMDB_W1280}/v1d3baYqMfyQKxBHXu5Pmu6vTZ3.jpg`,
+    statusKey: 'statusWatching',
+    statusColor: 'var(--brand-secondary)',
+    rating: '8.3',
+    isTrending: true,
+  },
+  {
+    id: 95396,
+    title: 'Severance',
+    year: '2022',
+    mediaType: 'tv',
+    poster: `${TMDB_W500}/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg`,
+    backdrop: CANONICAL_SCENES.severanceBackdrop,
+    statusKey: 'statusWatching',
+    statusColor: 'var(--status-watching-fg)',
+    progress: '17/19',
+    pct: 89,
+    rating: '8.4',
+    isTrending: true,
+  },
+  {
+    id: 60059,
+    title: 'Better Call Saul',
+    year: '2015',
+    mediaType: 'tv',
+    poster: `${TMDB_W500}/fC2HDm5t0kHl7mTm7jxMR31b7by.jpg`,
+    backdrop: CANONICAL_SCENES.betterCallSaulBackdrop,
+    statusKey: 'statusCompleted',
+    statusColor: 'var(--status-completed-fg)',
+    progress: '63/63',
+    pct: 100,
+    rating: '8.7',
+    isTrending: true,
+  },
+  {
+    id: 70523,
+    title: 'Dark',
+    year: '2017',
+    mediaType: 'tv',
+    poster: `${TMDB_W500}/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg`,
+    backdrop: CANONICAL_SCENES.darkBackdrop,
+    statusKey: 'statusPlanToWatch',
+    statusColor: 'var(--status-plan-fg)',
+    progress: '10/26',
+    pct: 38,
+    rating: '8.4',
+    isTrending: true,
+  },
+];
+
+// Keep SHOWCASE_LIBRARY for interactive mini-widgets (ReleaseRadarWidget)
+export const SHOWCASE_LIBRARY: ShowcaseTitle[] = [
+  ANCHOR_SHOWCASE[0],
+  FALLBACK_DYNAMIC_POOL[6], // Severance
+  FALLBACK_DYNAMIC_POOL[7], // Better Call Saul
+  ANCHOR_SHOWCASE[1], // The Boys
+  FALLBACK_DYNAMIC_POOL[8], // Dark
+  ANCHOR_SHOWCASE[2], // Stranger Things
 ];
 
 export const UPCOMING_DEMO_ITEMS = [

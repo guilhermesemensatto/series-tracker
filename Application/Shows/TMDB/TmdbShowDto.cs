@@ -43,6 +43,12 @@ public class TmdbShowDto
     [JsonPropertyName("vote_average")]
     public double VoteAverage { get; set; }
 
+    [JsonPropertyName("vote_count")]
+    public int VoteCount { get; set; }
+
+    [JsonPropertyName("adult")]
+    public bool Adult { get; set; }
+
     public bool IsFavorite { get; set; }
 }
 
@@ -74,6 +80,12 @@ public class TmdbMovieDto
 
     [JsonPropertyName("vote_average")]
     public double VoteAverage { get; set; }
+
+    [JsonPropertyName("vote_count")]
+    public int VoteCount { get; set; }
+
+    [JsonPropertyName("adult")]
+    public bool Adult { get; set; }
 
     [JsonPropertyName("genres")]
     public List<TmdbGenreDto> Genres { get; set; } = [];
@@ -152,4 +164,16 @@ public class TmdbSearchResponse
 {
     [JsonPropertyName("results")]
     public List<TmdbShowDto> Results { get; set; } = [];
+}
+
+public class ShowcaseItemDto
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Year { get; set; } = string.Empty;
+    public string MediaType { get; set; } = "tv";
+    public string PosterUrl { get; set; } = string.Empty;
+    public string BackdropUrl { get; set; } = string.Empty;
+    public double VoteAverage { get; set; }
+    public int VoteCount { get; set; }
 }
