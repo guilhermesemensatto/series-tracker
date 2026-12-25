@@ -304,7 +304,7 @@ export function LandingBentoSection() {
             </Box>
 
             <Stack direction="row" spacing={0.85} sx={{ flexWrap: 'wrap', gap: 0.85 }}>
-              {['.NET 10 LTS', 'React 19', 'AWS CloudFront + S3', 'EC2 ARM64 Docker', 'Neon PostgreSQL'].map((tag) => (
+              {['.NET 10 LTS', 'React 19', 'MCP + OAuth 2.1', 'AWS CloudFront + S3', 'EC2 ARM64 Docker', 'Neon PostgreSQL'].map((tag) => (
                 <Box
                   key={tag}
                   className="tabular-nums"

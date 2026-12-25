@@ -13,6 +13,7 @@ import {
   ReleaseRadarWidget,
   RetroactiveDateWidget,
 } from '../components/InteractiveMiniWidgets';
+import AiAssistantDemoWidget from '../components/AiAssistantDemoWidget';
 import { CANONICAL_SCENES } from '../data/landingShowcaseData';
 import { useDynamicShowcase } from '../hooks/useDynamicShowcase';
 
@@ -130,7 +131,20 @@ export default function LandingOptionA() {
       scene: CANONICAL_SCENES.theBoysBackdrop,
       pains: [],
       accent: 'var(--accent-rating)',
+      ctaTo: null as string | null,
       renderStage: () => <CommunityNotesWidget />,
+    },
+    {
+      num: '05',
+      eyebrow: t('storyCh5Eyebrow'),
+      title: t('storyCh5Title'),
+      body: t('storyCh5Body'),
+      caption: t('storyCh5Caption'),
+      scene: CANONICAL_SCENES.strangerThingsBackdrop,
+      pains: [],
+      accent: 'var(--brand-secondary)',
+      ctaTo: '/ai' as string | null,
+      renderStage: () => <AiAssistantDemoWidget />,
     },
   ];
 
@@ -562,6 +576,28 @@ export default function LandingOptionA() {
                           </Box>
                         ))}
                       </Stack>
+                    )}
+
+                    {ch.ctaTo && (
+                      <Box sx={{ mt: 2.25 }}>
+                        <Button
+                          component={Link}
+                          to={ch.ctaTo}
+                          variant="outlined"
+                          size="small"
+                          endIcon={<ArrowRight size={15} />}
+                          sx={{
+                            borderColor: 'var(--brand-secondary-border)',
+                            backgroundColor: 'var(--brand-secondary-soft)',
+                            color: 'var(--brand-secondary)',
+                            fontWeight: 700,
+                            px: 2,
+                            py: 0.75,
+                          }}
+                        >
+                          {t('storyCh5Cta')}
+                        </Button>
+                      </Box>
                     )}
 
                     {/* Mobile Inline Stage (clean vertical stack, zero touch conflict!) */}

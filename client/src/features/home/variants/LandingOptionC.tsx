@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Box, Button, Chip, Container, Stack, Typography } from '@mui/material';
 import {
   ArrowRight,
+  Bot,
   CalendarClock,
   CalendarRange,
   CheckCircle2,
@@ -23,9 +24,10 @@ import {
   ReleaseRadarWidget,
   RetroactiveDateWidget,
 } from '../components/InteractiveMiniWidgets';
+import AiAssistantDemoWidget from '../components/AiAssistantDemoWidget';
 import { CANONICAL_SCENES } from '../data/landingShowcaseData';
 
-type PlaygroundTab = 'radar' | 'xray' | 'history';
+type PlaygroundTab = 'radar' | 'xray' | 'history' | 'ai';
 
 export default function LandingOptionC() {
   const { t } = useI18n();
@@ -37,6 +39,7 @@ export default function LandingOptionC() {
     { id: 'radar', label: t('homePlayTabRadar'), icon: CalendarClock },
     { id: 'xray', label: t('homePlayTabXray'), icon: Sparkles },
     { id: 'history', label: t('homePlayTabHistory'), icon: CalendarRange },
+    { id: 'ai', label: t('homePlayTabAi'), icon: Bot },
   ];
 
   const storyBeats = [
@@ -247,7 +250,7 @@ export default function LandingOptionC() {
                     fontFamily: 'monospace',
                   }}
                 >
-                  seriestracker.app/{tab === 'radar' ? 'dashboard' : tab === 'xray' ? 'shows/1396/xray' : 'stats'}
+                  seriestracker / {tab === 'radar' ? 'dashboard' : tab === 'xray' ? 'shows / 1396 / xray' : tab === 'history' ? 'stats' : 'ai-mcp'}
                 </Typography>
               </Stack>
 
@@ -376,6 +379,48 @@ export default function LandingOptionC() {
                       <CommunityNotesWidget />
                     </Box>
                   )}
+                  {tab === 'ai' && (
+                    <Box
+                      sx={{
+                        display: 'grid',
+                        gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 7fr) minmax(0, 5fr)' },
+                        gap: 2,
+                        alignItems: 'start',
+                      }}
+                    >
+                      <AiAssistantDemoWidget showExploreLink={false} />
+                      <Box className="dual-cue-card" sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                        <Typography
+                          variant="caption"
+                          sx={{ fontWeight: 800, letterSpacing: '0.1em', color: 'var(--brand-secondary)' }}
+                        >
+                          {t('storyCh5Eyebrow')}
+                        </Typography>
+                        <Typography variant="h6" sx={{ fontFamily: 'var(--font-display)', fontWeight: 700 }}>
+                          {t('storyCh5Title')}
+                        </Typography>
+                        <Typography variant="body2" sx={{ color: 'var(--text-secondary)', lineHeight: 1.65 }}>
+                          {t('storyCh5Body')}
+                        </Typography>
+                        <Box sx={{ pt: 0.5 }}>
+                          <Button
+                            component={Link}
+                            to="/ai"
+                            variant="contained"
+                            size="small"
+                            endIcon={<ArrowRight size={14} />}
+                            sx={{
+                              backgroundColor: 'var(--brand-primary)',
+                              color: 'var(--brand-primary-fg)',
+                              '&:hover': { backgroundColor: 'var(--brand-primary-hover)' },
+                            }}
+                          >
+                            {t('storyCh5Cta')}
+                          </Button>
+                        </Box>
+                      </Box>
+                    </Box>
+                  )}
                 </motion.div>
               </AnimatePresence>
             </Box>
@@ -479,6 +524,68 @@ export default function LandingOptionC() {
                 </motion.div>
               );
             })}
+            {/* Beat 05: Live AI / MCP Conversation Section */}
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.42, ease: [0.2, 0, 0, 1] }}
+            >
+              <Box
+                className="dual-cue-card"
+                sx={{
+                  p: { xs: 2.25, sm: 3.5 },
+                  display: 'grid',
+                  gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 5fr) minmax(0, 7fr)' },
+                  gap: { xs: 2.5, lg: 3.5 },
+                  alignItems: 'center',
+                }}
+              >
+                <Box>
+                  <Typography
+                    variant="caption"
+                    className="tabular-nums"
+                    sx={{ fontWeight: 800, letterSpacing: '0.1em', color: 'var(--brand-secondary)', fontSize: '0.7rem', mb: 1, display: 'block' }}
+                  >
+                    {t('storyCh5Eyebrow')}
+                  </Typography>
+                  <Typography
+                    variant="h4"
+                    sx={{
+                      fontFamily: 'var(--font-display)',
+                      fontWeight: 700,
+                      fontSize: { xs: '1.35rem', sm: '1.7rem' },
+                      lineHeight: 1.18,
+                      letterSpacing: '-0.02em',
+                      mb: 1.5,
+                    }}
+                  >
+                    {t('storyCh5Title')}
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: 'var(--text-secondary)', lineHeight: 1.7, fontSize: '0.94rem', mb: 2.25 }}>
+                    {t('storyCh5Body')}
+                  </Typography>
+                  <Button
+                    component={Link}
+                    to="/ai"
+                    variant="outlined"
+                    size="small"
+                    endIcon={<ArrowRight size={15} />}
+                    sx={{
+                      borderColor: 'var(--brand-secondary-border)',
+                      backgroundColor: 'var(--brand-secondary-soft)',
+                      color: 'var(--brand-secondary)',
+                      fontWeight: 700,
+                      px: 2,
+                      py: 0.75,
+                    }}
+                  >
+                    {t('storyCh5Cta')}
+                  </Button>
+                </Box>
+                <AiAssistantDemoWidget compact />
+              </Box>
+            </motion.div>
           </Stack>
         </Container>
       </Box>

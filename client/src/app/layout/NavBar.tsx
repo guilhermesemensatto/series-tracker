@@ -190,6 +190,23 @@ export default function NavBar() {
               <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
                 <Button
                   component={NavLink}
+                  to="/ai"
+                  size="small"
+                  startIcon={<Sparkles size={14} />}
+                  sx={{
+                    display: { xs: 'none', sm: 'inline-flex' },
+                    color: 'var(--brand-secondary)',
+                    px: 1.3,
+                    fontWeight: 700,
+                    whiteSpace: 'nowrap',
+                    '&:hover': { backgroundColor: 'var(--brand-secondary-soft)' },
+                    '&.active': { backgroundColor: 'var(--brand-secondary-soft)' },
+                  }}
+                >
+                  {t('navAi')}
+                </Button>
+                <Button
+                  component={NavLink}
                   to="/login"
                   size="small"
                   sx={{

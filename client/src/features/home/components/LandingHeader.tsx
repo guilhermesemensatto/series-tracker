@@ -1,5 +1,5 @@
 import { Box, Button, Container, Stack } from '@mui/material';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Sparkles } from 'lucide-react';
 import { Link } from 'react-router';
 import ThemeLanguageControls from '../../../app/layout/ThemeLanguageControls';
 import BrandLogo from '../../../app/shared/components/BrandLogo';
@@ -67,6 +67,28 @@ export default function LandingHeader({
               }}
             >
               {t('homeNavFeatures')}
+            </Button>
+
+            <Button
+              component={Link}
+              to="/ai"
+              size="small"
+              startIcon={<Sparkles size={14} />}
+              sx={{
+                display: { xs: 'none', sm: 'inline-flex' },
+                color: 'var(--brand-secondary)',
+                fontWeight: 700,
+                px: 1.25,
+                borderRadius: 'var(--radius-pill)',
+                backgroundColor: 'var(--brand-secondary-soft)',
+                border: '1px solid var(--brand-secondary-border)',
+                '&:hover': {
+                  backgroundColor: 'var(--surface-subblock)',
+                  color: 'var(--text-primary)',
+                },
+              }}
+            >
+              {t('navAi')}
             </Button>
 
             <ThemeLanguageControls />

@@ -15,6 +15,7 @@ import {
   ReleaseRadarWidget,
   RetroactiveDateWidget,
 } from '../components/InteractiveMiniWidgets';
+import AiAssistantDemoWidget from '../components/AiAssistantDemoWidget';
 import { CANONICAL_SCENES } from '../data/landingShowcaseData';
 import { useDynamicShowcase } from '../hooks/useDynamicShowcase';
 
@@ -150,7 +151,21 @@ export default function LandingOptionB() {
       backdrop: CANONICAL_SCENES.darkBackdrop,
       pains: [],
       accent: '#f5b841',
+      ctaTo: null as string | null,
       widget: <CommunityNotesWidget />,
+    },
+    {
+      id: 'cinema-ch-5',
+      num: '05',
+      showTag: 'MCP PROTOCOL · OAUTH 2.1 · 15 TOOLS',
+      eyebrow: t('storyCh5Eyebrow'),
+      title: t('storyCh5Title'),
+      body: t('storyCh5Body'),
+      backdrop: CANONICAL_SCENES.strangerThingsBackdrop,
+      pains: [],
+      accent: '#2ec4b6',
+      ctaTo: '/ai' as string | null,
+      widget: <AiAssistantDemoWidget />,
     },
   ];
 
@@ -597,6 +612,30 @@ export default function LandingOptionB() {
                           </Box>
                         ))}
                       </Stack>
+                    )}
+                    {ch.ctaTo && (
+                      <Box sx={{ mt: 2.5 }}>
+                        <Button
+                          component={Link}
+                          to={ch.ctaTo}
+                          variant="outlined"
+                          size="medium"
+                          endIcon={<ArrowRight size={15} />}
+                          sx={{
+                            color: '#f4f2ee',
+                            borderColor: 'rgba(46, 196, 182, 0.6)',
+                            backgroundColor: 'rgba(46, 196, 182, 0.14)',
+                            fontWeight: 700,
+                            px: 2.25,
+                            '&:hover': {
+                              borderColor: '#2ec4b6',
+                              backgroundColor: 'rgba(46, 196, 182, 0.24)',
+                            },
+                          }}
+                        >
+                          {t('storyCh5Cta')}
+                        </Button>
+                      </Box>
                     )}
                   </Box>
 
