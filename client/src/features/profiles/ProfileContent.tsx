@@ -16,7 +16,7 @@ export default function ProfileContent() {
 
   return (
     <Box className="dual-cue-card" sx={{ overflow: 'hidden' }}>
-      <Box sx={{ px: { xs: 2, md: 3 }, pt: 2, pb: 2, borderBottom: '1px solid var(--border-subtle)' }}>
+      <Box sx={{ px: { xs: 2, md: 3 }, borderBottom: '1px solid var(--border-subtle)' }}>
         <Stack direction="row" spacing={1}>
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -26,29 +26,42 @@ export default function ProfileContent() {
                 key={tab.id}
                 component="button"
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
                 sx={{
+                  position: 'relative',
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: 0.8,
-                  px: 1.75,
-                  py: 0.85,
-                  borderRadius: 'var(--radius-pill)',
+                  gap: 0.75,
+                  px: 1.5,
+                  py: 1.4,
+                  border: 'none',
+                  backgroundColor: 'transparent',
                   fontFamily: 'var(--font-sans)',
-                  fontSize: '0.84rem',
-                  fontWeight: 700,
+                  fontSize: '0.86rem',
+                  fontWeight: 600,
                   cursor: 'pointer',
-                  border: `1px solid ${active ? 'var(--brand-secondary-border)' : 'var(--border-structural)'}`,
-                  backgroundColor: active ? 'var(--brand-secondary-soft)' : 'var(--surface-subblock)',
-                  color: active ? 'var(--brand-secondary)' : 'var(--text-secondary)',
-                  transition: 'all 0.16s ease',
+                  color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
+                  transition: 'color var(--duration-fast) var(--ease-standard)',
                   '&:hover': {
-                    borderColor: 'var(--border-strong)',
-                    color: active ? 'var(--brand-secondary)' : 'var(--text-primary)',
+                    color: 'var(--text-primary)',
+                  },
+                  '&::after': {
+                    content: '""',
+                    position: 'absolute',
+                    left: 8,
+                    right: 8,
+                    bottom: 0,
+                    height: 2,
+                    borderRadius: '2px 2px 0 0',
+                    backgroundColor: 'var(--brand-primary)',
+                    transform: active ? 'scaleX(1)' : 'scaleX(0)',
+                    transition: 'transform var(--duration-fast) var(--ease-standard)',
                   },
                 }}
               >
-                <Icon size={15} />
+                <Icon size={15} style={{ color: active ? 'var(--brand-primary-text)' : 'inherit' }} />
                 {tab.label}
               </Box>
             );
@@ -56,7 +69,7 @@ export default function ProfileContent() {
         </Stack>
       </Box>
 
-      <Box sx={{ p: { xs: 2.5, md: 3 } }}>
+      <Box sx={{ p: { xs: 2.25, md: 3 } }}>
         {activeTab === 'about' ? <ProfileAbout /> : <ProfilePhotos />}
       </Box>
     </Box>

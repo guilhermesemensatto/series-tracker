@@ -16,174 +16,233 @@ export default function DashboardKpiStrip({
   activeStatus,
   onSelectStatus,
 }: DashboardKpiStripProps) {
-  const { t, formatDuration, formatDays } = useI18n();
+  const { t, lang, formatDuration, formatDays } = useI18n();
 
   if (loading) {
     return (
       <Box
+        className="dual-cue-card"
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' },
-          gap: 2,
-          mb: 3,
+          gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
+          mb: { xs: 2, md: 2.5 },
+          overflow: 'hidden',
         }}
       >
         {[1, 2, 3, 4].map((n) => (
-          <Box key={n} className="dual-cue-card" sx={{ p: 2 }}>
-            <Skeleton width="45%" height={18} />
-            <Skeleton width="35%" height={34} sx={{ mt: 0.75 }} />
+          <Box
+            key={n}
+            sx={{
+              px: { xs: 1.75, sm: 2.25 },
+              py: 1.5,
+              borderRight: { xs: n % 2 === 1 ? '1px solid var(--border-subtle)' : 'none', md: n < 4 ? '1px solid var(--border-subtle)' : 'none' },
+              borderBottom: { xs: n <= 2 ? '1px solid var(--border-subtle)' : 'none', md: 'none' },
+            }}
+          >
+            <Skeleton width="52%" height={15} />
+            <Skeleton width="38%" height={26} sx={{ mt: 0.5 }} />
           </Box>
         ))}
       </Box>
     );
   }
 
-  const cards = [
+  const hasStreak = (summary?.currentStreakDays ?? 0) > 0;
+
+  const items = [
     {
       id: 'watching',
       label: t('kpiWatching'),
       value: String(summary?.watchingCount ?? 0),
-      sub: `${summary?.totalTracked ?? 0} ${t('resultsTitles')}`,
+      sub: `${summary?.planToWatchCount ?? 0} ${t('statusPlanToWatch').toLowerCase()}`,
       icon: Play,
       fg: 'var(--status-watching-fg)',
       bg: 'var(--status-watching-bg)',
-      border: 'var(--status-watching-border)',
       clickableStatus: 'Watching' as UserShowStatus,
-    },
-    {
-      id: 'episodes',
-      label: t('kpiWatchedEps'),
-      value: (summary?.totalWatchedEpisodes ?? 0).toLocaleString(),
-      sub: `${t('kpiWatchTime')}: ${formatDuration(summary?.totalWatchedMinutes ?? 0)}`,
-      icon: Tv,
-      fg: 'var(--status-plan-fg)',
-      bg: 'var(--status-plan-bg)',
-      border: 'var(--status-plan-border)',
-      clickableStatus: null,
     },
     {
       id: 'completed',
       label: t('kpiCompleted'),
       value: String(summary?.completedCount ?? 0),
-      sub: `${summary?.planToWatchCount ?? 0} ${t('statusPlanToWatch').toLowerCase()}`,
+      sub: `${summary?.totalTracked ?? 0} ${t('resultsTitles')}`,
       icon: CheckCircle2,
       fg: 'var(--status-completed-fg)',
       bg: 'var(--status-completed-bg)',
-      border: 'var(--status-completed-border)',
       clickableStatus: 'Completed' as UserShowStatus,
     },
     {
-      id: 'time-streak',
-      label: (summary?.currentStreakDays ?? 0) > 0 ? t('kpiStreak') : t('kpiWatchTime'),
-      value:
-        (summary?.currentStreakDays ?? 0) > 0
-          ? formatDays(summary?.currentStreakDays ?? 0)
-          : formatDuration(summary?.totalWatchedMinutes ?? 0),
+      id: 'episodes',
+      label: t('kpiWatchedEps'),
+      value: (summary?.totalWatchedEpisodes ?? 0).toLocaleString(lang),
       sub: `${summary?.seriesCount ?? 0} ${t('mediaTv').toLowerCase()} · ${summary?.moviesCount ?? 0} ${t('mediaMovie').toLowerCase()}`,
-      icon: (summary?.currentStreakDays ?? 0) > 0 ? Flame : Clock,
+      icon: Tv,
+      fg: 'var(--status-plan-fg)',
+      bg: 'var(--status-plan-bg)',
+      clickableStatus: null,
+    },
+    {
+      id: 'time-streak',
+      label: hasStreak ? t('kpiStreak') : t('kpiWatchTime'),
+      value: hasStreak
+        ? formatDays(summary?.currentStreakDays ?? 0)
+        : formatDuration(summary?.totalWatchedMinutes ?? 0),
+      sub: hasStreak
+        ? `${t('kpiWatchTime')}: ${formatDuration(summary?.totalWatchedMinutes ?? 0)}`
+        : `${t('kpiStreak')}: ${formatDays(0)}`,
+      icon: hasStreak ? Flame : Clock,
       fg: 'var(--accent-streak)',
       bg: 'var(--accent-streak-soft)',
-      border: 'var(--border-structural)',
       clickableStatus: null,
     },
   ];
 
   return (
     <Box
+      className="dual-cue-card"
       sx={{
         display: 'grid',
-        gridTemplateColumns: { xs: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' },
-        gap: 2,
-        mb: 3,
+        gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
+        mb: { xs: 2, md: 2.5 },
+        overflow: 'hidden',
       }}
     >
-      {cards.map((card) => {
-        const Icon = card.icon;
-        const isSelected = card.clickableStatus !== null && activeStatus === card.clickableStatus;
+      {items.map((item, idx) => {
+        const Icon = item.icon;
+        const isSelected = item.clickableStatus !== null && activeStatus === item.clickableStatus;
+        const isClickable = item.clickableStatus !== null;
+
+        const cellSx = {
+          position: 'relative',
+          width: '100%',
+          textAlign: 'left',
+          border: 'none',
+          fontFamily: 'inherit',
+          px: { xs: 1.5, sm: 2.25 },
+          py: { xs: 1.35, sm: 1.55 },
+          backgroundColor: isSelected ? item.bg : 'transparent',
+          cursor: isClickable ? 'pointer' : 'default',
+          display: 'flex',
+          alignItems: 'center',
+          gap: { xs: 1.15, sm: 1.45 },
+          minWidth: 0,
+          borderRight: {
+            xs: idx % 2 === 0 ? '1px solid var(--border-subtle)' : 'none',
+            md: idx < 3 ? '1px solid var(--border-subtle)' : 'none',
+          },
+          borderBottom: {
+            xs: idx < 2 ? '1px solid var(--border-subtle)' : 'none',
+            md: 'none',
+          },
+          transition: 'background-color var(--duration-fast) var(--ease-standard)',
+          ...(isClickable
+            ? {
+                '&:hover': {
+                  backgroundColor: isSelected ? item.bg : 'var(--surface-card-hover)',
+                },
+              }
+            : {}),
+          '&::after': isSelected
+            ? {
+                content: '""',
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 2,
+                backgroundColor: item.fg,
+              }
+            : undefined,
+        } as const;
+
+        const content = (
+          <>
+            <Box
+              sx={{
+                width: { xs: 30, sm: 34 },
+                height: { xs: 30, sm: 34 },
+                borderRadius: 'var(--radius-sm)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: item.bg,
+                color: item.fg,
+                flexShrink: 0,
+              }}
+            >
+              <Icon size={16} strokeWidth={2} />
+            </Box>
+
+            <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+              <Stack direction="row" spacing={0.75} sx={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
+                <Typography
+                  variant="caption"
+                  noWrap
+                  sx={{
+                    color: isSelected ? item.fg : 'var(--text-secondary)',
+                    fontWeight: 600,
+                    fontSize: { xs: '0.7rem', sm: '0.74rem' },
+                    lineHeight: 1.2,
+                  }}
+                >
+                  {item.label}
+                </Typography>
+              </Stack>
+
+              <Stack
+                direction="row"
+                spacing={0.85}
+                sx={{ alignItems: 'baseline', mt: 0.25, flexWrap: 'wrap', rowGap: 0 }}
+              >
+                <Typography
+                  variant="h5"
+                  className="tabular-nums"
+                  sx={{
+                    fontFamily: 'var(--font-display)',
+                    fontWeight: 700,
+                    fontSize: { xs: '1.15rem', sm: '1.35rem' },
+                    lineHeight: 1.15,
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  {item.value}
+                </Typography>
+
+                <Typography
+                  variant="caption"
+                  className="tabular-nums"
+                  noWrap
+                  sx={{
+                    color: 'var(--text-muted)',
+                    fontSize: '0.7rem',
+                    fontWeight: 500,
+                    display: { xs: 'none', sm: 'inline' },
+                  }}
+                >
+                  {item.sub}
+                </Typography>
+              </Stack>
+            </Box>
+          </>
+        );
+
+        if (isClickable) {
+          return (
+            <Box
+              key={item.id}
+              component="button"
+              type="button"
+              aria-pressed={isSelected}
+              onClick={() => onSelectStatus(isSelected ? 'All' : item.clickableStatus!)}
+              sx={cellSx}
+            >
+              {content}
+            </Box>
+          );
+        }
 
         return (
-          <Box
-            key={card.id}
-            onClick={() => {
-              if (!card.clickableStatus) return;
-              onSelectStatus(isSelected ? 'All' : card.clickableStatus);
-            }}
-            sx={{
-              p: 2,
-              borderRadius: 'var(--radius-lg)',
-              backgroundColor: 'var(--surface-card)',
-              border: `1px solid ${isSelected ? card.border : 'var(--border-structural)'}`,
-              boxShadow: 'var(--shadow-card)',
-              cursor: card.clickableStatus ? 'pointer' : 'default',
-              transition: 'all 0.18s var(--ease-standard)',
-              ...(card.clickableStatus
-                ? {
-                    '&:hover': {
-                      borderColor: card.border,
-                      backgroundColor: 'var(--surface-card-hover)',
-                      transform: 'translateY(-1px)',
-                    },
-                  }
-                : {}),
-            }}
-          >
-            <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
-              <Typography
-                variant="caption"
-                sx={{
-                  color: 'var(--text-secondary)',
-                  fontWeight: 600,
-                  fontSize: '0.78rem',
-                }}
-              >
-                {card.label}
-              </Typography>
-              <Box
-                sx={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: 'var(--radius-sm)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: card.bg,
-                  color: card.fg,
-                  border: `1px solid ${card.border}`,
-                  flexShrink: 0,
-                }}
-              >
-                <Icon size={15} strokeWidth={2.1} />
-              </Box>
-            </Stack>
-
-            <Typography
-              variant="h4"
-              className="tabular-nums"
-              sx={{
-                mt: 1,
-                fontFamily: 'var(--font-display)',
-                fontWeight: 800,
-                fontSize: { xs: '1.4rem', sm: '1.65rem' },
-                lineHeight: 1.15,
-                color: 'var(--text-primary)',
-              }}
-            >
-              {card.value}
-            </Typography>
-
-            <Typography
-              variant="caption"
-              className="tabular-nums"
-              noWrap
-              sx={{
-                display: 'block',
-                mt: 0.45,
-                color: 'var(--text-muted)',
-                fontWeight: 500,
-              }}
-            >
-              {card.sub}
-            </Typography>
+          <Box key={item.id} sx={cellSx}>
+            {content}
           </Box>
         );
       })}

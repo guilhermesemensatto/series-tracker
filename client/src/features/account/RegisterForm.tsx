@@ -1,26 +1,31 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Box, Button, IconButton, InputAdornment, Stack, Tooltip, Typography } from '@mui/material';
+import { Box, Button, Container, IconButton, InputAdornment, Stack, Tooltip, Typography } from '@mui/material';
 import {
   ArrowRight,
   AtSign,
-  Clapperboard,
+  BarChart3,
+  CheckCircle2,
   MailCheck,
   RefreshCw,
+  Search,
   Send,
   ShieldCheck,
   UserPlus,
 } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link, Navigate } from 'react-router';
 import { toast } from 'react-toastify';
 import { AccountApi } from '../../lib/api/agent';
 import type { RegisterResponse } from '../../lib/types/shows';
 import { registerSchema, type RegisterSchema } from '../../lib/schemas/registerSchema';
+import { useAccount } from '../../lib/hooks/useAccount';
 import TextInput from '../../app/shared/components/TextInput';
+import BrandLogo from '../../app/shared/components/BrandLogo';
 import { useI18n } from '../../app/i18n/i18nContext';
 
 export default function RegisterForm() {
+  const { currentUser } = useAccount();
   const { t, lang } = useI18n();
   const [rollingHandle, setRollingHandle] = useState(false);
   const [registered, setRegistered] = useState<RegisterResponse | null>(null);
@@ -56,6 +61,7 @@ export default function RegisterForm() {
   }, [setValue]);
 
   useEffect(() => {
+    if (currentUser) return;
     let active = true;
     AccountApi.suggestHandle()
       .then((res) => {
@@ -67,7 +73,11 @@ export default function RegisterForm() {
     return () => {
       active = false;
     };
-  }, [setValue]);
+  }, [setValue, currentUser]);
+
+  if (currentUser) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   const onSubmit = async (data: RegisterSchema) => {
     try {
@@ -118,8 +128,6 @@ export default function RegisterForm() {
           justifyContent: 'center',
           px: 2,
           py: 5,
-          background:
-            'radial-gradient(ellipse 60% 50% at 50% 10%, var(--brand-secondary-soft) 0%, transparent 65%)',
         }}
       >
         <Box
@@ -137,8 +145,8 @@ export default function RegisterForm() {
         >
           <Box
             sx={{
-              width: 56,
-              height: 56,
+              width: 52,
+              height: 52,
               borderRadius: 'var(--radius-lg)',
               display: 'flex',
               alignItems: 'center',
@@ -148,10 +156,10 @@ export default function RegisterForm() {
               border: '1px solid var(--status-completed-border)',
             }}
           >
-            <MailCheck size={28} />
+            <MailCheck size={26} />
           </Box>
 
-          <Typography variant="h5" sx={{ fontWeight: 800, fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}>
+          <Typography variant="h5" sx={{ fontWeight: 700, fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}>
             {t('verifyPendingTitle')}
           </Typography>
 
@@ -165,16 +173,16 @@ export default function RegisterForm() {
               alignItems: 'center',
               gap: 0.75,
               px: 2,
-              py: 0.85,
+              py: 0.75,
               borderRadius: 'var(--radius-pill)',
               backgroundColor: 'var(--brand-secondary-soft)',
               border: '1px solid var(--brand-secondary-border)',
               color: 'var(--brand-secondary)',
-              fontWeight: 800,
-              fontSize: '0.95rem',
+              fontWeight: 700,
+              fontSize: '0.92rem',
             }}
           >
-            <ShieldCheck size={16} />@{registered.publicHandle}
+            <ShieldCheck size={15} />@{registered.publicHandle}
           </Box>
 
           {devPath && (
@@ -187,7 +195,7 @@ export default function RegisterForm() {
                 borderColor: 'var(--status-paused-border)',
               }}
             >
-              <Typography variant="caption" sx={{ fontWeight: 800, color: 'var(--status-paused-fg)', display: 'block', mb: 0.5 }}>
+              <Typography variant="caption" sx={{ fontWeight: 700, color: 'var(--status-paused-fg)', display: 'block', mb: 0.5 }}>
                 {t('verifyDevBannerTitle')}
               </Typography>
               <Typography variant="caption" sx={{ color: 'var(--text-secondary)', display: 'block', mb: 1.25 }}>
@@ -246,139 +254,184 @@ export default function RegisterForm() {
     );
   }
 
+  const highlights = [
+    { icon: CheckCircle2, label: t('homeFeat1Title'), color: 'var(--status-completed-fg)' },
+    { icon: Search, label: t('homeFeat2Title'), color: 'var(--brand-secondary)' },
+    { icon: BarChart3, label: t('homeFeat3Title'), color: 'var(--brand-primary-text)' },
+  ];
+
   return (
     <Box
       sx={{
         minHeight: 'calc(100vh - var(--navbar-height))',
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'center',
-        px: 2,
-        py: 5,
-        background:
-          'radial-gradient(ellipse 60% 50% at 50% 10%, var(--brand-secondary-soft) 0%, transparent 65%)',
+        py: { xs: 4, md: 6 },
       }}
     >
-      <Box
-        component="form"
-        onSubmit={handleSubmit(onSubmit)}
-        className="dual-cue-card"
-        sx={{
-          width: '100%',
-          maxWidth: 450,
-          p: { xs: 3, sm: 4 },
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 2.25,
-        }}
-      >
-        <Stack spacing={1} sx={{ alignItems: "center", textAlign: "center", mb: 0.5 }}>
-          <Box
-            sx={{
-              width: 48,
-              height: 48,
-              borderRadius: 'var(--radius-md)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: 'var(--brand-primary)',
-              color: 'var(--brand-primary-fg)',
-              boxShadow: '0 8px 22px var(--brand-primary-soft)',
-              mb: 0.5,
-            }}
-          >
-            <Clapperboard size={24} />
-          </Box>
-          <Typography
-            variant="h5"
-            sx={{ fontFamily: 'var(--font-display)', fontWeight: 800, color: 'var(--text-primary)' }}
-          >
-            {t('registerTitle')}
-          </Typography>
-          <Typography variant="body2" sx={{ color: 'var(--text-secondary)' }}>
-            {t('registerSubtitle')}
-          </Typography>
-        </Stack>
-
-        <TextInput label={t('loginEmail')} control={control} name="email" />
-        <TextInput label={t('registerName')} control={control} name="displayName" />
-
-        {/* Auto-Generated Anonymous Community Handle Field */}
-        <Box>
-          <TextInput
-            label={t('registerHandleLabel')}
-            control={control}
-            name="publicHandle"
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <AtSign size={16} style={{ color: 'var(--brand-secondary)' }} />
-                  </InputAdornment>
-                ),
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <Tooltip title={t('registerHandleRoll')} arrow>
-                      <IconButton
-                        size="small"
-                        onClick={rollAnonymousHandle}
-                        disabled={rollingHandle}
-                        aria-label={t('registerHandleRoll')}
-                        sx={{ color: 'var(--brand-secondary)' }}
-                      >
-                        <RefreshCw size={15} />
-                      </IconButton>
-                    </Tooltip>
-                  </InputAdornment>
-                ),
-              },
-            }}
-          />
-          <Typography variant="caption" sx={{ color: 'var(--text-muted)', display: 'block', mt: 0.5, ml: 0.5 }}>
-            {t('registerHandleHelper')}
-          </Typography>
-        </Box>
-
-        <TextInput label={t('loginPassword')} type="password" control={control} name="password" />
-
-        <Button
-          type="submit"
-          disabled={!isValid || isSubmitting}
-          variant="contained"
-          size="large"
-          startIcon={<UserPlus size={17} />}
+      <Container maxWidth="lg" sx={{ px: { xs: 2, sm: 3 } }}>
+        <Box
           sx={{
-            mt: 0.5,
-            py: 1.25,
-            backgroundColor: 'var(--brand-primary)',
-            color: 'var(--brand-primary-fg)',
-            '&:hover': { backgroundColor: 'var(--brand-primary-hover)' },
-            '&.Mui-disabled': {
-              backgroundColor: 'var(--surface-subblock)',
-              color: 'var(--text-muted)',
-              border: '1px solid var(--border-structural)',
-            },
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
+            gap: { xs: 3, md: 6 },
+            alignItems: 'center',
+            maxWidth: 980,
+            mx: 'auto',
           }}
         >
-          {t('registerSubmit')}
-        </Button>
+          {/* Left Editorial Column (Desktop) */}
+          <Box sx={{ display: { xs: 'none', md: 'block' }, pr: 2 }}>
+            <BrandLogo size="lg" />
 
-        <Typography variant="body2" sx={{ textAlign: "center", color: 'var(--text-secondary)', mt: 0.5 }}>
-          {t('registerHasAccount')}{' '}
+            <Typography
+              variant="h3"
+              sx={{
+                mt: 3,
+                fontFamily: 'var(--font-display)',
+                fontWeight: 700,
+                fontSize: '2.05rem',
+                lineHeight: 1.14,
+                letterSpacing: '-0.03em',
+                color: 'var(--text-primary)',
+                textWrap: 'balance',
+              }}
+            >
+              {t('homeFeaturesHeading')}
+            </Typography>
+
+            <Typography variant="body1" sx={{ mt: 1.5, color: 'var(--text-secondary)', lineHeight: 1.65, maxWidth: 440 }}>
+              {t('homeHeroSubtitle')}
+            </Typography>
+
+            <Stack spacing={1.35} sx={{ mt: 3.5, pt: 3, borderTop: '1px solid var(--border-subtle)' }}>
+              {highlights.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Stack key={item.label} direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
+                    <Icon size={16} style={{ color: item.color, flexShrink: 0 }} />
+                    <Typography variant="body2" sx={{ color: 'var(--text-secondary)', fontWeight: 500 }}>
+                      {item.label}
+                    </Typography>
+                  </Stack>
+                );
+              })}
+            </Stack>
+          </Box>
+
+          {/* Right Form Card */}
           <Box
-            component={Link}
-            to="/login"
+            component="form"
+            onSubmit={handleSubmit(onSubmit)}
+            className="dual-cue-card"
             sx={{
-              color: 'var(--brand-secondary)',
-              fontWeight: 700,
-              textDecoration: 'none',
-              '&:hover': { textDecoration: 'underline' },
+              width: '100%',
+              maxWidth: { xs: 460, md: 'none' },
+              mx: 'auto',
+              p: { xs: 3, sm: 4 },
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 2.15,
             }}
           >
-            {t('registerSignInLink')}
+            <Box>
+              <Box sx={{ display: { xs: 'inline-flex', md: 'none' }, mb: 2 }}>
+                <BrandLogo size="sm" />
+              </Box>
+              <Typography
+                variant="h5"
+                component="h1"
+                sx={{ fontFamily: 'var(--font-display)', fontWeight: 700, color: 'var(--text-primary)' }}
+              >
+                {t('registerTitle')}
+              </Typography>
+              <Typography variant="body2" sx={{ color: 'var(--text-secondary)', mt: 0.45 }}>
+                {t('registerSubtitle')}
+              </Typography>
+            </Box>
+
+            <TextInput label={t('loginEmail')} control={control} name="email" />
+            <TextInput label={t('registerName')} control={control} name="displayName" />
+
+            {/* Auto-Generated Anonymous Community Handle Field (explicit shrink prevents border-notch clash) */}
+            <Box>
+              <TextInput
+                label={t('registerHandleLabel')}
+                control={control}
+                name="publicHandle"
+                slotProps={{
+                  inputLabel: { shrink: true },
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <AtSign size={15} style={{ color: 'var(--brand-secondary)' }} />
+                      </InputAdornment>
+                    ),
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <Tooltip title={t('registerHandleRoll')} arrow>
+                          <IconButton
+                            size="small"
+                            onClick={rollAnonymousHandle}
+                            disabled={rollingHandle}
+                            aria-label={t('registerHandleRoll')}
+                            sx={{ color: 'var(--brand-secondary)' }}
+                          >
+                            <RefreshCw size={15} />
+                          </IconButton>
+                        </Tooltip>
+                      </InputAdornment>
+                    ),
+                  },
+                }}
+              />
+              <Typography variant="caption" sx={{ color: 'var(--text-muted)', display: 'block', mt: 0.55, ml: 0.25 }}>
+                {t('registerHandleHelper')}
+              </Typography>
+            </Box>
+
+            <TextInput label={t('loginPassword')} type="password" control={control} name="password" />
+
+            <Button
+              type="submit"
+              disabled={!isValid || isSubmitting}
+              variant="contained"
+              size="large"
+              startIcon={<UserPlus size={17} />}
+              sx={{
+                mt: 0.5,
+                py: 1.2,
+                backgroundColor: 'var(--brand-primary)',
+                color: 'var(--brand-primary-fg)',
+                '&:hover': { backgroundColor: 'var(--brand-primary-hover)' },
+                '&.Mui-disabled': {
+                  backgroundColor: 'var(--brand-primary)',
+                  color: 'var(--brand-primary-fg)',
+                  opacity: 0.48,
+                },
+              }}
+            >
+              {t('registerSubmit')}
+            </Button>
+
+            <Typography variant="body2" sx={{ color: 'var(--text-secondary)', mt: 0.25 }}>
+              {t('registerHasAccount')}{' '}
+              <Box
+                component={Link}
+                to="/login"
+                sx={{
+                  color: 'var(--brand-secondary)',
+                  fontWeight: 600,
+                  textDecoration: 'none',
+                  '&:hover': { textDecoration: 'underline' },
+                }}
+              >
+                {t('registerSignInLink')}
+              </Box>
+            </Typography>
           </Box>
-        </Typography>
-      </Box>
+        </Box>
+      </Container>
     </Box>
   );
 }

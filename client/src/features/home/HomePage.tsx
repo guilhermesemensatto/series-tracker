@@ -3,13 +3,12 @@ import {
   ArrowRight,
   BarChart3,
   CheckCircle2,
-  Clapperboard,
   Search,
-  Sparkles,
   Star,
 } from 'lucide-react';
 import { Link } from 'react-router';
 import ThemeLanguageControls from '../../app/layout/ThemeLanguageControls';
+import BrandLogo from '../../app/shared/components/BrandLogo';
 import { useI18n } from '../../app/i18n/i18nContext';
 import { useAccount } from '../../lib/hooks/useAccount';
 
@@ -20,7 +19,6 @@ const SHOWCASE_POSTERS = [
     poster: 'https://image.tmdb.org/t/p/w500/ztkUQFLlC19CCMYHW9o1zWhJRNq.jpg',
     statusKey: 'statusCompleted' as const,
     statusColor: 'var(--status-completed-fg)',
-    statusBorder: 'var(--status-completed-border)',
     progress: '62/62',
     pct: 100,
     rating: '5.0',
@@ -31,7 +29,6 @@ const SHOWCASE_POSTERS = [
     poster: 'https://image.tmdb.org/t/p/w500/2zmTngn1tYC1AvfnrFLhxeD82hz.jpg',
     statusKey: 'statusWatching' as const,
     statusColor: 'var(--status-watching-fg)',
-    statusBorder: 'var(--status-watching-border)',
     progress: '32/40',
     pct: 80,
     rating: '4.5',
@@ -42,7 +39,6 @@ const SHOWCASE_POSTERS = [
     poster: 'https://image.tmdb.org/t/p/w500/fC2HDm5t0kHl7mTm7jxMR31b7by.jpg',
     statusKey: 'statusCompleted' as const,
     statusColor: 'var(--status-completed-fg)',
-    statusBorder: 'var(--status-completed-border)',
     progress: '63/63',
     pct: 100,
     rating: '5.0',
@@ -53,7 +49,6 @@ const SHOWCASE_POSTERS = [
     poster: 'https://image.tmdb.org/t/p/w500/gdIrmf2DdY5mgN6ycVP0XlzKzbE.jpg',
     statusKey: 'statusPlanToWatch' as const,
     statusColor: 'var(--status-plan-fg)',
-    statusBorder: 'var(--status-plan-border)',
     progress: '14/71',
     pct: 20,
     rating: '4.0',
@@ -71,7 +66,6 @@ export default function HomePage() {
       desc: t('homeFeat1Desc'),
       fg: 'var(--status-completed-fg)',
       bg: 'var(--status-completed-bg)',
-      border: 'var(--status-completed-border)',
     },
     {
       icon: Search,
@@ -79,7 +73,6 @@ export default function HomePage() {
       desc: t('homeFeat2Desc'),
       fg: 'var(--brand-secondary)',
       bg: 'var(--brand-secondary-soft)',
-      border: 'var(--brand-secondary-border)',
     },
     {
       icon: BarChart3,
@@ -87,7 +80,6 @@ export default function HomePage() {
       desc: t('homeFeat3Desc'),
       fg: 'var(--brand-primary-text)',
       bg: 'var(--brand-primary-soft)',
-      border: 'var(--brand-primary-border)',
     },
   ];
 
@@ -103,7 +95,7 @@ export default function HomePage() {
         overflowX: 'hidden',
       }}
     >
-      {/* Unified Landing Header with Easy-Access Theme, Palette & Language Controls */}
+      {/* Clean Sticky Header — Zero Overflow on 390px Mobile */}
       <Box
         component="header"
         sx={{
@@ -115,40 +107,21 @@ export default function HomePage() {
           borderBottom: '1px solid var(--border-structural)',
         }}
       >
-        <Container maxWidth="xl">
+        <Container maxWidth="xl" sx={{ px: { xs: 1.75, sm: 3 } }}>
           <Stack
             direction="row"
-            sx={{ alignItems: "center", justifyContent: "space-between", height: 'var(--navbar-height)' }}
+            sx={{ alignItems: 'center', justifyContent: 'space-between', height: 'var(--navbar-height)', gap: 1 }}
           >
-            <Stack direction="row" spacing={1.25} sx={{ alignItems: "center" }}>
-              <Box
-                sx={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 'var(--radius-sm)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: 'var(--brand-primary)',
-                  color: 'var(--brand-primary-fg)',
-                }}
-              >
-                <Clapperboard size={18} strokeWidth={2.2} />
-              </Box>
-              <Typography
-                variant="h6"
-                sx={{
-                  fontFamily: 'var(--font-display)',
-                  fontWeight: 800,
-                  letterSpacing: '-0.025em',
-                  color: 'var(--text-primary)',
-                }}
-              >
-                {t('brandName')}
-              </Typography>
-            </Stack>
+            <Box
+              component={Link}
+              to={currentUser ? '/dashboard' : '/'}
+              aria-label={t('brandName')}
+              sx={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}
+            >
+              <BrandLogo size="md" />
+            </Box>
 
-            <Stack direction="row" spacing={{ xs: 1, sm: 1.5 }} sx={{ alignItems: "center" }}>
+            <Stack direction="row" spacing={{ xs: 0.75, sm: 1.25 }} sx={{ alignItems: 'center', flexShrink: 0 }}>
               <Button
                 href="#features"
                 size="small"
@@ -169,18 +142,25 @@ export default function HomePage() {
                   to="/dashboard"
                   variant="contained"
                   size="small"
-                  endIcon={<ArrowRight size={15} />}
+                  endIcon={<ArrowRight size={14} />}
                   sx={{
-                    px: 2,
+                    px: { xs: 1.25, sm: 1.85 },
+                    fontSize: { xs: '0.76rem', sm: '0.82rem' },
+                    whiteSpace: 'nowrap',
                     backgroundColor: 'var(--brand-primary)',
                     color: 'var(--brand-primary-fg)',
                     '&:hover': { backgroundColor: 'var(--brand-primary-hover)' },
                   }}
                 >
-                  {t('navLibrary')}
+                  <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+                    {t('navLibrary')}
+                  </Box>
+                  <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>
+                    {t('navLibrary').split(' ').pop()}
+                  </Box>
                 </Button>
               ) : (
-                <Stack direction="row" spacing={1}>
+                <Stack direction="row" spacing={0.75}>
                   <Button
                     component={Link}
                     to="/login"
@@ -190,7 +170,8 @@ export default function HomePage() {
                       color: 'var(--text-primary)',
                       backgroundColor: 'var(--surface-subblock)',
                       border: '1px solid var(--border-structural)',
-                      px: 1.75,
+                      px: 1.65,
+                      whiteSpace: 'nowrap',
                       '&:hover': { borderColor: 'var(--border-strong)' },
                     }}
                   >
@@ -202,7 +183,9 @@ export default function HomePage() {
                     variant="contained"
                     size="small"
                     sx={{
-                      px: 2,
+                      px: { xs: 1.35, sm: 1.85 },
+                      fontSize: { xs: '0.78rem', sm: '0.82rem' },
+                      whiteSpace: 'nowrap',
                       backgroundColor: 'var(--brand-primary)',
                       color: 'var(--brand-primary-fg)',
                       '&:hover': { backgroundColor: 'var(--brand-primary-hover)' },
@@ -217,49 +200,43 @@ export default function HomePage() {
         </Container>
       </Box>
 
-      {/* Hero Section */}
+      {/* Editorial Hero Section — Calibrated so Showcase fits comfortably above the 900px fold */}
       <Box
         sx={{
           position: 'relative',
-          pt: { xs: 7, md: 10 },
-          pb: { xs: 7, md: 9 },
+          pt: { xs: 4, md: 5.25 },
+          pb: { xs: 5, md: 6.5 },
           background:
-            'radial-gradient(ellipse 65% 50% at 50% 0%, var(--brand-primary-soft) 0%, transparent 70%)',
+            'radial-gradient(ellipse 60% 42% at 50% 0%, var(--brand-primary-soft) 0%, transparent 72%)',
         }}
       >
-        <Container maxWidth="lg" sx={{ textAlign: 'center' }}>
-          <Box
+        <Container maxWidth="lg" sx={{ textAlign: 'center', px: { xs: 2, sm: 3 } }}>
+          <Typography
+            variant="caption"
             sx={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 0.85,
-              px: 1.75,
-              py: 0.65,
-              mb: 3,
-              borderRadius: 'var(--radius-pill)',
-              backgroundColor: 'var(--surface-card)',
-              border: '1px solid var(--brand-secondary-border)',
+              display: 'inline-block',
+              mb: 1.5,
               color: 'var(--brand-secondary)',
               fontSize: '0.72rem',
-              fontWeight: 800,
-              letterSpacing: '0.09em',
+              fontWeight: 700,
+              letterSpacing: '0.12em',
+              textTransform: 'uppercase',
             }}
           >
-            <Sparkles size={13} />
             {t('homeBadge')}
-          </Box>
+          </Typography>
 
           <Typography
             variant="h1"
             component="h1"
             sx={{
               fontFamily: 'var(--font-display)',
-              fontWeight: 800,
-              fontSize: { xs: '2.25rem', sm: '3.25rem', md: '4rem' },
-              lineHeight: 1.08,
-              letterSpacing: '-0.035em',
+              fontWeight: 700,
+              fontSize: { xs: '2rem', sm: '2.75rem', md: '3.2rem' },
+              lineHeight: 1.09,
+              letterSpacing: '-0.03em',
               color: 'var(--text-primary)',
-              maxWidth: 840,
+              maxWidth: 760,
               mx: 'auto',
             }}
           >
@@ -270,15 +247,14 @@ export default function HomePage() {
           </Typography>
 
           <Typography
-            variant="h6"
+            variant="body1"
             sx={{
-              mt: 2.5,
-              mb: 4.5,
-              maxWidth: 660,
+              mt: 1.75,
+              mb: 3,
+              maxWidth: 600,
               mx: 'auto',
-              fontWeight: 400,
-              fontSize: { xs: '1rem', md: '1.14rem' },
-              lineHeight: 1.65,
+              fontSize: { xs: '0.95rem', md: '1.04rem' },
+              lineHeight: 1.6,
               color: 'var(--text-secondary)',
             }}
           >
@@ -287,7 +263,8 @@ export default function HomePage() {
 
           <Stack
             direction={{ xs: 'column', sm: 'row' }}
-            spacing={1.5} sx={{ justifyContent: "center", alignItems: "center" }}
+            spacing={1.25}
+            sx={{ justifyContent: 'center', alignItems: 'center' }}
           >
             {currentUser ? (
               <Button
@@ -295,12 +272,12 @@ export default function HomePage() {
                 to="/dashboard"
                 variant="contained"
                 size="large"
-                endIcon={<ArrowRight size={18} />}
+                endIcon={<ArrowRight size={17} />}
                 sx={{
-                  px: 4,
-                  py: 1.45,
+                  px: 3.5,
+                  py: 1.2,
                   borderRadius: 'var(--radius-md)',
-                  fontSize: '1rem',
+                  fontSize: '0.95rem',
                   backgroundColor: 'var(--brand-primary)',
                   color: 'var(--brand-primary-fg)',
                   '&:hover': { backgroundColor: 'var(--brand-primary-hover)' },
@@ -315,12 +292,13 @@ export default function HomePage() {
                   to="/register"
                   variant="contained"
                   size="large"
-                  endIcon={<ArrowRight size={18} />}
+                  endIcon={<ArrowRight size={17} />}
                   sx={{
-                    px: 4,
-                    py: 1.45,
+                    width: { xs: '100%', sm: 'auto' },
+                    px: 3.5,
+                    py: 1.2,
                     borderRadius: 'var(--radius-md)',
-                    fontSize: '1rem',
+                    fontSize: '0.95rem',
                     backgroundColor: 'var(--brand-primary)',
                     color: 'var(--brand-primary-fg)',
                     '&:hover': { backgroundColor: 'var(--brand-primary-hover)' },
@@ -334,10 +312,11 @@ export default function HomePage() {
                   variant="outlined"
                   size="large"
                   sx={{
-                    px: 3.5,
-                    py: 1.45,
+                    width: { xs: '100%', sm: 'auto' },
+                    px: 3,
+                    py: 1.2,
                     borderRadius: 'var(--radius-md)',
-                    fontSize: '1rem',
+                    fontSize: '0.95rem',
                     borderColor: 'var(--border-strong)',
                     backgroundColor: 'var(--surface-card)',
                     color: 'var(--text-primary)',
@@ -350,131 +329,146 @@ export default function HomePage() {
             )}
           </Stack>
 
-          {/* Clean 4-Poster Cinematic Preview Grid (Strict 2:3, Zero Clipped Badges) */}
+          {/* Clean 4-Poster Editorial Showcase (Mirrors PosterCard discipline, fits above fold) */}
           <Box
-            className="dual-cue-card"
             sx={{
-              mt: { xs: 6, md: 8 },
-              p: { xs: 2, sm: 3 },
+              mt: { xs: 4, md: 5 },
+              maxWidth: 960,
+              mx: 'auto',
+              display: 'grid',
+              gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))' },
+              gap: { xs: 1.5, sm: 2 },
               textAlign: 'left',
             }}
           >
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
-                gap: 2.25,
-              }}
-            >
-              {SHOWCASE_POSTERS.map((item) => (
-                <Box
-                  key={item.title}
-                  sx={{
-                    borderRadius: 'var(--radius-md)',
-                    overflow: 'hidden',
-                    backgroundColor: 'var(--surface-subblock)',
-                    border: '1px solid var(--border-structural)',
-                  }}
-                >
-                  <Box sx={{ position: 'relative', width: '100%', aspectRatio: '2 / 3', overflow: 'hidden' }}>
-                    <img
-                      src={item.poster}
-                      alt={item.title}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                    />
+            {SHOWCASE_POSTERS.map((item) => (
+              <Box
+                key={item.title}
+                className="dual-cue-card"
+                sx={{
+                  overflow: 'hidden',
+                  transition: 'transform var(--duration-base) var(--ease-standard), border-color var(--duration-fast) ease',
+                  '&:hover': {
+                    transform: 'translateY(-2px)',
+                    borderColor: 'var(--border-strong)',
+                  },
+                }}
+              >
+                <Box sx={{ position: 'relative', width: '100%', aspectRatio: '2 / 3', overflow: 'hidden', backgroundColor: 'var(--surface-subblock)' }}>
+                  <img
+                    src={item.poster}
+                    alt={item.title}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  />
+
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      pt: 4,
+                      pb: 1,
+                      px: 1,
+                      background: 'var(--scrim-poster-bottom)',
+                      display: 'flex',
+                      alignItems: 'flex-end',
+                      justifyContent: 'space-between',
+                    }}
+                  >
                     <Box
+                      className="tabular-nums"
                       sx={{
-                        position: 'absolute',
-                        top: 8,
-                        left: 8,
-                        px: 0.9,
-                        py: 0.35,
-                        borderRadius: 'var(--radius-pill)',
-                        backgroundColor: 'var(--scrim-poster-top)',
-                        border: `1px solid ${item.statusBorder}`,
-                        color: '#f8fafc',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 0.3,
+                        px: 0.65,
+                        py: 0.18,
+                        borderRadius: 'var(--radius-xs)',
+                        backgroundColor: 'rgba(14, 16, 22, 0.84)',
+                        border: '1px solid rgba(245, 184, 65, 0.45)',
+                        color: 'var(--accent-rating)',
                         fontSize: '0.67rem',
                         fontWeight: 700,
                       }}
                     >
-                      {t(item.statusKey)}
-                    </Box>
-
-                    <Box
-                      className="tabular-nums"
-                      sx={{
-                        position: 'absolute',
-                        top: 8,
-                        right: 8,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 0.35,
-                        px: 0.75,
-                        py: 0.3,
-                        borderRadius: 'var(--radius-xs)',
-                        backgroundColor: 'var(--scrim-poster-top)',
-                        border: '1px solid rgba(251, 191, 36, 0.45)',
-                        color: 'var(--accent-rating)',
-                        fontSize: '0.68rem',
-                        fontWeight: 800,
-                      }}
-                    >
-                      <Star size={10} fill="currentColor" />
+                      <Star size={9} fill="currentColor" />
                       {item.rating}
                     </Box>
 
-                    <Box
-                      sx={{
-                        position: 'absolute',
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        height: 4,
-                        backgroundColor: 'rgba(255,255,255,0.2)',
-                      }}
+                    <Typography
+                      variant="caption"
+                      className="tabular-nums"
+                      sx={{ fontSize: '0.7rem', fontWeight: 700, color: '#f4f2ee' }}
                     >
-                      <Box
-                        sx={{
-                          height: '100%',
-                          width: `${item.pct}%`,
-                          backgroundColor: item.statusColor,
-                        }}
-                      />
-                    </Box>
+                      {item.progress}
+                    </Typography>
                   </Box>
 
-                  <Box sx={{ p: 1.25 }}>
-                    <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "center" }}>
-                      <Typography variant="body2" noWrap sx={{ fontWeight: 700, color: 'var(--text-primary)' }}>
-                        {item.title}
-                      </Typography>
-                      <Typography variant="caption" className="tabular-nums" sx={{ fontWeight: 700, color: 'var(--text-secondary)' }}>
-                        {item.progress}
-                      </Typography>
-                    </Stack>
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: 3,
+                      backgroundColor: 'rgba(255,255,255,0.2)',
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        height: '100%',
+                        width: `${item.pct}%`,
+                        backgroundColor: item.statusColor,
+                      }}
+                    />
                   </Box>
                 </Box>
-              ))}
-            </Box>
+
+                <Box sx={{ px: 1.15, py: 1 }}>
+                  <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
+                    <Typography variant="body2" noWrap sx={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '0.84rem', color: 'var(--text-primary)' }}>
+                      {item.title}
+                    </Typography>
+                    <Typography variant="caption" className="tabular-nums" sx={{ color: 'var(--text-muted)', fontSize: '0.68rem', flexShrink: 0 }}>
+                      {item.year}
+                    </Typography>
+                  </Stack>
+                  <Typography variant="caption" sx={{ display: 'block', mt: 0.25, fontWeight: 600, fontSize: '0.72rem', color: item.statusColor }}>
+                    {t(item.statusKey)}
+                  </Typography>
+                </Box>
+              </Box>
+            ))}
           </Box>
         </Container>
       </Box>
 
       {/* Features Section */}
-      <Box id="features" sx={{ py: { xs: 7, md: 9 }, borderTop: '1px solid var(--border-subtle)' }}>
-        <Container maxWidth="lg">
-          <Box sx={{ textAlign: 'center', mb: 5 }}>
+      <Box id="features" sx={{ py: { xs: 6, md: 7.5 }, borderTop: '1px solid var(--border-subtle)' }}>
+        <Container maxWidth="lg" sx={{ px: { xs: 2, sm: 3 } }}>
+          <Box sx={{ textAlign: 'center', mb: 4.5 }}>
             <Typography
               variant="h4"
               sx={{
                 fontFamily: 'var(--font-display)',
-                fontWeight: 800,
+                fontWeight: 700,
+                fontSize: { xs: '1.55rem', md: '2rem' },
                 color: 'var(--text-primary)',
               }}
             >
               {t('homeFeaturesHeading')}
             </Typography>
-            <Typography variant="body1" sx={{ color: 'var(--text-secondary)', mt: 1, maxWidth: 620, mx: 'auto' }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: 'var(--text-secondary)',
+                mt: 1,
+                maxWidth: 560,
+                mx: 'auto',
+                textWrap: 'balance',
+              }}
+            >
               {t('homeFeaturesSub')}
             </Typography>
           </Box>
@@ -483,32 +477,31 @@ export default function HomePage() {
             sx={{
               display: 'grid',
               gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
-              gap: 2.5,
+              gap: 2.25,
             }}
           >
             {features.map((feat) => {
               const Icon = feat.icon;
               return (
-                <Box key={feat.title} className="dual-cue-card" sx={{ p: 3 }}>
+                <Box key={feat.title} className="dual-cue-card" sx={{ p: 2.75 }}>
                   <Box
                     sx={{
-                      width: 44,
-                      height: 44,
+                      width: 40,
+                      height: 40,
                       borderRadius: 'var(--radius-md)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       backgroundColor: feat.bg,
                       color: feat.fg,
-                      border: `1px solid ${feat.border}`,
-                      mb: 2,
+                      mb: 1.75,
                     }}
                   >
-                    <Icon size={22} />
+                    <Icon size={20} />
                   </Box>
                   <Typography
                     variant="h6"
-                    sx={{ fontFamily: 'var(--font-display)', fontWeight: 700, color: 'var(--text-primary)', mb: 1 }}
+                    sx={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1.05rem', color: 'var(--text-primary)', mb: 0.85 }}
                   >
                     {feat.title}
                   </Typography>
@@ -523,15 +516,16 @@ export default function HomePage() {
       </Box>
 
       {/* Final CTA & Footer */}
-      <Box sx={{ mt: 'auto', pt: 4, pb: 5, borderTop: '1px solid var(--border-structural)', backgroundColor: 'var(--surface-card)' }}>
-        <Container maxWidth="lg" sx={{ textAlign: 'center' }}>
+      <Box sx={{ mt: 'auto', pt: 4.5, pb: 4.5, borderTop: '1px solid var(--border-structural)', backgroundColor: 'var(--surface-card)' }}>
+        <Container maxWidth="lg" sx={{ textAlign: 'center', px: { xs: 2, sm: 3 } }}>
           <Typography
             variant="h4"
             sx={{
               fontFamily: 'var(--font-display)',
-              fontWeight: 800,
+              fontWeight: 700,
+              fontSize: { xs: '1.45rem', md: '1.85rem' },
               color: 'var(--text-primary)',
-              mb: 2.5,
+              mb: 2.25,
             }}
           >
             {t('homeFinalTitle')}
@@ -541,10 +535,10 @@ export default function HomePage() {
             to={currentUser ? '/dashboard' : '/register'}
             variant="contained"
             size="large"
-            endIcon={<ArrowRight size={18} />}
+            endIcon={<ArrowRight size={17} />}
             sx={{
-              px: 4,
-              py: 1.35,
+              px: 3.5,
+              py: 1.2,
               borderRadius: 'var(--radius-md)',
               backgroundColor: 'var(--brand-primary)',
               color: 'var(--brand-primary-fg)',
@@ -553,7 +547,7 @@ export default function HomePage() {
           >
             {currentUser ? t('homeCtaDashboard') : t('homeFinalCta')}
           </Button>
-          <Typography variant="caption" sx={{ display: 'block', mt: 4, color: 'var(--text-muted)' }}>
+          <Typography variant="caption" sx={{ display: 'block', mt: 3.5, color: 'var(--text-muted)', textWrap: 'balance' }}>
             © {new Date().getFullYear()} {t('homeFooter')}
           </Typography>
         </Container>

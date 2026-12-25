@@ -97,11 +97,20 @@ export default function QuickAddModal({ open, onClose, trackedShows, onAdded }: 
       onClose={handleClose}
       fullWidth
       maxWidth="sm"
+      transitionDuration={{ enter: 150, exit: 120 }}
       slotProps={{
         backdrop: {
           sx: {
             backgroundColor: 'var(--surface-overlay)',
-            backdropFilter: 'blur(6px)',
+            backdropFilter: 'blur(8px)',
+          },
+        },
+        paper: {
+          sx: {
+            backgroundColor: 'var(--surface-card)',
+            backgroundImage: 'none',
+            border: '1px solid var(--border-strong)',
+            boxShadow: 'var(--shadow-elevated)',
           },
         },
       }}
@@ -117,7 +126,7 @@ export default function QuickAddModal({ open, onClose, trackedShows, onAdded }: 
         }}
       >
         <Box>
-          <Typography variant="h6" sx={{ fontWeight: 800, color: 'var(--text-primary)' }}>
+          <Typography variant="h6" sx={{ fontWeight: 700, color: 'var(--text-primary)' }}>
             {t('addModalTitle')}
           </Typography>
           <Typography variant="body2" sx={{ color: 'var(--text-secondary)', mt: 0.25 }}>
@@ -147,7 +156,8 @@ export default function QuickAddModal({ open, onClose, trackedShows, onAdded }: 
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('addModalPlaceholder')}
-          size="medium"
+          size="small"
+          sx={{ '& .MuiOutlinedInput-root': { height: 42 } }}
           slotProps={{
             input: {
               startAdornment: (

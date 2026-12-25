@@ -6,6 +6,7 @@ import {
   DataZoomComponent,
   GridComponent,
   LegendComponent,
+  TitleComponent,
   TooltipComponent,
 } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
@@ -16,6 +17,7 @@ echarts.use([
   LineChart,
   PieChart,
   GridComponent,
+  TitleComponent,
   TooltipComponent,
   LegendComponent,
   DataZoomComponent,
@@ -57,7 +59,13 @@ export default function EChartBox({ option, height = 260 }: EChartBoxProps) {
 
   useEffect(() => {
     if (!instanceRef.current) return;
-    instanceRef.current.setOption(option, { notMerge: true });
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const finalOption = prefersReduced
+      ? { ...option, animation: false }
+      : option;
+    instanceRef.current.setOption(finalOption, { notMerge: true });
   }, [option]);
 
   return <Box ref={containerRef} sx={{ width: '100%', height }} />;

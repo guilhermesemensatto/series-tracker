@@ -31,7 +31,7 @@ export interface DashboardFilterState {
   search: string;
   status: UserShowStatus | 'All';
   mediaType: MediaType | 'all';
-  tmdbStatus: string; // 'all' | 'Returning Series' | 'Ended' | 'Canceled' | 'Released'
+  tmdbStatus: string;
   genres: string[];
   favoritesOnly: boolean;
   ratedOnly: boolean;
@@ -56,7 +56,7 @@ export default function DashboardFilters({
   const { t, translateStatus, translateTmdbStatus, translateGenre } = useI18n();
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
-  // Live counts per user status (respecting search & advanced filters except status itself)
+  // Live counts per user status
   const statusCounts: Record<string, number> = { All: shows.length };
   USER_STATUS_ORDER.forEach((st) => {
     statusCounts[st] = shows.filter((s) => s.userStatus === st).length;
@@ -71,7 +71,6 @@ export default function DashboardFilters({
     .sort((a, b) => b[1] - a[1])
     .slice(0, 14);
 
-  // Unique TMDB states present in library
   const availableTmdbStates = Array.from(new Set(shows.map((s) => s.status).filter(Boolean)));
 
   const advancedActiveCount =
@@ -89,7 +88,7 @@ export default function DashboardFilters({
     onChange({ ...filters, genres: nextGenres });
   };
 
-  // Build removable active filter chips
+  // Removable active filter chips (shown conditionally only when filters are active)
   const activeChips: { key: string; label: string; onRemove: () => void }[] = [];
   if (filters.search.trim()) {
     activeChips.push({
@@ -142,11 +141,12 @@ export default function DashboardFilters({
   });
 
   return (
-    <Box className="dual-cue-card" sx={{ p: { xs: 1.75, sm: 2.25 }, mb: 3 }}>
-      {/* Row 1: Search + Advanced Filters Toggle + Sort */}
+    <Box className="dual-cue-card" sx={{ p: { xs: 1.25, sm: 1.5 }, mb: { xs: 2, md: 2.5 } }}>
+      {/* Row 1: Search + Advanced Filters Trigger + Sort */}
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
-        spacing={1.25} sx={{ alignItems: { xs: 'stretch', sm: 'center' } }}
+        spacing={1}
+        sx={{ alignItems: { xs: 'stretch', sm: 'center' } }}
       >
         <TextField
           size="small"
@@ -154,17 +154,24 @@ export default function DashboardFilters({
           value={filters.search}
           onChange={(e) => onChange({ ...filters, search: e.target.value })}
           placeholder={t('filterSearchPlaceholder')}
+          sx={{
+            '& .MuiOutlinedInput-root': {
+              height: 38,
+              fontSize: '0.86rem',
+            },
+          }}
           slotProps={{
             input: {
               startAdornment: (
                 <InputAdornment position="start">
-                  <Search size={16} style={{ color: 'var(--text-muted)' }} />
+                  <Search size={15} style={{ color: 'var(--text-muted)' }} />
                 </InputAdornment>
               ),
               endAdornment: filters.search ? (
                 <InputAdornment position="end">
                   <IconButton
                     size="small"
+                    aria-label={t('filterClearAll')}
                     onClick={() => onChange({ ...filters, search: '' })}
                     sx={{ color: 'var(--text-secondary)' }}
                   >
@@ -177,16 +184,18 @@ export default function DashboardFilters({
         />
 
         <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
-          {/* Collapsible Advanced Filters Trigger (Progressive Disclosure) */}
+          {/* Collapsible Advanced Filters (Progressive Disclosure) */}
           <Button
             variant="outlined"
             size="small"
             onClick={() => setAdvancedOpen((prev) => !prev)}
-            startIcon={<SlidersHorizontal size={15} />}
+            startIcon={<SlidersHorizontal size={14} />}
             sx={{
-              height: 40,
-              px: 1.75,
+              height: 38,
+              px: 1.5,
+              flex: { xs: '0 0 auto', sm: 'none' },
               whiteSpace: 'nowrap',
+              fontSize: '0.82rem',
               borderColor:
                 advancedOpen || advancedActiveCount > 0
                   ? 'var(--brand-secondary-border)'
@@ -211,12 +220,12 @@ export default function DashboardFilters({
                 component="span"
                 className="tabular-nums"
                 sx={{
-                  ml: 0.85,
-                  px: 0.75,
-                  py: 0.1,
+                  ml: 0.75,
+                  px: 0.65,
+                  py: 0.08,
                   borderRadius: 'var(--radius-pill)',
-                  fontSize: '0.72rem',
-                  fontWeight: 800,
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
                   backgroundColor: 'var(--brand-secondary)',
                   color: 'var(--brand-secondary-fg)',
                 }}
@@ -233,16 +242,17 @@ export default function DashboardFilters({
             onChange={(e) => onChange({ ...filters, sortBy: e.target.value as SortOption })}
             aria-label={t('filterSortLabel')}
             startAdornment={
-              <ArrowUpDown size={14} style={{ marginRight: 8, color: 'var(--text-muted)', flexShrink: 0 }} />
+              <ArrowUpDown size={14} style={{ marginRight: 7, color: 'var(--text-muted)', flexShrink: 0 }} />
             }
             sx={{
-              height: 40,
-              minWidth: { xs: 150, sm: 185 },
-              fontSize: '0.84rem',
+              height: 38,
+              flex: { xs: 1, sm: 'none' },
+              minWidth: { xs: 0, sm: 180 },
+              fontSize: '0.82rem',
               fontWeight: 600,
               backgroundColor: 'var(--surface-subblock)',
               '& .MuiSelect-select': {
-                py: 0.8,
+                py: 0.7,
                 display: 'flex',
                 alignItems: 'center',
               },
@@ -257,131 +267,164 @@ export default function DashboardFilters({
         </Stack>
       </Stack>
 
-      {/* Row 2: Instant Primary Status Filter Pills with Live Counts */}
-      <Box
+      {/* Row 2: Compact Semantic Status Tabs + Inline Results Count */}
+      <Stack
+        direction="row"
         sx={{
-          display: 'flex',
           alignItems: 'center',
-          gap: 0.85,
-          mt: 1.5,
-          overflowX: 'auto',
-          pb: 0.4,
-          '&::-webkit-scrollbar': { height: 4 },
+          justifyContent: 'space-between',
+          gap: 1.5,
+          mt: 1.15,
+          pt: 1.1,
+          borderTop: '1px solid var(--border-subtle)',
         }}
       >
-        {/* "All" Pill */}
-        {(() => {
-          const active = filters.status === 'All';
-          return (
-            <Box
-              component="button"
-              type="button"
-              onClick={() => onChange({ ...filters, status: 'All' })}
-              sx={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 0.75,
-                px: 1.4,
-                py: 0.65,
-                borderRadius: 'var(--radius-pill)',
-                fontFamily: 'var(--font-sans)',
-                fontSize: '0.8rem',
-                fontWeight: 600,
-                whiteSpace: 'nowrap',
-                cursor: 'pointer',
-                border: `1px solid ${active ? 'var(--brand-primary-border)' : 'var(--border-structural)'}`,
-                backgroundColor: active ? 'var(--brand-primary-soft)' : 'var(--surface-subblock)',
-                color: active ? 'var(--brand-primary-text)' : 'var(--text-secondary)',
-                transition: 'all 0.16s ease',
-                '&:hover': {
-                  borderColor: 'var(--border-strong)',
-                  color: active ? 'var(--brand-primary-text)' : 'var(--text-primary)',
-                },
-              }}
-            >
-              {t('statusAll')}
+        <Box
+          className="no-scrollbar"
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 0.55,
+            overflowX: 'auto',
+            flexGrow: 1,
+            minWidth: 0,
+            py: 0.15,
+          }}
+        >
+          {/* "All" Segment */}
+          {(() => {
+            const active = filters.status === 'All';
+            return (
               <Box
-                component="span"
-                className="tabular-nums"
+                component="button"
+                type="button"
+                aria-pressed={active}
+                onClick={() => onChange({ ...filters, status: 'All' })}
                 sx={{
-                  fontSize: '0.72rem',
-                  fontWeight: 700,
-                  opacity: 0.85,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 0.6,
+                  px: 1.15,
+                  py: 0.48,
+                  borderRadius: 'var(--radius-sm)',
+                  fontFamily: 'var(--font-sans)',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  whiteSpace: 'nowrap',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                  border: `1px solid ${active ? 'var(--brand-primary-border)' : 'transparent'}`,
+                  backgroundColor: active ? 'var(--brand-primary-soft)' : 'transparent',
+                  color: active ? 'var(--brand-primary-text)' : 'var(--text-secondary)',
+                  transition: 'all var(--duration-fast) var(--ease-standard)',
+                  '&:hover': {
+                    backgroundColor: active ? 'var(--brand-primary-soft)' : 'var(--surface-subblock)',
+                    color: active ? 'var(--brand-primary-text)' : 'var(--text-primary)',
+                  },
                 }}
               >
-                {statusCounts.All}
+                {t('statusAll')}
+                <Box
+                  component="span"
+                  className="tabular-nums"
+                  sx={{ fontSize: '0.72rem', fontWeight: 700, opacity: active ? 1 : 0.72 }}
+                >
+                  {statusCounts.All}
+                </Box>
               </Box>
-            </Box>
-          );
-        })()}
+            );
+          })()}
 
-        {/* 5 Semantic Status Pills */}
-        {USER_STATUS_ORDER.map((st) => {
-          const spec = STATUS_STYLES[st];
-          const Icon = spec.icon;
-          const active = filters.status === st;
-          const count = statusCounts[st] ?? 0;
+          {/* 5 Semantic Status Segments */}
+          {USER_STATUS_ORDER.map((st) => {
+            const spec = STATUS_STYLES[st];
+            const Icon = spec.icon;
+            const active = filters.status === st;
+            const count = statusCounts[st] ?? 0;
 
-          return (
-            <Box
-              key={st}
-              component="button"
-              type="button"
-              onClick={() => onChange({ ...filters, status: active ? 'All' : st })}
-              sx={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 0.7,
-                px: 1.35,
-                py: 0.65,
-                borderRadius: 'var(--radius-pill)',
-                fontFamily: 'var(--font-sans)',
-                fontSize: '0.8rem',
-                fontWeight: 600,
-                whiteSpace: 'nowrap',
-                cursor: 'pointer',
-                border: `1px solid ${active ? spec.border : 'var(--border-structural)'}`,
-                backgroundColor: active ? spec.bg : 'var(--surface-subblock)',
-                color: active ? spec.fg : 'var(--text-secondary)',
-                opacity: !active && count === 0 ? 0.78 : 1,
-                transition: 'all 0.16s ease',
-                '&:hover': {
-                  borderColor: spec.border,
-                  color: spec.fg,
-                },
-              }}
-            >
-              <Icon size={13} strokeWidth={2.2} style={{ color: spec.fg }} />
-              {translateStatus(st)}
+            return (
               <Box
-                component="span"
-                className="tabular-nums"
-                sx={{ fontSize: '0.72rem', fontWeight: 700, opacity: 0.85 }}
+                key={st}
+                component="button"
+                type="button"
+                aria-pressed={active}
+                onClick={() => onChange({ ...filters, status: active ? 'All' : st })}
+                sx={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 0.55,
+                  px: 1.1,
+                  py: 0.48,
+                  borderRadius: 'var(--radius-sm)',
+                  fontFamily: 'var(--font-sans)',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  whiteSpace: 'nowrap',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                  border: `1px solid ${active ? spec.border : 'transparent'}`,
+                  backgroundColor: active ? spec.bg : 'transparent',
+                  color: active ? spec.fg : 'var(--text-secondary)',
+                  opacity: !active && count === 0 ? 0.62 : 1,
+                  transition: 'all var(--duration-fast) var(--ease-standard)',
+                  '&:hover': {
+                    backgroundColor: active ? spec.bg : 'var(--surface-subblock)',
+                    color: spec.fg,
+                    opacity: 1,
+                  },
+                }}
               >
-                {count}
+                <Icon size={12} strokeWidth={2.2} style={{ color: spec.fg }} />
+                {translateStatus(st)}
+                <Box
+                  component="span"
+                  className="tabular-nums"
+                  sx={{ fontSize: '0.71rem', fontWeight: 700, opacity: active ? 1 : 0.72 }}
+                >
+                  {count}
+                </Box>
               </Box>
-            </Box>
-          );
-        })}
-      </Box>
+            );
+          })}
+        </Box>
+
+        {/* Compact inline count on desktop (saves a full permanent row) */}
+        <Typography
+          variant="caption"
+          className="tabular-nums"
+          sx={{
+            display: { xs: 'none', xl: 'inline-block' },
+            color: 'var(--text-muted)',
+            fontWeight: 600,
+            whiteSpace: 'nowrap',
+            flexShrink: 0,
+          }}
+        >
+          <Box component="strong" sx={{ color: 'var(--text-primary)' }}>
+            {filteredCount}
+          </Box>
+          {' / '}
+          {shows.length}
+        </Typography>
+      </Stack>
 
       {/* Collapsible Advanced Filters (Plane 2 Sub-block) */}
-      <Collapse in={advancedOpen} timeout={200} unmountOnExit>
+      <Collapse in={advancedOpen} timeout={180} unmountOnExit>
         <Box
           className="dual-cue-subblock"
           sx={{
-            mt: 1.75,
-            p: 2,
+            mt: 1.35,
+            p: { xs: 1.5, sm: 1.85 },
             display: 'flex',
             flexDirection: 'column',
-            gap: 2,
+            gap: 1.75,
           }}
         >
           <Box
             sx={{
               display: 'grid',
               gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
-              gap: 2,
+              gap: 1.75,
             }}
           >
             {/* Media Type */}
@@ -394,12 +437,12 @@ export default function DashboardFilters({
                   textTransform: 'uppercase',
                   letterSpacing: '0.07em',
                   color: 'var(--text-muted)',
-                  mb: 0.85,
+                  mb: 0.75,
                 }}
               >
                 {t('filterMediaType')}
               </Typography>
-              <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
+              <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap' }}>
                 {(
                   [
                     { id: 'all', label: t('mediaAll') },
@@ -418,8 +461,8 @@ export default function DashboardFilters({
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: 0.55,
-                        px: 1.25,
-                        py: 0.55,
+                        px: 1.2,
+                        py: 0.5,
                         borderRadius: 'var(--radius-sm)',
                         fontSize: '0.76rem',
                         fontWeight: 600,
@@ -448,19 +491,19 @@ export default function DashboardFilters({
                   textTransform: 'uppercase',
                   letterSpacing: '0.07em',
                   color: 'var(--text-muted)',
-                  mb: 0.85,
+                  mb: 0.75,
                 }}
               >
                 {t('filterShowState')}
               </Typography>
-              <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
+              <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap' }}>
                 <Box
                   component="button"
                   type="button"
                   onClick={() => onChange({ ...filters, tmdbStatus: 'all' })}
                   sx={{
-                    px: 1.2,
-                    py: 0.55,
+                    px: 1.15,
+                    py: 0.5,
                     borderRadius: 'var(--radius-sm)',
                     fontSize: '0.76rem',
                     fontWeight: 600,
@@ -481,8 +524,8 @@ export default function DashboardFilters({
                       type="button"
                       onClick={() => onChange({ ...filters, tmdbStatus: active ? 'all' : st })}
                       sx={{
-                        px: 1.2,
-                        py: 0.55,
+                        px: 1.15,
+                        py: 0.5,
                         borderRadius: 'var(--radius-sm)',
                         fontSize: '0.76rem',
                         fontWeight: 600,
@@ -509,12 +552,12 @@ export default function DashboardFilters({
                   textTransform: 'uppercase',
                   letterSpacing: '0.07em',
                   color: 'var(--text-muted)',
-                  mb: 0.85,
+                  mb: 0.75,
                 }}
               >
                 {t('filterCuration')}
               </Typography>
-              <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
+              <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap' }}>
                 <Box
                   component="button"
                   type="button"
@@ -522,9 +565,9 @@ export default function DashboardFilters({
                   sx={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 0.6,
-                    px: 1.25,
-                    py: 0.55,
+                    gap: 0.55,
+                    px: 1.2,
+                    py: 0.5,
                     borderRadius: 'var(--radius-sm)',
                     fontSize: '0.76rem',
                     fontWeight: 600,
@@ -545,9 +588,9 @@ export default function DashboardFilters({
                   sx={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 0.6,
-                    px: 1.25,
-                    py: 0.55,
+                    gap: 0.55,
+                    px: 1.2,
+                    py: 0.5,
                     borderRadius: 'var(--radius-sm)',
                     fontSize: '0.76rem',
                     fontWeight: 600,
@@ -575,12 +618,12 @@ export default function DashboardFilters({
                   textTransform: 'uppercase',
                   letterSpacing: '0.07em',
                   color: 'var(--text-muted)',
-                  mb: 0.85,
+                  mb: 0.75,
                 }}
               >
                 {t('filterGenres')}
               </Typography>
-              <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
+              <Stack direction="row" spacing={0.65} useFlexGap sx={{ flexWrap: 'wrap' }}>
                 {availableGenres.map(([genre, count]) => {
                   const active = filters.genres.includes(genre);
                   return (
@@ -592,11 +635,11 @@ export default function DashboardFilters({
                       sx={{
                         display: 'inline-flex',
                         alignItems: 'center',
-                        gap: 0.6,
-                        px: 1.15,
-                        py: 0.45,
+                        gap: 0.55,
+                        px: 1.1,
+                        py: 0.42,
                         borderRadius: 'var(--radius-pill)',
-                        fontSize: '0.74rem',
+                        fontSize: '0.73rem',
                         fontWeight: 600,
                         cursor: 'pointer',
                         border: `1px solid ${active ? 'var(--brand-secondary-border)' : 'var(--border-structural)'}`,
@@ -606,7 +649,7 @@ export default function DashboardFilters({
                       }}
                     >
                       {translateGenre(genre)}
-                      <Box component="span" className="tabular-nums" sx={{ opacity: 0.72, fontSize: '0.7rem' }}>
+                      <Box component="span" className="tabular-nums" sx={{ opacity: 0.72, fontSize: '0.69rem' }}>
                         {count}
                       </Box>
                     </Box>
@@ -618,37 +661,33 @@ export default function DashboardFilters({
         </Box>
       </Collapse>
 
-      {/* Row 3: Results Count + Removable Active Filter Chips */}
-      <Stack
-        direction="row"
-        sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1, mt: 1.5, pt: 1.25, borderTop: '1px solid var(--border-subtle)' }}
-      >
-        <Typography variant="caption" className="tabular-nums" sx={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
-          {t('resultsShowing')}{' '}
-          <Box component="strong" sx={{ color: 'var(--text-primary)' }}>
-            {filteredCount}
-          </Box>{' '}
-          {t('resultsOf')}{' '}
-          <Box component="strong" sx={{ color: 'var(--text-primary)' }}>
-            {shows.length}
-          </Box>{' '}
-          {t('resultsTitles')}
-        </Typography>
-
-        {activeChips.length > 0 && (
-          <Stack direction="row" spacing={0.75} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }}>
+      {/* Row 3 (Conditional): Active Removable Filter Chips + Filtered Count */}
+      {activeChips.length > 0 && (
+        <Stack
+          direction="row"
+          sx={{
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 1,
+            mt: 1.15,
+            pt: 1.1,
+            borderTop: '1px solid var(--border-subtle)',
+          }}
+        >
+          <Stack direction="row" spacing={0.65} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
             {activeChips.map((chip) => (
               <Box
                 key={chip.key}
                 sx={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: 0.55,
-                  pl: 1.1,
-                  pr: 0.6,
-                  py: 0.3,
+                  gap: 0.5,
+                  pl: 1.05,
+                  pr: 0.5,
+                  py: 0.25,
                   borderRadius: 'var(--radius-pill)',
-                  fontSize: '0.74rem',
+                  fontSize: '0.73rem',
                   fontWeight: 600,
                   backgroundColor: 'var(--brand-secondary-soft)',
                   border: '1px solid var(--brand-secondary-border)',
@@ -676,7 +715,7 @@ export default function DashboardFilters({
                     '&:hover': { backgroundColor: 'rgba(128,128,128,0.22)' },
                   }}
                 >
-                  <X size={12} />
+                  <X size={11} />
                 </Box>
               </Box>
             ))}
@@ -686,10 +725,10 @@ export default function DashboardFilters({
               onClick={onClearAll}
               sx={{
                 minWidth: 'auto',
-                px: 1,
-                py: 0.25,
-                fontSize: '0.74rem',
-                fontWeight: 700,
+                px: 0.9,
+                py: 0.2,
+                fontSize: '0.73rem',
+                fontWeight: 600,
                 color: 'var(--brand-primary-text)',
                 '&:hover': { backgroundColor: 'var(--brand-primary-soft)' },
               }}
@@ -697,8 +736,19 @@ export default function DashboardFilters({
               {t('filterClearAll')}
             </Button>
           </Stack>
-        )}
-      </Stack>
+
+          <Typography variant="caption" className="tabular-nums" sx={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
+            {t('resultsShowing')}{' '}
+            <Box component="strong" sx={{ color: 'var(--text-primary)' }}>
+              {filteredCount}
+            </Box>{' '}
+            {t('resultsOf')}{' '}
+            <Box component="strong" sx={{ color: 'var(--text-primary)' }}>
+              {shows.length}
+            </Box>
+          </Typography>
+        </Stack>
+      )}
     </Box>
   );
 }

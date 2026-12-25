@@ -28,45 +28,33 @@ export default function DashboardSidebar({
   return (
     <Box
       sx={{
-        position: { md: 'sticky' },
-        top: { md: 'calc(var(--navbar-height) + 20px)' },
+        position: { lg: 'sticky' },
+        top: { lg: 'calc(var(--navbar-height) + 18px)' },
         display: 'flex',
         flexDirection: 'column',
-        gap: 2.5,
+        gap: 2,
       }}
     >
       {/* Widget 1: Upcoming Releases */}
       <Box className="dual-cue-card" sx={{ overflow: 'hidden' }}>
         <Stack
           direction="row"
-          sx={{ alignItems: "center", justifyContent: "space-between",
-            px: 2.25,
-            py: 1.75,
+          sx={{
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            px: 2,
+            py: 1.4,
             borderBottom: '1px solid var(--border-subtle)',
           }}
         >
-          <Stack direction="row" spacing={1.1} sx={{ alignItems: "center" }}>
-            <Box
-              sx={{
-                width: 30,
-                height: 30,
-                borderRadius: 'var(--radius-sm)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: 'var(--brand-secondary-soft)',
-                color: 'var(--brand-secondary)',
-                border: '1px solid var(--brand-secondary-border)',
-              }}
-            >
-              <CalendarClock size={16} />
-            </Box>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <CalendarClock size={16} strokeWidth={2} style={{ color: 'var(--brand-secondary)' }} />
             <Typography
-              variant="subtitle1"
+              variant="subtitle2"
               sx={{
                 fontFamily: 'var(--font-display)',
                 fontWeight: 700,
-                fontSize: '0.96rem',
+                fontSize: '0.92rem',
                 color: 'var(--text-primary)',
               }}
             >
@@ -78,13 +66,12 @@ export default function DashboardSidebar({
             <Box
               className="tabular-nums"
               sx={{
-                px: 1,
-                py: 0.25,
+                px: 0.9,
+                py: 0.2,
                 borderRadius: 'var(--radius-pill)',
-                fontSize: '0.72rem',
+                fontSize: '0.7rem',
                 fontWeight: 700,
                 backgroundColor: 'var(--surface-subblock)',
-                border: '1px solid var(--border-structural)',
                 color: 'var(--text-secondary)',
               }}
             >
@@ -93,16 +80,16 @@ export default function DashboardSidebar({
           )}
         </Stack>
 
-        <Box sx={{ p: 2 }}>
+        <Box sx={{ px: 1.25, py: 1.25 }}>
           {loading ? (
-            <Stack spacing={1.5}>
+            <Stack spacing={1.25} sx={{ px: 0.75, py: 0.5 }}>
               {[1, 2].map((n) => (
-                <Box key={n} sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                  <Skeleton variant="rounded" width={46} height={52} />
-                  <Skeleton variant="rounded" width={36} height={54} />
+                <Box key={n} sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                  <Skeleton variant="rounded" width={42} height={46} />
+                  <Skeleton variant="rounded" width={32} height={48} />
                   <Box sx={{ flexGrow: 1 }}>
-                    <Skeleton width="75%" height={18} />
-                    <Skeleton width="45%" height={14} sx={{ mt: 0.5 }} />
+                    <Skeleton width="72%" height={16} />
+                    <Skeleton width="45%" height={13} sx={{ mt: 0.4 }} />
                   </Box>
                 </Box>
               ))}
@@ -110,19 +97,18 @@ export default function DashboardSidebar({
           ) : upcomingTimeline.length === 0 ? (
             <Box
               sx={{
-                p: 2.5,
+                p: 2,
                 textAlign: 'center',
                 borderRadius: 'var(--radius-md)',
                 backgroundColor: 'var(--surface-subblock)',
-                border: '1px dashed var(--border-structural)',
               }}
             >
-              <Typography variant="body2" sx={{ color: 'var(--text-secondary)', fontSize: '0.84rem' }}>
+              <Typography variant="caption" sx={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
                 {t('sidebarNoUpcoming')}
               </Typography>
             </Box>
           ) : (
-            <Stack spacing={2}>
+            <Stack spacing={1.5}>
               {upcomingTimeline.map((group, gIdx) => {
                 const groupLabel =
                   group.period === 'THIS_WEEK' ? t('sidebarThisWeek') : t('sidebarLater');
@@ -133,17 +119,19 @@ export default function DashboardSidebar({
                       variant="caption"
                       sx={{
                         display: 'block',
+                        px: 0.75,
                         fontWeight: 700,
+                        fontSize: '0.66rem',
                         textTransform: 'uppercase',
                         letterSpacing: '0.08em',
                         color: 'var(--text-muted)',
-                        mb: 1,
+                        mb: 0.65,
                       }}
                     >
                       {groupLabel}
                     </Typography>
 
-                    <Stack spacing={1}>
+                    <Stack spacing={0.35}>
                       {group.items.map((item) => {
                         const { month, day } = formatMonthDay(item.airDate);
                         const rel = formatRelativeCountdown(item.airDate);
@@ -153,29 +141,29 @@ export default function DashboardSidebar({
                             key={item.id}
                             component={Link}
                             to={`/shows/${item.showId}`}
-                            className="dual-cue-subblock"
                             sx={{
                               textDecoration: 'none',
-                              p: 1.15,
+                              px: 0.85,
+                              py: 0.85,
+                              borderRadius: 'var(--radius-md)',
                               display: 'flex',
                               alignItems: 'center',
-                              gap: 1.35,
-                              transition: 'border-color 0.16s ease, background-color 0.16s ease',
+                              gap: 1.15,
+                              transition: 'background-color var(--duration-fast) var(--ease-standard)',
                               '&:hover': {
-                                borderColor: 'var(--border-strong)',
-                                backgroundColor: 'var(--surface-subblock-hover)',
+                                backgroundColor: 'var(--surface-subblock)',
                               },
                             }}
                           >
-                            {/* Tabular Date Pill */}
+                            {/* Compact Tabular Date Block */}
                             <Box
                               className="tabular-nums"
                               sx={{
-                                width: 46,
-                                height: 52,
+                                width: 42,
+                                height: 46,
                                 borderRadius: 'var(--radius-sm)',
-                                backgroundColor: 'var(--surface-card)',
-                                border: '1px solid var(--border-structural)',
+                                backgroundColor: 'var(--surface-subblock)',
+                                border: '1px solid var(--border-subtle)',
                                 display: 'flex',
                                 flexDirection: 'column',
                                 alignItems: 'center',
@@ -186,21 +174,21 @@ export default function DashboardSidebar({
                               <Typography
                                 variant="caption"
                                 sx={{
-                                  fontSize: '0.62rem',
-                                  fontWeight: 800,
+                                  fontSize: '0.58rem',
+                                  fontWeight: 700,
                                   lineHeight: 1,
-                                  color: 'var(--brand-secondary)',
+                                  color: 'var(--brand-primary-text)',
                                   letterSpacing: '0.05em',
                                 }}
                               >
                                 {month}
                               </Typography>
                               <Typography
-                                variant="subtitle1"
+                                variant="subtitle2"
                                 sx={{
                                   fontFamily: 'var(--font-display)',
-                                  fontWeight: 800,
-                                  fontSize: '1.08rem',
+                                  fontWeight: 700,
+                                  fontSize: '1rem',
                                   lineHeight: 1.15,
                                   color: 'var(--text-primary)',
                                 }}
@@ -209,16 +197,16 @@ export default function DashboardSidebar({
                               </Typography>
                             </Box>
 
-                            {/* Strict 2:3 Mini-Poster (Never Cropped into a Circle!) */}
+                            {/* Strict 2:3 Mini-Poster */}
                             <Box
                               sx={{
-                                width: 36,
+                                width: 32,
                                 aspectRatio: '2 / 3',
                                 borderRadius: 'var(--radius-xs)',
                                 overflow: 'hidden',
                                 flexShrink: 0,
-                                backgroundColor: 'var(--surface-card)',
-                                border: '1px solid var(--border-structural)',
+                                backgroundColor: 'var(--surface-subblock)',
+                                border: '1px solid var(--border-subtle)',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
@@ -232,9 +220,9 @@ export default function DashboardSidebar({
                                   style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                                 />
                               ) : item.mediaType === 'movie' ? (
-                                <Film size={14} style={{ color: 'var(--text-muted)' }} />
+                                <Film size={13} style={{ color: 'var(--text-muted)' }} />
                               ) : (
-                                <Tv size={14} style={{ color: 'var(--text-muted)' }} />
+                                <Tv size={13} style={{ color: 'var(--text-muted)' }} />
                               )}
                             </Box>
 
@@ -244,19 +232,19 @@ export default function DashboardSidebar({
                                 variant="body2"
                                 noWrap
                                 title={item.showName}
-                                sx={{ fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.25 }}
+                                sx={{ fontWeight: 600, fontSize: '0.84rem', color: 'var(--text-primary)', lineHeight: 1.25 }}
                               >
                                 {item.showName}
                               </Typography>
 
-                              <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", mt: 0.4 }}>
+                              <Stack direction="row" spacing={0.65} sx={{ alignItems: 'center', mt: 0.3 }}>
                                 {item.mediaType !== 'movie' && (
                                   <Typography
                                     variant="caption"
                                     className="tabular-nums"
                                     sx={{
                                       fontWeight: 700,
-                                      fontSize: '0.72rem',
+                                      fontSize: '0.71rem',
                                       color: 'var(--brand-secondary)',
                                     }}
                                   >
@@ -269,11 +257,11 @@ export default function DashboardSidebar({
                                     className="tabular-nums"
                                     sx={{
                                       fontSize: '0.7rem',
-                                      fontWeight: 600,
+                                      fontWeight: 500,
                                       color: 'var(--text-muted)',
                                     }}
                                   >
-                                    {rel}
+                                    · {rel}
                                   </Typography>
                                 )}
                               </Stack>
@@ -294,34 +282,22 @@ export default function DashboardSidebar({
       <Box className="dual-cue-card" sx={{ overflow: 'hidden' }}>
         <Stack
           direction="row"
-          sx={{ alignItems: "center", justifyContent: "space-between",
-            px: 2.25,
-            py: 1.75,
+          sx={{
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            px: 2,
+            py: 1.4,
             borderBottom: '1px solid var(--border-subtle)',
           }}
         >
-          <Stack direction="row" spacing={1.1} sx={{ alignItems: "center" }}>
-            <Box
-              sx={{
-                width: 30,
-                height: 30,
-                borderRadius: 'var(--radius-sm)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: 'var(--status-completed-bg)',
-                color: 'var(--status-completed-fg)',
-                border: '1px solid var(--status-completed-border)',
-              }}
-            >
-              <Flag size={15} />
-            </Box>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <Flag size={15} strokeWidth={2} style={{ color: 'var(--status-completed-fg)' }} />
             <Typography
-              variant="subtitle1"
+              variant="subtitle2"
               sx={{
                 fontFamily: 'var(--font-display)',
                 fontWeight: 700,
-                fontSize: '0.96rem',
+                fontSize: '0.92rem',
                 color: 'var(--text-primary)',
               }}
             >
@@ -333,13 +309,12 @@ export default function DashboardSidebar({
             <Box
               className="tabular-nums"
               sx={{
-                px: 1,
-                py: 0.25,
+                px: 0.9,
+                py: 0.2,
                 borderRadius: 'var(--radius-pill)',
-                fontSize: '0.72rem',
+                fontSize: '0.7rem',
                 fontWeight: 700,
                 backgroundColor: 'var(--surface-subblock)',
-                border: '1px solid var(--border-structural)',
                 color: 'var(--text-secondary)',
               }}
             >
@@ -348,15 +323,15 @@ export default function DashboardSidebar({
           )}
         </Stack>
 
-        <Box sx={{ p: 2 }}>
+        <Box sx={{ px: 1.25, py: 1.25 }}>
           {loading ? (
-            <Stack spacing={1.25}>
+            <Stack spacing={1.1} sx={{ px: 0.75, py: 0.5 }}>
               {[1, 2, 3].map((n) => (
-                <Box key={n} sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                  <Skeleton variant="rounded" width={36} height={54} />
+                <Box key={n} sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                  <Skeleton variant="rounded" width={32} height={48} />
                   <Box sx={{ flexGrow: 1 }}>
-                    <Skeleton width="70%" height={18} />
-                    <Skeleton width="50%" height={14} sx={{ mt: 0.5 }} />
+                    <Skeleton width="68%" height={16} />
+                    <Skeleton width="48%" height={13} sx={{ mt: 0.4 }} />
                   </Box>
                 </Box>
               ))}
@@ -364,50 +339,51 @@ export default function DashboardSidebar({
           ) : recentlyEnded.length === 0 ? (
             <Box
               sx={{
-                p: 2.5,
+                p: 2,
                 textAlign: 'center',
                 borderRadius: 'var(--radius-md)',
                 backgroundColor: 'var(--surface-subblock)',
-                border: '1px dashed var(--border-structural)',
               }}
             >
-              <Typography variant="body2" sx={{ color: 'var(--text-secondary)', fontSize: '0.84rem' }}>
+              <Typography variant="caption" sx={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
                 {t('sidebarNoEnded')}
               </Typography>
             </Box>
           ) : (
-            <Stack spacing={1}>
-              {visibleEnded.map((show) => {
+            <Stack spacing={0.25}>
+              {visibleEnded.map((show, idx) => {
                 const isCanceled = show.status === 'Canceled';
                 return (
                   <Box
                     key={show.id}
                     component={Link}
                     to={`/shows/${show.id}`}
-                    className="dual-cue-subblock"
                     sx={{
                       textDecoration: 'none',
-                      p: 1.1,
+                      px: 0.85,
+                      py: 0.8,
+                      borderRadius: 'var(--radius-md)',
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 1.35,
-                      transition: 'border-color 0.16s ease, background-color 0.16s ease',
+                      gap: 1.15,
+                      borderBottom:
+                        idx < visibleEnded.length - 1 ? '1px solid var(--border-subtle)' : 'none',
+                      transition: 'background-color var(--duration-fast) var(--ease-standard)',
                       '&:hover': {
-                        borderColor: 'var(--border-strong)',
-                        backgroundColor: 'var(--surface-subblock-hover)',
+                        backgroundColor: 'var(--surface-subblock)',
                       },
                     }}
                   >
                     {/* Strict 2:3 Mini-Poster */}
                     <Box
                       sx={{
-                        width: 34,
+                        width: 32,
                         aspectRatio: '2 / 3',
                         borderRadius: 'var(--radius-xs)',
                         overflow: 'hidden',
                         flexShrink: 0,
-                        backgroundColor: 'var(--surface-card)',
-                        border: '1px solid var(--border-structural)',
+                        backgroundColor: 'var(--surface-subblock)',
+                        border: '1px solid var(--border-subtle)',
                       }}
                     >
                       {show.cover ? (
@@ -425,25 +401,25 @@ export default function DashboardSidebar({
                         variant="body2"
                         noWrap
                         title={show.title}
-                        sx={{ fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.25 }}
+                        sx={{ fontWeight: 600, fontSize: '0.84rem', color: 'var(--text-primary)', lineHeight: 1.25 }}
                       >
                         {show.title}
                       </Typography>
 
-                      <Stack direction="row" spacing={0.85} sx={{ alignItems: "center", mt: 0.4, flexWrap: 'wrap' }}>
+                      <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', mt: 0.3, flexWrap: 'wrap' }}>
                         <Typography
                           variant="caption"
                           className="tabular-nums"
-                          sx={{ color: 'var(--text-muted)', fontSize: '0.71rem', fontWeight: 600 }}
+                          sx={{ color: 'var(--text-muted)', fontSize: '0.7rem', fontWeight: 500 }}
                         >
                           {formatShortDate(show.endDate)}
                         </Typography>
                         <Box
                           sx={{
-                            px: 0.75,
-                            py: 0.15,
+                            px: 0.65,
+                            py: 0.1,
                             borderRadius: 'var(--radius-xs)',
-                            fontSize: '0.64rem',
+                            fontSize: '0.63rem',
                             fontWeight: 700,
                             backgroundColor: isCanceled
                               ? 'var(--status-dropped-bg)'
@@ -451,7 +427,6 @@ export default function DashboardSidebar({
                             color: isCanceled
                               ? 'var(--status-dropped-fg)'
                               : 'var(--status-completed-fg)',
-                            border: `1px solid ${isCanceled ? 'var(--status-dropped-border)' : 'var(--status-completed-border)'}`,
                           }}
                         >
                           {translateTmdbStatus(show.status)}
@@ -467,15 +442,18 @@ export default function DashboardSidebar({
                   size="small"
                   fullWidth
                   onClick={() => setShowAllEnded((prev) => !prev)}
-                  endIcon={showAllEnded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                  endIcon={showAllEnded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                   sx={{
-                    mt: 0.5,
+                    mt: 0.75,
+                    py: 0.6,
+                    fontSize: '0.76rem',
                     color: 'var(--text-secondary)',
                     backgroundColor: 'var(--surface-subblock)',
-                    border: '1px solid var(--border-structural)',
+                    border: '1px solid var(--border-subtle)',
                     '&:hover': {
                       color: 'var(--text-primary)',
-                      borderColor: 'var(--border-strong)',
+                      borderColor: 'var(--border-structural)',
+                      backgroundColor: 'var(--surface-subblock-hover)',
                     },
                   }}
                 >

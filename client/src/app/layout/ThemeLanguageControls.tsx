@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { Box, IconButton, Popover, Stack, Tooltip, Typography } from '@mui/material';
-import { Check, Moon, Palette, Sun } from 'lucide-react';
+import { Check, Globe, Moon, Palette, SlidersHorizontal, Sun } from 'lucide-react';
 import { useAppTheme, type PaletteId } from '../theme/themeContext';
 import { useI18n } from '../i18n/i18nContext';
 
 const PALETTE_PREVIEWS: { id: PaletteId; swatches: string[] }[] = [
-  { id: 'prism', swatches: ['#0b101d', '#e11d48', '#22d3ee', '#fbbf24'] },
-  { id: 'marquee', swatches: ['#0e0c17', '#7c3aed', '#2dd4bf', '#f5b731'] },
-  { id: 'cyberpunk', swatches: ['#070914', '#ff2a85', '#00e5ff', '#fcee0a'] },
+  { id: 'atelier', swatches: ['#111318', '#e85d4a', '#2ec4b6', '#f5b841'] },
+  { id: 'aurora', swatches: ['#11101b', '#8b5cf6', '#22d3ee', '#facc15'] },
 ];
 
 export default function ThemeLanguageControls() {
@@ -18,17 +17,17 @@ export default function ThemeLanguageControls() {
   const open = Boolean(anchorEl);
 
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-      {/* Easy-access PT-BR / EN segmented toggle */}
+    <Stack direction="row" spacing={0.85} sx={{ alignItems: 'center' }}>
+      {/* Desktop / Tablet (sm+): Compact PT/EN segmented switch */}
       <Tooltip title={t('langSwitchTooltip')} arrow>
         <Box
           role="group"
           aria-label="Language switcher"
           sx={{
-            display: 'inline-flex',
+            display: { xs: 'none', sm: 'inline-flex' },
             alignItems: 'center',
-            p: '3px',
-            borderRadius: 'var(--radius-pill)',
+            p: '2px',
+            borderRadius: 'var(--radius-sm)',
             backgroundColor: 'var(--surface-subblock)',
             border: '1px solid var(--border-structural)',
           }}
@@ -42,21 +41,21 @@ export default function ThemeLanguageControls() {
                 type="button"
                 onClick={() => setLang(code)}
                 sx={{
-                  border: 'none',
+                  border: active ? '1px solid var(--border-strong)' : '1px solid transparent',
                   cursor: 'pointer',
-                  px: 1.15,
+                  px: 1,
                   py: 0.45,
-                  borderRadius: 'var(--radius-pill)',
+                  borderRadius: '6px',
                   fontFamily: 'var(--font-sans)',
                   fontSize: '0.72rem',
                   fontWeight: 700,
-                  letterSpacing: '0.04em',
+                  letterSpacing: '0.03em',
                   lineHeight: 1,
-                  transition: 'all 0.18s var(--ease-standard)',
-                  backgroundColor: active ? 'var(--brand-primary)' : 'transparent',
-                  color: active ? 'var(--brand-primary-fg)' : 'var(--text-secondary)',
+                  transition: 'all var(--duration-fast) var(--ease-standard)',
+                  backgroundColor: active ? 'var(--surface-card)' : 'transparent',
+                  color: active ? 'var(--text-primary)' : 'var(--text-muted)',
                   '&:hover': {
-                    color: active ? 'var(--brand-primary-fg)' : 'var(--text-primary)',
+                    color: 'var(--text-primary)',
                   },
                 }}
               >
@@ -67,51 +66,65 @@ export default function ThemeLanguageControls() {
         </Box>
       </Tooltip>
 
-      {/* 1-click Dark / Light quick toggle */}
-      <Tooltip title={`${t('themeModeLabel')}: ${mode === 'dark' ? t('themeLight') : t('themeDark')}`} arrow>
+      {/* Desktop / Tablet (sm+): 1-click Dark / Light toggle */}
+      <Tooltip
+        title={`${t('themeModeLabel')}: ${mode === 'dark' ? t('themeLight') : t('themeDark')}`}
+        disableFocusListener
+        arrow
+      >
         <IconButton
           size="small"
-          onClick={toggleMode}
+          onClick={(e) => {
+            toggleMode();
+            if (e.detail > 0) e.currentTarget.blur();
+          }}
           aria-label="Toggle dark and light theme"
           sx={{
+            display: { xs: 'none', sm: 'inline-flex' },
             width: 34,
             height: 34,
-            borderRadius: 'var(--radius-pill)',
+            borderRadius: 'var(--radius-sm)',
             backgroundColor: 'var(--surface-subblock)',
             border: '1px solid var(--border-structural)',
-            color: mode === 'dark' ? 'var(--accent-rating)' : 'var(--brand-secondary)',
-            transition: 'all 0.18s var(--ease-standard)',
+            color: mode === 'dark' ? 'var(--accent-rating)' : 'var(--text-primary)',
+            transition: 'all var(--duration-fast) var(--ease-standard)',
             '&:hover': {
               backgroundColor: 'var(--surface-subblock-hover)',
               borderColor: 'var(--border-strong)',
             },
           }}
         >
-          {mode === 'dark' ? <Sun size={16} strokeWidth={2} /> : <Moon size={16} strokeWidth={2} />}
+          {mode === 'dark' ? <Sun size={15} strokeWidth={2} /> : <Moon size={15} strokeWidth={2} />}
         </IconButton>
       </Tooltip>
 
-      {/* Palette & Appearance quick popover */}
-      <Tooltip title={t('themePaletteLabel')} arrow>
+      {/* Desktop / Tablet (sm+): Palette popover trigger; Mobile (xs): Unified Appearance & Language trigger */}
+      <Tooltip title={t('themeTitle')} arrow>
         <IconButton
           size="small"
           onClick={(e) => setAnchorEl(e.currentTarget)}
-          aria-label="Choose color palette"
+          aria-label={t('themeTitle')}
+          aria-expanded={open}
           sx={{
-            width: 34,
-            height: 34,
-            borderRadius: 'var(--radius-pill)',
+            width: { xs: 36, sm: 34 },
+            height: { xs: 36, sm: 34 },
+            borderRadius: 'var(--radius-sm)',
             backgroundColor: open ? 'var(--brand-primary-soft)' : 'var(--surface-subblock)',
             border: `1px solid ${open ? 'var(--brand-primary-border)' : 'var(--border-structural)'}`,
             color: open ? 'var(--brand-primary-text)' : 'var(--text-primary)',
-            transition: 'all 0.18s var(--ease-standard)',
+            transition: 'all var(--duration-fast) var(--ease-standard)',
             '&:hover': {
               backgroundColor: 'var(--surface-subblock-hover)',
               borderColor: 'var(--border-strong)',
             },
           }}
         >
-          <Palette size={16} strokeWidth={1.9} />
+          <Box component="span" sx={{ display: { xs: 'inline-flex', sm: 'none' } }}>
+            <SlidersHorizontal size={16} strokeWidth={1.9} />
+          </Box>
+          <Box component="span" sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
+            <Palette size={15} strokeWidth={1.9} />
+          </Box>
         </IconButton>
       </Tooltip>
 
@@ -119,6 +132,7 @@ export default function ThemeLanguageControls() {
         open={open}
         anchorEl={anchorEl}
         onClose={() => setAnchorEl(null)}
+        marginThreshold={12}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         slotProps={{
@@ -126,8 +140,9 @@ export default function ThemeLanguageControls() {
             sx: {
               mt: 1,
               p: 2,
-              width: 280,
+              width: { xs: 'min(268px, calc(100vw - 24px))', sm: 276 },
               backgroundColor: 'var(--surface-card)',
+              backgroundImage: 'none',
               border: '1px solid var(--border-strong)',
               boxShadow: 'var(--shadow-elevated)',
               borderRadius: 'var(--radius-lg)',
@@ -135,6 +150,60 @@ export default function ThemeLanguageControls() {
           },
         }}
       >
+        {/* Language section (especially accessible on mobile where quick toggle is collapsed) */}
+        <Box sx={{ display: { xs: 'block', sm: 'none' }, mb: 2 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              display: 'block',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.08em',
+              color: 'var(--text-muted)',
+              mb: 1,
+            }}
+          >
+            {t('themeLanguageLabel')}
+          </Typography>
+          <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
+            {(
+              [
+                { code: 'pt-BR', label: 'Português' },
+                { code: 'en', label: 'English' },
+              ] as const
+            ).map((item) => {
+              const active = lang === item.code;
+              return (
+                <Box
+                  key={item.code}
+                  component="button"
+                  type="button"
+                  onClick={() => setLang(item.code)}
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 0.7,
+                    py: 0.85,
+                    px: 1.25,
+                    borderRadius: 'var(--radius-sm)',
+                    cursor: 'pointer',
+                    fontFamily: 'var(--font-sans)',
+                    fontSize: '0.8rem',
+                    fontWeight: 600,
+                    border: `1px solid ${active ? 'var(--brand-primary-border)' : 'var(--border-structural)'}`,
+                    backgroundColor: active ? 'var(--brand-primary-soft)' : 'var(--surface-subblock)',
+                    color: active ? 'var(--brand-primary-text)' : 'var(--text-secondary)',
+                  }}
+                >
+                  <Globe size={14} />
+                  {item.label}
+                </Box>
+              );
+            })}
+          </Box>
+        </Box>
+
         <Typography
           variant="caption"
           sx={{
@@ -170,7 +239,7 @@ export default function ThemeLanguageControls() {
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: 0.75,
-                  py: 1,
+                  py: 0.9,
                   px: 1.5,
                   borderRadius: 'var(--radius-sm)',
                   cursor: 'pointer',
@@ -180,14 +249,14 @@ export default function ThemeLanguageControls() {
                   border: `1px solid ${active ? 'var(--brand-secondary-border)' : 'var(--border-structural)'}`,
                   backgroundColor: active ? 'var(--brand-secondary-soft)' : 'var(--surface-subblock)',
                   color: active ? 'var(--brand-secondary)' : 'var(--text-secondary)',
-                  transition: 'all 0.16s ease',
+                  transition: 'all var(--duration-fast) var(--ease-standard)',
                   '&:hover': {
                     borderColor: 'var(--border-strong)',
                     color: 'var(--text-primary)',
                   },
                 }}
               >
-                {m === 'dark' ? <Moon size={15} /> : <Sun size={15} />}
+                {m === 'dark' ? <Moon size={14} /> : <Sun size={14} />}
                 {m === 'dark' ? t('themeDark') : t('themeLight')}
               </Box>
             );
@@ -221,7 +290,7 @@ export default function ThemeLanguageControls() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: 1.5,
+                  gap: 1.25,
                   width: '100%',
                   textAlign: 'left',
                   p: 1.25,
@@ -229,7 +298,7 @@ export default function ThemeLanguageControls() {
                   cursor: 'pointer',
                   border: `1px solid ${active ? 'var(--brand-primary-border)' : 'var(--border-structural)'}`,
                   backgroundColor: active ? 'var(--brand-primary-soft)' : 'var(--surface-subblock)',
-                  transition: 'all 0.16s ease',
+                  transition: 'all var(--duration-fast) var(--ease-standard)',
                   '&:hover': {
                     borderColor: 'var(--border-strong)',
                   },
@@ -237,35 +306,27 @@ export default function ThemeLanguageControls() {
               >
                 <Box sx={{ minWidth: 0 }}>
                   <Typography variant="body2" sx={{ fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2 }}>
-                    {item.id === 'prism'
-                      ? t('palettePrism')
-                      : item.id === 'marquee'
-                        ? t('paletteMarquee')
-                        : t('paletteCyberpunk')}
+                    {item.id === 'atelier' ? t('paletteAtelier') : t('paletteAurora')}
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'var(--text-secondary)', display: 'block', mt: 0.25 }}>
-                    {item.id === 'prism'
-                      ? t('palettePrismDesc')
-                      : item.id === 'marquee'
-                        ? t('paletteMarqueeDesc')
-                        : t('paletteCyberpunkDesc')}
+                    {item.id === 'atelier' ? t('paletteAtelierDesc') : t('paletteAuroraDesc')}
                   </Typography>
                 </Box>
 
-                <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", flexShrink: 0 }}>
+                <Stack direction="row" spacing={0.45} sx={{ alignItems: 'center', flexShrink: 0 }}>
                   {item.swatches.map((hex) => (
                     <Box
                       key={hex}
                       sx={{
-                        width: 12,
-                        height: 12,
+                        width: 11,
+                        height: 11,
                         borderRadius: '50%',
                         backgroundColor: hex,
                         border: '1px solid rgba(255,255,255,0.28)',
                       }}
                     />
                   ))}
-                  {active && <Check size={15} style={{ marginLeft: 4, color: 'var(--brand-primary-text)' }} />}
+                  {active && <Check size={14} style={{ marginLeft: 3, color: 'var(--brand-primary-text)' }} />}
                 </Stack>
               </Box>
             );

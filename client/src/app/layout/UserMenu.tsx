@@ -17,19 +17,24 @@ export default function UserMenu() {
         component="button"
         type="button"
         onClick={(e) => setAnchorEl(e.currentTarget)}
+        aria-label={currentUser?.displayName || t('navProfile')}
+        aria-expanded={open}
         sx={{
           display: 'inline-flex',
           alignItems: 'center',
-          gap: 1,
-          pl: 0.6,
-          pr: 1.25,
-          py: 0.5,
+          justifyContent: 'center',
+          gap: { xs: 0, sm: 0.9 },
+          pl: { xs: '3px', sm: 0.55 },
+          pr: { xs: '3px', sm: 1.15 },
+          py: '3px',
+          minWidth: 36,
+          minHeight: 36,
           borderRadius: 'var(--radius-pill)',
           backgroundColor: 'var(--surface-subblock)',
           border: '1px solid var(--border-structural)',
           color: 'var(--text-primary)',
           cursor: 'pointer',
-          transition: 'all 0.18s var(--ease-standard)',
+          transition: 'all var(--duration-fast) var(--ease-standard)',
           '&:hover': {
             backgroundColor: 'var(--surface-subblock-hover)',
             borderColor: 'var(--border-strong)',
@@ -42,7 +47,7 @@ export default function UserMenu() {
           sx={{
             width: 28,
             height: 28,
-            fontSize: '0.8rem',
+            fontSize: '0.78rem',
             fontWeight: 700,
             backgroundColor: 'var(--brand-primary)',
             color: 'var(--brand-primary-fg)',
@@ -52,9 +57,11 @@ export default function UserMenu() {
         </Avatar>
         <Typography
           variant="body2"
-          sx={{ fontWeight: 600,
+          sx={{
+            fontWeight: 600,
+            fontSize: '0.84rem',
             display: { xs: 'none', sm: 'block' },
-            maxWidth: 120,
+            maxWidth: 112,
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap',
@@ -63,7 +70,9 @@ export default function UserMenu() {
         >
           {currentUser?.displayName}
         </Typography>
-        <ChevronDown size={14} style={{ color: 'var(--text-secondary)' }} />
+        <Box component="span" sx={{ display: { xs: 'none', sm: 'inline-flex' }, color: 'var(--text-muted)' }}>
+          <ChevronDown size={14} />
+        </Box>
       </Box>
 
       <Menu
@@ -76,7 +85,7 @@ export default function UserMenu() {
           paper: {
             sx: {
               mt: 1,
-              minWidth: 200,
+              minWidth: 204,
               p: 0.5,
             },
           },

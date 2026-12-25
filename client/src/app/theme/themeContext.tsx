@@ -2,7 +2,7 @@ import { createContext, useContext, useLayoutEffect, useMemo, useState, type Rea
 import { createTheme, ThemeProvider as MuiThemeProvider, type Theme } from '@mui/material/styles';
 
 export type ThemeMode = 'dark' | 'light';
-export type PaletteId = 'prism' | 'marquee' | 'cyberpunk';
+export type PaletteId = 'atelier' | 'aurora';
 
 type ThemeContextValue = {
   mode: ThemeMode;
@@ -19,91 +19,69 @@ const MODE_STORAGE_KEY = 'st_theme_mode';
 const PALETTE_STORAGE_KEY = 'st_theme_palette';
 
 const PALETTE_SWATCHES = {
-  prism: {
+  atelier: {
     dark: {
-      canvas: '#0b101d',
-      card: '#141d31',
-      border: '#2c3c60',
-      textPrimary: '#f1f5f9',
-      textSecondary: '#a1b2cf',
-      primary: '#e11d48',
-      primaryHover: '#f43f5e',
-      secondary: '#22d3ee',
-      warning: '#fbbf24',
-      success: '#10b981',
-      error: '#fb7185',
+      canvas: '#111318',
+      card: '#1a1e26',
+      border: '#2e3646',
+      textPrimary: '#f4f2ee',
+      textSecondary: '#a7aebc',
+      primary: '#e85d4a',
+      primaryHover: '#f2705e',
+      secondary: '#2ec4b6',
+      warning: '#f5b841',
+      success: '#3dd68c',
+      error: '#f47280',
     },
     light: {
-      canvas: '#e5ecf6',
-      card: '#ffffff',
-      border: '#bacae2',
-      textPrimary: '#0f172a',
-      textSecondary: '#43536b',
-      primary: '#d61f45',
-      primaryHover: '#be123c',
-      secondary: '#0891b2',
-      warning: '#d97706',
-      success: '#047857',
-      error: '#be123c',
+      canvas: '#e9e6df',
+      card: '#fdfcfa',
+      border: '#cbc5b8',
+      textPrimary: '#17191e',
+      textSecondary: '#4e5563',
+      primary: '#cf4230',
+      primaryHover: '#b83525',
+      secondary: '#0d8a7e',
+      warning: '#c27d08',
+      success: '#138a54',
+      error: '#c73348',
     },
   },
-  marquee: {
+  aurora: {
     dark: {
-      canvas: '#0e0c17',
-      card: '#181527',
-      border: '#352f54',
-      textPrimary: '#f5f3ff',
-      textSecondary: '#b4aad0',
-      primary: '#7c3aed',
-      primaryHover: '#8b5cf6',
-      secondary: '#2dd4bf',
-      warning: '#f5b731',
+      canvas: '#11101b',
+      card: '#1b192b',
+      border: '#343052',
+      textPrimary: '#f5f4fa',
+      textSecondary: '#aca6c6',
+      primary: '#8b5cf6',
+      primaryHover: '#9f7aea',
+      secondary: '#22d3ee',
+      warning: '#fbbf24',
       success: '#34d399',
       error: '#fb7185',
     },
     light: {
-      canvas: '#eae5dd',
-      card: '#fffefd',
-      border: '#c9c0b1',
-      textPrimary: '#1c1829',
-      textSecondary: '#534c69',
+      canvas: '#e6e8f2',
+      card: '#ffffff',
+      border: '#c2c7dc',
+      textPrimary: '#161426',
+      textSecondary: '#4e4a69',
       primary: '#6d28d9',
       primaryHover: '#5b21b6',
-      secondary: '#0f766e',
-      warning: '#b7791f',
-      success: '#047857',
+      secondary: '#0891b2',
+      warning: '#b45309',
+      success: '#059669',
       error: '#be123c',
     },
   },
-  cyberpunk: {
-    dark: {
-      canvas: '#070914',
-      card: '#101426',
-      border: '#2b3863',
-      textPrimary: '#f4f7ff',
-      textSecondary: '#a6b7d9',
-      primary: '#df1b73',
-      primaryHover: '#ff2a85',
-      secondary: '#00e5ff',
-      warning: '#fcee0a',
-      success: '#00f5a0',
-      error: '#ff69a8',
-    },
-    light: {
-      canvas: '#e0e8f5',
-      card: '#ffffff',
-      border: '#aebfdd',
-      textPrimary: '#0b1024',
-      textSecondary: '#3f4f6e',
-      primary: '#c91464',
-      primaryHover: '#a80f52',
-      secondary: '#007ea7',
-      warning: '#b45309',
-      success: '#047857',
-      error: '#be125c',
-    },
-  },
 } as const;
+
+function resolveStoredPalette(raw: string | null): PaletteId {
+  if (raw === 'atelier' || raw === 'aurora') return raw;
+  if (raw === 'marquee') return 'aurora';
+  return 'atelier';
+}
 
 function buildMuiTheme(mode: ThemeMode, palette: PaletteId): Theme {
   const c = PALETTE_SWATCHES[palette][mode];
@@ -139,19 +117,19 @@ function buildMuiTheme(mode: ThemeMode, palette: PaletteId): Theme {
       divider: c.border,
     },
     typography: {
-      fontFamily: "var(--font-sans)",
-      h1: { fontFamily: 'var(--font-display)', fontWeight: 800, letterSpacing: '-0.03em' },
-      h2: { fontFamily: 'var(--font-display)', fontWeight: 800, letterSpacing: '-0.025em' },
-      h3: { fontFamily: 'var(--font-display)', fontWeight: 800, letterSpacing: '-0.02em' },
-      h4: { fontFamily: 'var(--font-display)', fontWeight: 800, letterSpacing: '-0.02em' },
+      fontFamily: 'var(--font-sans)',
+      h1: { fontFamily: 'var(--font-display)', fontWeight: 700, letterSpacing: '-0.03em' },
+      h2: { fontFamily: 'var(--font-display)', fontWeight: 700, letterSpacing: '-0.025em' },
+      h3: { fontFamily: 'var(--font-display)', fontWeight: 700, letterSpacing: '-0.02em' },
+      h4: { fontFamily: 'var(--font-display)', fontWeight: 700, letterSpacing: '-0.02em' },
       h5: { fontFamily: 'var(--font-display)', fontWeight: 700, letterSpacing: '-0.015em' },
-      h6: { fontFamily: 'var(--font-display)', fontWeight: 700, letterSpacing: '-0.01em' },
+      h6: { fontFamily: 'var(--font-display)', fontWeight: 600, letterSpacing: '-0.01em' },
       subtitle1: { fontWeight: 600 },
       subtitle2: { fontWeight: 600 },
-      button: { textTransform: 'none', fontWeight: 600, letterSpacing: '0.01em' },
+      button: { textTransform: 'none', fontWeight: 600, letterSpacing: '0.005em' },
     },
     shape: {
-      borderRadius: 12,
+      borderRadius: 10,
     },
     components: {
       MuiCssBaseline: {
@@ -179,7 +157,7 @@ function buildMuiTheme(mode: ThemeMode, palette: PaletteId): Theme {
             backgroundColor: 'var(--surface-card)',
             border: '1px solid var(--border-strong)',
             boxShadow: 'var(--shadow-elevated)',
-            borderRadius: 14,
+            borderRadius: 12,
           },
         },
       },
@@ -187,13 +165,17 @@ function buildMuiTheme(mode: ThemeMode, palette: PaletteId): Theme {
         styleOverrides: {
           paper: {
             backgroundColor: 'var(--surface-card)',
+            backgroundImage: 'none',
             border: '1px solid var(--border-strong)',
             boxShadow: 'var(--shadow-elevated)',
-            borderRadius: 18,
+            borderRadius: 16,
           },
         },
       },
       MuiTooltip: {
+        defaultProps: {
+          disableTouchListener: true,
+        },
         styleOverrides: {
           tooltip: {
             backgroundColor: 'var(--surface-subblock)',
@@ -225,7 +207,7 @@ function buildMuiTheme(mode: ThemeMode, palette: PaletteId): Theme {
               borderColor: 'var(--border-strong)',
             },
             '&.Mui-focused fieldset': {
-              borderColor: 'var(--brand-secondary)',
+              borderColor: 'var(--focus-ring-color)',
               borderWidth: '1.5px',
             },
           },
@@ -241,10 +223,9 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
     return saved === 'light' || saved === 'dark' ? saved : 'dark';
   });
 
-  const [palette, setPaletteState] = useState<PaletteId>(() => {
-    const saved = localStorage.getItem(PALETTE_STORAGE_KEY);
-    return saved === 'prism' || saved === 'marquee' || saved === 'cyberpunk' ? saved : 'prism';
-  });
+  const [palette, setPaletteState] = useState<PaletteId>(() =>
+    resolveStoredPalette(localStorage.getItem(PALETTE_STORAGE_KEY)),
+  );
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = mode;
@@ -256,8 +237,7 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
   const setMode = (next: ThemeMode) => setModeState(next);
   const toggleMode = () => setModeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
   const setPalette = (next: PaletteId) => setPaletteState(next);
-  const togglePalette = () =>
-    setPaletteState((prev) => (prev === 'prism' ? 'marquee' : prev === 'marquee' ? 'cyberpunk' : 'prism'));
+  const togglePalette = () => setPaletteState((prev) => (prev === 'atelier' ? 'aurora' : 'atelier'));
 
   const muiTheme = useMemo(() => buildMuiTheme(mode, palette), [mode, palette]);
 

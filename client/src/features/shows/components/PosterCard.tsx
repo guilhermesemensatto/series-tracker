@@ -56,6 +56,8 @@ export default function PosterCard({
         : 0;
 
   const isMovie = show.mediaType === 'movie';
+  const showUpNextInFooter = !isMovie && show.userStatus === 'Watching' && progressPct < 100 && Boolean(show.upNext);
+  const showPartialPct = !isMovie && progressPct > 0 && progressPct < 100;
 
   const handleOpenMenu = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
@@ -83,21 +85,22 @@ export default function PosterCard({
           backgroundColor: 'var(--surface-card)',
           border: '1px solid var(--border-structural)',
           boxShadow: 'var(--shadow-card)',
-          transition: 'transform 0.22s var(--ease-standard), border-color 0.22s ease, box-shadow 0.22s ease',
+          transition:
+            'transform var(--duration-base) var(--ease-standard), border-color var(--duration-fast) ease, box-shadow var(--duration-base) ease',
           '&:hover': {
-            transform: 'translateY(-3px)',
+            transform: 'translateY(-2px)',
             borderColor: 'var(--border-strong)',
             boxShadow: 'var(--shadow-card-hover)',
           },
           '&:hover .poster-img': {
-            transform: 'scale(1.035)',
+            transform: 'scale(1.028)',
           },
-          '&:hover .poster-action-bar': {
+          '&:hover .poster-action-reveal, &:focus-within .poster-action-reveal': {
             opacity: 1,
           },
         }}
       >
-        {/* Strict 2:3 Poster Frame */}
+        {/* Strict 2:3 Poster Frame — Artwork First */}
         <Box
           sx={{
             position: 'relative',
@@ -119,7 +122,7 @@ export default function PosterCard({
                 height: '100%',
                 objectFit: 'cover',
                 display: 'block',
-                transition: 'transform 0.38s var(--ease-snappy)',
+                transition: 'transform 320ms var(--ease-snappy)',
               }}
             />
           ) : (
@@ -131,81 +134,77 @@ export default function PosterCard({
                 flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: 1,
+                gap: 0.85,
                 color: 'var(--text-muted)',
                 p: 2,
               }}
             >
-              {isMovie ? <Film size={32} /> : <Tv size={32} />}
-              <Typography variant="caption" sx={{ textAlign: "center", fontWeight: 600 }}>
+              {isMovie ? <Film size={28} strokeWidth={1.75} /> : <Tv size={28} strokeWidth={1.75} />}
+              <Typography variant="caption" sx={{ textAlign: 'center', fontWeight: 600 }}>
                 {show.name}
               </Typography>
             </Box>
           )}
 
-          {/* Top-Left Zone: High-Contrast Status Pill (WCAG AA on ANY poster) */}
-          <Box
-            sx={{
-              position: 'absolute',
-              top: 8,
-              left: 8,
-              zIndex: 3,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 0.55,
-              px: 0.9,
-              py: 0.4,
-              borderRadius: 'var(--radius-pill)',
-              backgroundColor: 'var(--scrim-poster-top)',
-              backdropFilter: 'blur(8px)',
-              border: `1px solid ${statusSpec.border}`,
-              maxWidth: 'calc(100% - 78px)',
-            }}
-          >
-            <StatusIcon size={11} strokeWidth={2.4} style={{ color: statusSpec.fg, flexShrink: 0 }} />
-            <Typography
-              variant="caption"
-              noWrap
+          {/* Top-Left Zone: Only differentiate Movies cleanly (keeps series artwork uncluttered) */}
+          {isMovie && (
+            <Box
               sx={{
-                fontSize: '0.67rem',
-                fontWeight: 700,
-                lineHeight: 1,
+                position: 'absolute',
+                top: 8,
+                left: 8,
+                zIndex: 3,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 0.45,
+                px: 0.8,
+                py: 0.32,
+                borderRadius: 'var(--radius-xs)',
+                backgroundColor: 'var(--scrim-poster-top)',
+                backdropFilter: 'blur(8px)',
+                border: '1px solid rgba(255, 255, 255, 0.18)',
                 color: '#f8fafc',
-                letterSpacing: '0.01em',
+                fontSize: '0.65rem',
+                fontWeight: 700,
+                letterSpacing: '0.02em',
               }}
             >
-              {translateStatus(show.userStatus)}
-            </Typography>
-          </Box>
+              <Film size={10} />
+              {t('badgeMovie')}
+            </Box>
+          )}
 
-          {/* Top-Right Zone: Favorite + Context Menu (Zero Overlap, High Contrast on Bright Posters) */}
+          {/* Top-Right Zone: Favorite (pinned only if favorited) + Context Menu (hover/focus/touch) */}
           <Stack
             direction="row"
             spacing={0.5}
-            className="poster-action-bar"
             sx={{
               position: 'absolute',
               top: 8,
               right: 8,
               zIndex: 4,
-              opacity: show.isFavorite || menuOpen ? 1 : 0.88,
-              transition: 'opacity 0.18s ease',
             }}
           >
             <Tooltip title={show.isFavorite ? t('actionUnfavorite') : t('actionFavorite')} arrow>
               <IconButton
                 size="small"
+                className={show.isFavorite || menuOpen ? undefined : 'poster-action-reveal'}
                 onClick={handleQuickFav}
                 aria-label={show.isFavorite ? t('actionUnfavorite') : t('actionFavorite')}
                 sx={{
-                  width: 28,
-                  height: 28,
+                  width: 30,
+                  height: 30,
+                  opacity: show.isFavorite || menuOpen ? 1 : 0,
+                  transition: 'opacity var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) ease',
+                  '@media (hover: none)': {
+                    opacity: 0.94,
+                  },
                   backgroundColor: 'var(--scrim-poster-top)',
                   backdropFilter: 'blur(8px)',
                   border: `1px solid ${show.isFavorite ? 'var(--accent-rating)' : 'rgba(255,255,255,0.22)'}`,
-                  color: show.isFavorite ? 'var(--accent-rating)' : '#e2e8f0',
+                  color: show.isFavorite ? 'var(--accent-rating)' : '#f4f2ee',
                   '&:hover': {
-                    backgroundColor: 'rgba(11,16,29,0.95)',
+                    backgroundColor: 'rgba(14,16,22,0.95)',
                     color: 'var(--accent-rating)',
                   },
                 }}
@@ -216,18 +215,24 @@ export default function PosterCard({
 
             <IconButton
               size="small"
+              className={menuOpen ? undefined : 'poster-action-reveal'}
               onClick={handleOpenMenu}
-              aria-label="Title actions"
+              aria-label={t('actionChangeStatus')}
               sx={{
-                width: 28,
-                height: 28,
+                width: 30,
+                height: 30,
+                opacity: menuOpen ? 1 : 0,
+                transition: 'opacity var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) ease',
+                '@media (hover: none)': {
+                  opacity: 0.94,
+                },
                 backgroundColor: 'var(--scrim-poster-top)',
                 backdropFilter: 'blur(8px)',
                 border: '1px solid rgba(255,255,255,0.22)',
-                color: '#f8fafc',
+                color: '#f4f2ee',
                 '&:hover': {
-                  backgroundColor: 'rgba(11,16,29,0.95)',
-                  borderColor: 'rgba(255,255,255,0.45)',
+                  backgroundColor: 'rgba(14,16,22,0.95)',
+                  borderColor: 'rgba(255,255,255,0.42)',
                 },
               }}
             >
@@ -235,46 +240,25 @@ export default function PosterCard({
             </IconButton>
           </Stack>
 
-          {/* Bottom Scrim: Media Type / User Rating + Seamless Progress Bar */}
+          {/* Bottom Scrim: Rating (if rated) + Tabular Episode Counter */}
           <Box
             sx={{
               position: 'absolute',
               left: 0,
               right: 0,
               bottom: 0,
-              pt: 4,
-              pb: 1.25,
-              px: 1.15,
+              pt: 4.5,
+              pb: 1.1,
+              px: 1.1,
               background: 'var(--scrim-poster-bottom)',
               display: 'flex',
               alignItems: 'flex-end',
               justifyContent: 'space-between',
-              gap: 1,
+              gap: 0.75,
               zIndex: 2,
             }}
           >
-            <Stack direction="row" spacing={0.6} sx={{ alignItems: "center" }}>
-              {isMovie && (
-                <Box
-                  sx={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 0.4,
-                    px: 0.75,
-                    py: 0.25,
-                    borderRadius: 'var(--radius-xs)',
-                    backgroundColor: 'rgba(11,16,29,0.82)',
-                    border: '1px solid rgba(255,255,255,0.2)',
-                    color: '#f8fafc',
-                    fontSize: '0.66rem',
-                    fontWeight: 700,
-                  }}
-                >
-                  <Film size={10} />
-                  {t('badgeMovie')}
-                </Box>
-              )}
-
+            <Box>
               {show.rating !== null && show.rating > 0 && (
                 <Box
                   className="tabular-nums"
@@ -282,31 +266,31 @@ export default function PosterCard({
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 0.35,
-                    px: 0.75,
-                    py: 0.25,
+                    px: 0.7,
+                    py: 0.2,
                     borderRadius: 'var(--radius-xs)',
-                    backgroundColor: 'rgba(11,16,29,0.86)',
-                    border: '1px solid rgba(251, 191, 36, 0.5)',
+                    backgroundColor: 'rgba(14, 16, 22, 0.84)',
+                    border: '1px solid rgba(245, 184, 65, 0.45)',
                     color: 'var(--accent-rating)',
                     fontSize: '0.68rem',
-                    fontWeight: 800,
+                    fontWeight: 700,
                   }}
                 >
                   <Star size={10} fill="currentColor" />
                   {show.rating.toFixed(1)}
                 </Box>
               )}
-            </Stack>
+            </Box>
 
             {!isMovie && show.totalEpisodes > 0 && (
               <Typography
                 variant="caption"
                 className="tabular-nums"
                 sx={{
-                  fontSize: '0.7rem',
+                  fontSize: '0.71rem',
                   fontWeight: 700,
-                  color: '#f1f5f9',
-                  textShadow: '0 1px 4px rgba(0,0,0,0.85)',
+                  color: '#f4f2ee',
+                  textShadow: '0 1px 4px rgba(0, 0, 0, 0.9)',
                 }}
               >
                 {show.watchedEpisodes}/{show.totalEpisodes}
@@ -314,15 +298,15 @@ export default function PosterCard({
             )}
           </Box>
 
-          {/* Bottom Progress Track */}
+          {/* Clean 3px Semantic Progress Track */}
           <Box
             sx={{
               position: 'absolute',
               left: 0,
               right: 0,
               bottom: 0,
-              height: 4,
-              backgroundColor: 'rgba(255,255,255,0.22)',
+              height: 3,
+              backgroundColor: 'rgba(255, 255, 255, 0.18)',
               zIndex: 3,
             }}
           >
@@ -331,23 +315,23 @@ export default function PosterCard({
                 height: '100%',
                 width: `${progressPct}%`,
                 backgroundColor: progressPct === 100 ? 'var(--status-completed-fg)' : statusSpec.fg,
-                transition: 'width 0.35s var(--ease-standard)',
+                transition: 'width 320ms var(--ease-standard)',
               }}
             />
           </Box>
         </Box>
 
-        {/* Card Footer (Structured Plane 1, Zero Dead Space) */}
-        <Box sx={{ p: 1.35, display: 'flex', flexDirection: 'column', gap: 0.45 }}>
-          <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", justifyContent: "space-between" }}>
+        {/* Clean 2-Line Footer (Zero Duplication) */}
+        <Box sx={{ px: 1.2, py: 1.1, display: 'flex', flexDirection: 'column', gap: 0.4 }}>
+          <Stack direction="row" spacing={0.75} sx={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
             <Typography
               variant="subtitle2"
               noWrap
               title={show.name}
               sx={{
                 fontFamily: 'var(--font-display)',
-                fontWeight: 700,
-                fontSize: '0.9rem',
+                fontWeight: 600,
+                fontSize: { xs: '0.84rem', sm: '0.88rem' },
                 color: 'var(--text-primary)',
                 lineHeight: 1.25,
                 minWidth: 0,
@@ -356,29 +340,26 @@ export default function PosterCard({
               {show.name}
             </Typography>
 
-            <Typography
-              variant="caption"
-              className="tabular-nums"
-              sx={{
-                fontWeight: 800,
-                fontSize: '0.74rem',
-                color: progressPct === 100 ? 'var(--status-completed-fg)' : 'var(--text-secondary)',
-                flexShrink: 0,
-              }}
-            >
-              {progressPct}%
-            </Typography>
+            {show.firstAirDate && (
+              <Typography
+                variant="caption"
+                className="tabular-nums"
+                sx={{ fontSize: '0.69rem', color: 'var(--text-muted)', flexShrink: 0 }}
+              >
+                {show.firstAirDate.slice(0, 4)}
+              </Typography>
+            )}
           </Stack>
 
-          <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", justifyContent: "space-between" }}>
+          <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
             <Typography
               variant="caption"
               noWrap
               className="tabular-nums"
               sx={{
-                fontSize: '0.74rem',
+                fontSize: '0.73rem',
                 fontWeight: 600,
-                color: progressPct === 100 ? 'var(--status-completed-fg)' : 'var(--text-secondary)',
+                color: showUpNextInFooter ? 'var(--text-secondary)' : statusSpec.fg,
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 0.45,
@@ -388,43 +369,56 @@ export default function PosterCard({
               {isMovie ? (
                 progressPct === 100 ? (
                   <>
-                    <CheckCircle2 size={12} />
-                    {t('movieWatched')}
+                    <CheckCircle2 size={12} style={{ color: 'var(--status-completed-fg)', flexShrink: 0 }} />
+                    <Box component="span" sx={{ color: 'var(--status-completed-fg)' }}>
+                      {t('movieWatched')}
+                    </Box>
                   </>
                 ) : (
-                  t('moviePending')
+                  <>
+                    <StatusIcon size={12} style={{ color: statusSpec.fg, flexShrink: 0 }} />
+                    {translateStatus(show.userStatus)}
+                  </>
                 )
-              ) : progressPct === 100 ? (
+              ) : showUpNextInFooter && show.upNext ? (
                 <>
-                  <CheckCircle2 size={12} />
-                  {t('completedLabel')}
-                </>
-              ) : show.upNext ? (
-                <>
-                  {t('upNextPrefix')}{' '}
-                  <Box component="span" sx={{ color: 'var(--text-primary)', fontWeight: 700 }}>
-                    {formatEpisodeCode(show.upNext.seasonNumber, show.upNext.episodeNumber)}
+                  <StatusIcon size={11} style={{ color: statusSpec.fg, flexShrink: 0 }} />
+                  <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {t('upNextPrefix')}{' '}
+                    <Box component="span" sx={{ color: 'var(--text-primary)', fontWeight: 700 }}>
+                      {formatEpisodeCode(show.upNext.seasonNumber, show.upNext.episodeNumber)}
+                    </Box>
                   </Box>
                 </>
               ) : (
-                t('allCaughtUp')
+                <>
+                  <StatusIcon size={12} style={{ color: statusSpec.fg, flexShrink: 0 }} />
+                  <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {translateStatus(show.userStatus)}
+                  </Box>
+                </>
               )}
             </Typography>
 
-            {show.firstAirDate && (
+            {showPartialPct && (
               <Typography
                 variant="caption"
                 className="tabular-nums"
-                sx={{ fontSize: '0.7rem', color: 'var(--text-muted)', flexShrink: 0 }}
+                sx={{
+                  fontWeight: 700,
+                  fontSize: '0.71rem',
+                  color: 'var(--text-muted)',
+                  flexShrink: 0,
+                }}
               >
-                {show.firstAirDate.slice(0, 4)}
+                {progressPct}%
               </Typography>
             )}
           </Stack>
         </Box>
       </Box>
 
-      {/* Rich Context Menu: Favorite + 5 Statuses + 1–5 Star Rating + Remove */}
+      {/* Context Menu: Favorite + 5 Statuses + 1–5 Star Rating + Remove */}
       <Menu
         anchorEl={menuAnchor}
         open={menuOpen}
@@ -512,7 +506,7 @@ export default function PosterCard({
 
         {/* Interactive 1–5 Star Rating Picker */}
         <Box sx={{ px: 1.5, py: 0.6 }}>
-          <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", mb: 0.6 }}>
+          <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 0.6 }}>
             <Typography
               variant="caption"
               sx={{
@@ -531,6 +525,7 @@ export default function PosterCard({
                   onChangeRating(show, null);
                   setMenuAnchor(null);
                 }}
+                aria-label={t('actionClearRating')}
                 title={t('actionClearRating')}
                 sx={{ p: 0.25, color: 'var(--text-muted)' }}
               >
@@ -545,6 +540,7 @@ export default function PosterCard({
                 <IconButton
                   key={star}
                   size="small"
+                  aria-label={`${star} ${t('actionRate')}`}
                   onClick={() => {
                     onChangeRating(show, show.rating === star ? null : star);
                     setMenuAnchor(null);

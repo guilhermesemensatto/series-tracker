@@ -832,17 +832,22 @@ export default function EpisodeInsightsViewer({
         onClose={onClose}
         fullWidth
         maxWidth="md"
+        transitionDuration={{ enter: 160, exit: 120 }}
         slotProps={{
           backdrop: {
             sx: {
               backgroundColor: 'var(--surface-overlay)',
-              backdropFilter: 'blur(6px)',
+              backdropFilter: 'blur(8px)',
             },
           },
           paper: {
             sx: {
               height: { xs: '92vh', md: '88vh' },
               overflow: 'hidden',
+              backgroundColor: 'var(--surface-card)',
+              backgroundImage: 'none',
+              border: '1px solid var(--border-strong)',
+              boxShadow: 'var(--shadow-elevated)',
             },
           },
         }}
@@ -857,11 +862,12 @@ export default function EpisodeInsightsViewer({
       anchor="right"
       open={open}
       onClose={onClose}
+      transitionDuration={{ enter: 180, exit: 140 }}
       slotProps={{
         backdrop: {
           sx: {
             backgroundColor: 'var(--surface-overlay)',
-            backdropFilter: 'blur(4px)',
+            backdropFilter: 'blur(6px)',
           },
         },
         paper: {
@@ -874,6 +880,7 @@ export default function EpisodeInsightsViewer({
             borderRight: 'none',
             borderRadius: 0,
             backgroundColor: 'var(--surface-card)',
+            backgroundImage: 'none',
           },
         },
       }}

@@ -373,6 +373,20 @@ export default function ShowDetails() {
   const isActiveEpWatched = focusedEpisode ? focusedEpisode.watched : false;
 
   const movieEpisode = isMovie ? show.seasons[0]?.episodes[0] : null;
+  const computedRuntime = (() => {
+    if (show.runTime && show.runTime !== 'm' && show.runTime.trim() !== '') {
+      return show.runTime;
+    }
+    const regularSeasons = show.seasons.filter((s) => s.seasonNumber > 0);
+    const sourceSeasons = regularSeasons.length > 0 ? regularSeasons : show.seasons;
+    const runtimes = sourceSeasons
+      .flatMap((s) => s.episodes)
+      .map((ep) => ep.runtime)
+      .filter((r): r is number => typeof r === 'number' && r > 0);
+    if (runtimes.length === 0) return null;
+    const avg = Math.round(runtimes.reduce((acc, n) => acc + n, 0) / runtimes.length);
+    return `~${avg} min`;
+  })();
   const genreList = show.genres
     ? show.genres
         .split(',')
@@ -401,7 +415,7 @@ export default function ShowDetails() {
           position: 'relative',
           width: '100%',
           overflow: 'hidden',
-          backgroundColor: '#070a14',
+          backgroundColor: '#0e1015',
           borderBottom: '1px solid var(--border-structural)',
         }}
       >
@@ -413,18 +427,18 @@ export default function ShowDetails() {
               backgroundImage: `url(${bgImage})`,
               backgroundSize: 'cover',
               backgroundPosition: 'center 22%',
-              transform: 'scale(1.02)',
+              transform: 'scale(1.015)',
             }}
           />
         )}
 
-        <Box sx={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(7, 10, 20, 0.56)' }} />
+        <Box sx={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(14, 16, 21, 0.54)' }} />
         <Box
           sx={{
             position: 'absolute',
             inset: 0,
             background:
-              'linear-gradient(90deg, rgba(7, 10, 20, 0.94) 0%, rgba(7, 10, 20, 0.8) 54%, rgba(7, 10, 20, 0.42) 100%)',
+              'linear-gradient(90deg, rgba(14, 16, 21, 0.94) 0%, rgba(14, 16, 21, 0.8) 54%, rgba(14, 16, 21, 0.4) 100%)',
           }}
         />
         <Box
@@ -432,28 +446,28 @@ export default function ShowDetails() {
             position: 'absolute',
             inset: 0,
             background:
-              'linear-gradient(180deg, rgba(7, 10, 20, 0.35) 0%, rgba(7, 10, 20, 0.15) 45%, rgba(7, 10, 20, 0.96) 100%)',
+              'linear-gradient(180deg, rgba(14, 16, 21, 0.3) 0%, rgba(14, 16, 21, 0.14) 45%, rgba(14, 16, 21, 0.96) 100%)',
           }}
         />
 
-        <Container maxWidth="xl" sx={{ position: 'relative', zIndex: 2, pt: 3, pb: { xs: 4, md: 5.5 } }}>
+        <Container maxWidth="xl" sx={{ position: 'relative', zIndex: 2, pt: 2.5, pb: { xs: 3.5, md: 4.5 } }}>
           <Button
             component={Link}
             to="/dashboard"
             size="small"
-            startIcon={<ArrowLeft size={16} />}
+            startIcon={<ArrowLeft size={15} />}
             sx={{
-              mb: 3,
-              px: 1.5,
-              py: 0.65,
-              borderRadius: 'var(--radius-pill)',
-              color: '#f1f5f9',
-              backgroundColor: 'rgba(11, 16, 29, 0.72)',
+              mb: 2.5,
+              px: 1.4,
+              py: 0.55,
+              borderRadius: 'var(--radius-sm)',
+              color: '#f4f2ee',
+              backgroundColor: 'rgba(14, 16, 21, 0.72)',
               backdropFilter: 'blur(8px)',
-              border: '1px solid rgba(255, 255, 255, 0.22)',
+              border: '1px solid rgba(255, 255, 255, 0.18)',
               '&:hover': {
-                backgroundColor: 'rgba(11, 16, 29, 0.92)',
-                borderColor: 'rgba(255, 255, 255, 0.42)',
+                backgroundColor: 'rgba(14, 16, 21, 0.92)',
+                borderColor: 'rgba(255, 255, 255, 0.36)',
               },
             }}
           >
@@ -577,7 +591,7 @@ export default function ShowDetails() {
                   </Box>
                 )}
 
-                {show.runTime && show.runTime !== 'm' && (
+                {computedRuntime && (
                   <Box
                     className="tabular-nums"
                     sx={{
@@ -594,21 +608,22 @@ export default function ShowDetails() {
                     }}
                   >
                     <Clock size={12} />
-                    {show.runTime}
+                    {computedRuntime}
                   </Box>
                 )}
               </Stack>
 
-              <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", mb: 1.5 }}>
+              <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 1.25 }}>
                 <Typography
                   variant="h2"
                   component="h1"
                   sx={{
                     fontFamily: 'var(--font-display)',
-                    fontWeight: 800,
-                    fontSize: { xs: '1.9rem', sm: '2.5rem', md: '3rem' },
-                    lineHeight: 1.08,
-                    color: '#ffffff',
+                    fontWeight: 700,
+                    fontSize: { xs: '1.85rem', sm: '2.4rem', md: '2.85rem' },
+                    letterSpacing: '-0.025em',
+                    lineHeight: 1.1,
+                    color: '#f4f2ee',
                     textShadow: '0 2px 14px rgba(0, 0, 0, 0.65)',
                   }}
                 >
@@ -620,19 +635,19 @@ export default function ShowDetails() {
                     onClick={handleToggleFavorite}
                     aria-label={show.isFavorite ? t('actionUnfavorite') : t('actionFavorite')}
                     sx={{
-                      width: 40,
-                      height: 40,
+                      width: 38,
+                      height: 38,
                       flexShrink: 0,
-                      backgroundColor: 'rgba(11, 16, 29, 0.78)',
-                      border: `1px solid ${show.isFavorite ? '#fbbf24' : 'rgba(255, 255, 255, 0.28)'}`,
-                      color: show.isFavorite ? '#fbbf24' : '#f1f5f9',
+                      backgroundColor: 'rgba(14, 16, 21, 0.78)',
+                      border: `1px solid ${show.isFavorite ? 'var(--accent-rating)' : 'rgba(255, 255, 255, 0.24)'}`,
+                      color: show.isFavorite ? 'var(--accent-rating)' : '#f4f2ee',
                       '&:hover': {
-                        backgroundColor: 'rgba(11, 16, 29, 0.95)',
-                        color: '#fbbf24',
+                        backgroundColor: 'rgba(14, 16, 21, 0.95)',
+                        color: 'var(--accent-rating)',
                       },
                     }}
                   >
-                    <Star size={19} fill={show.isFavorite ? 'currentColor' : 'none'} />
+                    <Star size={18} fill={show.isFavorite ? 'currentColor' : 'none'} />
                   </IconButton>
                 </Tooltip>
               </Stack>
@@ -640,25 +655,25 @@ export default function ShowDetails() {
               <Typography
                 variant="body1"
                 sx={{
-                  color: '#e2e8f0',
-                  maxWidth: 780,
+                  color: 'rgba(244, 242, 238, 0.84)',
+                  maxWidth: 760,
                   lineHeight: 1.65,
-                  fontSize: { xs: '0.95rem', md: '1.02rem' },
-                  mb: 3,
+                  fontSize: { xs: '0.94rem', md: '1rem' },
+                  mb: 2.5,
                 }}
               >
                 {show.overview || t('noOverviewShow')}
               </Typography>
 
-              <Box sx={{ maxWidth: 520 }}>
-                <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "baseline", mb: 0.9 }}>
+              <Box sx={{ maxWidth: 500 }}>
+                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 0.75 }}>
                   <Typography
                     variant="caption"
                     sx={{
-                      fontWeight: 800,
+                      fontWeight: 700,
                       textTransform: 'uppercase',
                       letterSpacing: '0.08em',
-                      color: '#67e8f9',
+                      color: 'rgba(244, 242, 238, 0.72)',
                     }}
                   >
                     {t('overallProgress')}
@@ -666,7 +681,7 @@ export default function ShowDetails() {
                   <Typography
                     variant="body2"
                     className="tabular-nums"
-                    sx={{ fontWeight: 800, color: '#ffffff' }}
+                    sx={{ fontWeight: 700, color: '#f4f2ee' }}
                   >
                     {show.watchState.watchedCount} / {show.totalEpisodes} ({progressPct}%)
                   </Typography>
@@ -674,9 +689,9 @@ export default function ShowDetails() {
                 <Box
                   sx={{
                     width: '100%',
-                    height: 9,
+                    height: 7,
                     borderRadius: 'var(--radius-pill)',
-                    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+                    backgroundColor: 'rgba(255, 255, 255, 0.18)',
                     overflow: 'hidden',
                   }}
                 >
@@ -685,8 +700,8 @@ export default function ShowDetails() {
                       height: '100%',
                       width: `${progressPct}%`,
                       borderRadius: 'var(--radius-pill)',
-                      backgroundColor: progressPct === 100 ? '#34d399' : '#22d3ee',
-                      transition: 'width 0.35s var(--ease-standard)',
+                      backgroundColor: progressPct === 100 ? 'var(--status-completed-fg)' : 'var(--brand-secondary)',
+                      transition: 'width 320ms var(--ease-standard)',
                     }}
                   />
                 </Box>
@@ -720,21 +735,18 @@ export default function ShowDetails() {
               spacing={2.25}
               sx={{ alignItems: { xs: 'flex-start', sm: 'center' }, minWidth: 0, flexGrow: 1 }}
             >
-              <Box
-                sx={{
-                  width: { xs: '100%', sm: 148 },
-                  aspectRatio: '16 / 9',
-                  borderRadius: 'var(--radius-sm)',
-                  overflow: 'hidden',
-                  flexShrink: 0,
-                  backgroundColor: 'var(--surface-subblock)',
-                  border: '1px solid var(--border-structural)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                {activeCardEp.stillPath && activeCardEp.stillPath !== 'Unknown' ? (
+              {activeCardEp.stillPath && activeCardEp.stillPath !== 'Unknown' ? (
+                <Box
+                  sx={{
+                    width: { xs: '100%', sm: 148 },
+                    aspectRatio: '16 / 9',
+                    borderRadius: 'var(--radius-sm)',
+                    overflow: 'hidden',
+                    flexShrink: 0,
+                    backgroundColor: 'var(--surface-subblock)',
+                    border: '1px solid var(--border-structural)',
+                  }}
+                >
                   <img
                     src={
                       activeCardEp.stillPath.startsWith('http')
@@ -744,10 +756,30 @@ export default function ShowDetails() {
                     alt={activeCardEp.title}
                     style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                   />
-                ) : (
-                  <Play size={22} style={{ color: 'var(--text-muted)' }} />
-                )}
-              </Box>
+                </Box>
+              ) : (
+                <Box
+                  className="tabular-nums"
+                  sx={{
+                    width: 64,
+                    height: 58,
+                    borderRadius: 'var(--radius-md)',
+                    flexShrink: 0,
+                    backgroundColor: 'var(--surface-subblock)',
+                    border: '1px solid var(--border-structural)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 0.3,
+                  }}
+                >
+                  <Play size={14} style={{ color: focusedEpisode ? 'var(--brand-secondary)' : 'var(--brand-primary-text)' }} />
+                  <Typography variant="caption" sx={{ fontSize: '0.67rem', fontWeight: 700, color: 'var(--text-secondary)', lineHeight: 1 }}>
+                    {formatEpisodeCode(activeCardEp.season, activeCardEp.episode)}
+                  </Typography>
+                </Box>
+              )}
 
               <Box sx={{ minWidth: 0, flexGrow: 1 }}>
                 <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", mb: 0.6 }}>
@@ -1567,26 +1599,12 @@ export default function ShowDetails() {
             }}
           >
             {/* Card 1: My Tracking */}
-            <Box className="dual-cue-card" sx={{ p: 2.5 }}>
-              <Stack direction="row" spacing={1.1} sx={{ alignItems: "center", mb: 2 }}>
-                <Box
-                  sx={{
-                    width: 30,
-                    height: 30,
-                    borderRadius: 'var(--radius-sm)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: 'var(--brand-primary-soft)',
-                    color: 'var(--brand-primary-text)',
-                    border: '1px solid var(--brand-primary-border)',
-                  }}
-                >
-                  <SlidersHorizontal size={15} />
-                </Box>
+            <Box className="dual-cue-card" sx={{ p: 2.25 }}>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.75 }}>
+                <SlidersHorizontal size={16} style={{ color: 'var(--brand-primary-text)' }} />
                 <Typography
                   variant="subtitle1"
-                  sx={{ fontFamily: 'var(--font-display)', fontWeight: 700, color: 'var(--text-primary)' }}
+                  sx={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)' }}
                 >
                   {t('myTrackingTitle')}
                 </Typography>
@@ -1597,16 +1615,18 @@ export default function ShowDetails() {
                 sx={{
                   display: 'block',
                   fontWeight: 700,
+                  fontSize: '0.68rem',
                   textTransform: 'uppercase',
                   letterSpacing: '0.07em',
                   color: 'var(--text-muted)',
-                  mb: 1,
+                  mb: 0.9,
                 }}
               >
                 {t('yourStatusLabel')}
               </Typography>
 
-              <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0.85, mb: 2.25 }}>
+              {/* Clean balanced 5-row status list (eliminates orphan 5th item in 2-col grid) */}
+              <Stack spacing={0.6} sx={{ mb: 2.25 }}>
                 {USER_STATUS_ORDER.map((st) => {
                   const spec = STATUS_STYLES[st];
                   const Icon = spec.icon;
@@ -1616,33 +1636,41 @@ export default function ShowDetails() {
                       key={st}
                       component="button"
                       type="button"
+                      aria-pressed={active}
                       onClick={() => handleStatusChange(st)}
                       sx={{
                         display: 'flex',
                         alignItems: 'center',
-                        gap: 0.75,
+                        justifyContent: 'space-between',
+                        width: '100%',
                         px: 1.25,
-                        py: 0.85,
+                        py: 0.78,
                         borderRadius: 'var(--radius-sm)',
                         cursor: 'pointer',
                         fontFamily: 'var(--font-sans)',
-                        fontSize: '0.78rem',
-                        fontWeight: active ? 700 : 600,
-                        border: `1px solid ${active ? spec.border : 'var(--border-structural)'}`,
+                        fontSize: '0.82rem',
+                        fontWeight: active ? 700 : 500,
+                        border: `1px solid ${active ? spec.border : 'var(--border-subtle)'}`,
                         backgroundColor: active ? spec.bg : 'var(--surface-subblock)',
                         color: active ? spec.fg : 'var(--text-secondary)',
-                        transition: 'all 0.16s ease',
-                        '&:hover': { borderColor: spec.border, color: spec.fg },
+                        transition: 'all var(--duration-fast) var(--ease-standard)',
+                        '&:hover': {
+                          borderColor: spec.border,
+                          color: active ? spec.fg : 'var(--text-primary)',
+                        },
                       }}
                     >
-                      <Icon size={14} style={{ color: spec.fg, flexShrink: 0 }} />
-                      <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {translateStatus(st)}
-                      </Box>
+                      <Stack direction="row" spacing={0.9} sx={{ alignItems: 'center', minWidth: 0 }}>
+                        <Icon size={14} style={{ color: spec.fg, flexShrink: 0 }} />
+                        <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {translateStatus(st)}
+                        </Box>
+                      </Stack>
+                      {active && <Check size={14} style={{ color: spec.fg, flexShrink: 0 }} />}
                     </Box>
                   );
                 })}
-              </Box>
+              </Stack>
 
               <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", mb: 0.85 }}>
                 <Typography
@@ -1721,7 +1749,7 @@ export default function ShowDetails() {
                   fullWidth
                   size="small"
                   variant="outlined"
-                  startIcon={<CalendarClock size={15} />}
+                  startIcon={<CalendarClock size={14} />}
                   endIcon={<ChevronDown size={14} />}
                   onClick={(e) =>
                     setDateMenuState({
@@ -1732,13 +1760,22 @@ export default function ShowDetails() {
                   }
                   sx={{
                     mb: 1.5,
+                    px: 1.35,
+                    py: 0.85,
+                    justifyContent: 'space-between',
+                    textAlign: 'left',
+                    fontSize: '0.76rem',
+                    lineHeight: 1.25,
                     borderColor: 'var(--border-structural)',
                     backgroundColor: 'var(--surface-subblock)',
                     color: 'var(--text-primary)',
-                    '&:hover': { borderColor: 'var(--border-strong)' },
+                    '& .MuiButton-startIcon': { mr: 0.85 },
+                    '&:hover': { borderColor: 'var(--border-strong)', backgroundColor: 'var(--surface-subblock-hover)' },
                   }}
                 >
-                  {t('watchDateAdjustShow')}
+                  <Box component="span" sx={{ flexGrow: 1, textAlign: 'left' }}>
+                    {t('watchDateAdjustShow')}
+                  </Box>
                 </Button>
               )}
 
@@ -1765,65 +1802,51 @@ export default function ShowDetails() {
             </Box>
 
             {/* Card 2: Show Info */}
-            <Box className="dual-cue-card" sx={{ p: 2.5 }}>
-              <Stack direction="row" spacing={1.1} sx={{ alignItems: "center", mb: 2 }}>
-                <Box
-                  sx={{
-                    width: 30,
-                    height: 30,
-                    borderRadius: 'var(--radius-sm)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: 'var(--brand-secondary-soft)',
-                    color: 'var(--brand-secondary)',
-                    border: '1px solid var(--brand-secondary-border)',
-                  }}
-                >
-                  <Info size={15} />
-                </Box>
+            <Box className="dual-cue-card" sx={{ p: 2.25 }}>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.75 }}>
+                <Info size={16} style={{ color: 'var(--brand-secondary)' }} />
                 <Typography
                   variant="subtitle1"
-                  sx={{ fontFamily: 'var(--font-display)', fontWeight: 700, color: 'var(--text-primary)' }}
+                  sx={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)' }}
                 >
                   {t('showInfoTitle')}
                 </Typography>
               </Stack>
 
-              <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.25, mb: 2.25 }}>
-                <Box className="dual-cue-subblock" sx={{ p: 1.25 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, mb: 2 }}>
+                <Box className="dual-cue-subblock" sx={{ p: 1.2 }}>
                   <Typography variant="caption" sx={{ color: 'var(--text-muted)', display: 'block', fontWeight: 600 }}>
                     {t('timeWatchedLabel')}
                   </Typography>
-                  <Typography variant="body2" className="tabular-nums" sx={{ fontWeight: 800, color: 'var(--text-primary)', mt: 0.25 }}>
+                  <Typography variant="body2" className="tabular-nums" sx={{ fontWeight: 700, color: 'var(--text-primary)', mt: 0.25 }}>
                     {formatDuration(show.watchedMinutes)}
                   </Typography>
                 </Box>
 
-                <Box className="dual-cue-subblock" sx={{ p: 1.25 }}>
+                <Box className="dual-cue-subblock" sx={{ p: 1.2 }}>
                   <Typography variant="caption" sx={{ color: 'var(--text-muted)', display: 'block', fontWeight: 600 }}>
                     {t('episodesCountLabel')}
                   </Typography>
-                  <Typography variant="body2" className="tabular-nums" sx={{ fontWeight: 800, color: 'var(--text-primary)', mt: 0.25 }}>
+                  <Typography variant="body2" className="tabular-nums" sx={{ fontWeight: 700, color: 'var(--text-primary)', mt: 0.25 }}>
                     {show.watchState.watchedCount} / {show.totalEpisodes}
                   </Typography>
                 </Box>
 
-                <Box className="dual-cue-subblock" sx={{ p: 1.25 }}>
+                <Box className="dual-cue-subblock" sx={{ p: 1.2 }}>
                   <Typography variant="caption" sx={{ color: 'var(--text-muted)', display: 'block', fontWeight: 600 }}>
                     {t('firstAirLabel')}
                   </Typography>
-                  <Typography variant="body2" className="tabular-nums" sx={{ fontWeight: 700, color: 'var(--text-primary)', mt: 0.25, fontSize: '0.8rem' }}>
+                  <Typography variant="body2" className="tabular-nums" sx={{ fontWeight: 600, color: 'var(--text-primary)', mt: 0.25, fontSize: '0.8rem' }}>
                     {show.firstAirDate ? formatShortDate(show.firstAirDate) : t('unknownLabel')}
                   </Typography>
                 </Box>
 
-                <Box className="dual-cue-subblock" sx={{ p: 1.25 }}>
+                <Box className="dual-cue-subblock" sx={{ p: 1.2 }}>
                   <Typography variant="caption" sx={{ color: 'var(--text-muted)', display: 'block', fontWeight: 600 }}>
                     {t('runtimeLabel')}
                   </Typography>
-                  <Typography variant="body2" className="tabular-nums" sx={{ fontWeight: 700, color: 'var(--text-primary)', mt: 0.25, fontSize: '0.8rem' }}>
-                    {show.runTime && show.runTime !== 'm' ? show.runTime : '—'}
+                  <Typography variant="body2" className="tabular-nums" sx={{ fontWeight: 600, color: 'var(--text-primary)', mt: 0.25, fontSize: '0.8rem' }}>
+                    {computedRuntime ?? '—'}
                   </Typography>
                 </Box>
               </Box>

@@ -87,7 +87,7 @@ export default function VerifyEmailPage() {
             >
               <CheckCircle2 size={30} />
             </Box>
-            <Typography variant="h5" sx={{ fontWeight: 800, fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}>
+            <Typography variant="h5" sx={{ fontWeight: 700, fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}>
               {t('verifySuccessTitle')}
             </Typography>
             <Typography variant="body2" sx={{ color: 'var(--text-secondary)', lineHeight: 1.6 }}>
@@ -144,7 +144,7 @@ export default function VerifyEmailPage() {
             >
               <AlertTriangle size={28} />
             </Box>
-            <Typography variant="h5" sx={{ fontWeight: 800, fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}>
+            <Typography variant="h5" sx={{ fontWeight: 700, fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}>
               {t('verifyErrorTitle')}
             </Typography>
             <Typography variant="body2" sx={{ color: 'var(--text-secondary)', lineHeight: 1.6 }}>

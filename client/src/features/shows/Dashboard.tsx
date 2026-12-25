@@ -29,19 +29,22 @@ export default function Dashboard() {
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [filters, setFilters] = useState<DashboardFilterState>(INITIAL_FILTERS);
 
-  const loadDashboard = useCallback((silent = false) => {
-    if (!silent) setLoading(true);
-    Shows.dashboard()
-      .then((res) => {
-        setData(res);
-      })
-      .catch(() => {
-        toast.error(t('toastLoadError'));
-      })
-      .finally(() => {
-        if (!silent) setLoading(false);
-      });
-  }, [t]);
+  const loadDashboard = useCallback(
+    (silent = false) => {
+      if (!silent) setLoading(true);
+      Shows.dashboard()
+        .then((res) => {
+          setData(res);
+        })
+        .catch(() => {
+          toast.error(t('toastLoadError'));
+        })
+        .finally(() => {
+          if (!silent) setLoading(false);
+        });
+    },
+    [t],
+  );
 
   useEffect(() => {
     let active = true;
@@ -181,31 +184,49 @@ export default function Dashboard() {
       .catch(() => loadDashboard(true));
   };
 
+  const posterGridSx = {
+    display: 'grid',
+    gridTemplateColumns: {
+      xs: 'repeat(2, minmax(0, 1fr))',
+      sm: 'repeat(auto-fill, minmax(154px, 1fr))',
+      md: 'repeat(auto-fill, minmax(168px, 1fr))',
+    },
+    gap: { xs: 1.5, sm: 1.85, md: 2 },
+  } as const;
+
   return (
-    <Box sx={{ py: { xs: 3, md: 4 }, minHeight: 'calc(100vh - var(--navbar-height))' }}>
-      <Container maxWidth="xl">
-        {/* Page Header + Primary Quick-Add CTA */}
+    <Box sx={{ pt: { xs: 2, md: 2.75 }, pb: { xs: 5, md: 6 }, minHeight: 'calc(100vh - var(--navbar-height))' }}>
+      <Container maxWidth="xl" sx={{ px: { xs: 1.75, sm: 3 } }}>
+        {/* Compact Page Header + Primary Quick-Add CTA */}
         <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          spacing={2}
-          sx={{ alignItems: { xs: 'flex-start', sm: 'flex-end' }, justifyContent: "space-between", mb: 3 }}
+          direction="row"
+          spacing={1.5}
+          sx={{ alignItems: 'center', justifyContent: 'space-between', mb: { xs: 1.75, md: 2 } }}
         >
-          <Box>
+          <Box sx={{ minWidth: 0 }}>
             <Typography
               variant="h4"
               component="h1"
               sx={{
                 fontFamily: 'var(--font-display)',
-                fontWeight: 800,
-                fontSize: { xs: '1.65rem', md: '2rem' },
+                fontWeight: 700,
+                fontSize: { xs: '1.38rem', sm: '1.65rem', md: '1.85rem' },
                 color: 'var(--text-primary)',
-                letterSpacing: '-0.03em',
+                letterSpacing: '-0.025em',
                 lineHeight: 1.15,
               }}
             >
               {t('dashboardTitle')}
             </Typography>
-            <Typography variant="body2" sx={{ color: 'var(--text-secondary)', mt: 0.6 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: 'var(--text-secondary)',
+                mt: 0.35,
+                fontSize: '0.86rem',
+                display: { xs: 'none', sm: 'block' },
+              }}
+            >
               {t('dashboardSubtitle')}
             </Typography>
           </Box>
@@ -214,15 +235,18 @@ export default function Dashboard() {
             variant="contained"
             size="medium"
             onClick={() => setAddModalOpen(true)}
-            startIcon={<Plus size={18} strokeWidth={2.4} />}
+            startIcon={<Plus size={16} strokeWidth={2.4} />}
             sx={{
-              px: 2.5,
-              py: 1.1,
+              px: { xs: 1.65, sm: 2.25 },
+              py: { xs: 0.8, sm: 0.95 },
               borderRadius: 'var(--radius-md)',
               backgroundColor: 'var(--brand-primary)',
               color: 'var(--brand-primary-fg)',
-              fontWeight: 700,
-              boxShadow: '0 6px 20px var(--brand-primary-soft)',
+              fontWeight: 600,
+              fontSize: { xs: '0.8rem', sm: '0.86rem' },
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+              boxShadow: '0 4px 14px var(--brand-primary-soft)',
               '&:hover': {
                 backgroundColor: 'var(--brand-primary-hover)',
               },
@@ -232,7 +256,7 @@ export default function Dashboard() {
           </Button>
         </Stack>
 
-        {/* Compact KPI Strip (4 Dual-Cue Metric Cards) */}
+        {/* Unified Dual-Cue Metric Ribbon (Zero Duplication, Saves Above-the-Fold Space) */}
         <DashboardKpiStrip
           summary={data?.summary}
           loading={loading}
@@ -240,12 +264,12 @@ export default function Dashboard() {
           onSelectStatus={(status) => setFilters((prev) => ({ ...prev, status }))}
         />
 
-        {/* 2-Column Main Content: 70% Library Grid + 30% Sticky Schedule Sidebar */}
+        {/* 2-Column Main Content: ~72% Library Grid + ~28% Sticky Schedule Sidebar */}
         <Box
           sx={{
             display: 'grid',
-            gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1fr) 340px' },
-            gap: 3,
+            gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1fr) 312px' },
+            gap: { xs: 2.5, lg: 3 },
             alignItems: 'start',
           }}
         >
@@ -260,74 +284,18 @@ export default function Dashboard() {
             />
 
             {loading ? (
-              <Box
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(172px, 1fr))',
-                  gap: 2.25,
-                }}
-              >
+              <Box sx={posterGridSx}>
                 {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
                   <Box key={n} className="dual-cue-card" sx={{ overflow: 'hidden' }}>
                     <Skeleton variant="rectangular" sx={{ width: '100%', aspectRatio: '2 / 3' }} />
-                    <Box sx={{ p: 1.35 }}>
-                      <Skeleton width="80%" height={20} />
-                      <Skeleton width="55%" height={15} sx={{ mt: 0.5 }} />
+                    <Box sx={{ p: 1.2 }}>
+                      <Skeleton width="80%" height={18} />
+                      <Skeleton width="52%" height={14} sx={{ mt: 0.5 }} />
                     </Box>
                   </Box>
                 ))}
               </Box>
             ) : shows.length === 0 ? (
-              <Box
-                className="dual-cue-card"
-                sx={{
-                  py: 8,
-                  px: 3,
-                  textAlign: 'center',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                }}
-              >
-                <Box
-                  sx={{
-                    width: 58,
-                    height: 58,
-                    borderRadius: 'var(--radius-lg)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: 'var(--brand-primary-soft)',
-                    color: 'var(--brand-primary)',
-                    border: '1px solid var(--brand-primary-border)',
-                    mb: 2,
-                  }}
-                >
-                  <Clapperboard size={28} />
-                </Box>
-                <Typography variant="h6" sx={{ fontWeight: 800, color: 'var(--text-primary)' }}>
-                  {t('emptyLibraryTitle')}
-                </Typography>
-                <Typography variant="body2" sx={{ color: 'var(--text-secondary)', mt: 0.75, maxWidth: 420 }}>
-                  {t('emptyLibraryDesc')}
-                </Typography>
-                <Button
-                  variant="contained"
-                  onClick={() => setAddModalOpen(true)}
-                  startIcon={<Plus size={17} />}
-                  sx={{
-                    mt: 3,
-                    px: 2.75,
-                    py: 1.1,
-                    backgroundColor: 'var(--brand-primary)',
-                    color: 'var(--brand-primary-fg)',
-                    '&:hover': { backgroundColor: 'var(--brand-primary-hover)' },
-                  }}
-                >
-                  {t('emptyLibraryCta')}
-                </Button>
-              </Box>
-            ) : filteredShows.length === 0 ? (
               <Box
                 className="dual-cue-card"
                 sx={{
@@ -347,25 +315,75 @@ export default function Dashboard() {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
+                    backgroundColor: 'var(--brand-primary-soft)',
+                    color: 'var(--brand-primary-text)',
+                    border: '1px solid var(--brand-primary-border)',
+                    mb: 2,
+                  }}
+                >
+                  <Clapperboard size={24} />
+                </Box>
+                <Typography variant="h6" sx={{ fontWeight: 700, color: 'var(--text-primary)' }}>
+                  {t('emptyLibraryTitle')}
+                </Typography>
+                <Typography variant="body2" sx={{ color: 'var(--text-secondary)', mt: 0.75, maxWidth: 420 }}>
+                  {t('emptyLibraryDesc')}
+                </Typography>
+                <Button
+                  variant="contained"
+                  onClick={() => setAddModalOpen(true)}
+                  startIcon={<Plus size={16} />}
+                  sx={{
+                    mt: 2.75,
+                    px: 2.5,
+                    py: 1,
+                    backgroundColor: 'var(--brand-primary)',
+                    color: 'var(--brand-primary-fg)',
+                    '&:hover': { backgroundColor: 'var(--brand-primary-hover)' },
+                  }}
+                >
+                  {t('emptyLibraryCta')}
+                </Button>
+              </Box>
+            ) : filteredShows.length === 0 ? (
+              <Box
+                className="dual-cue-card"
+                sx={{
+                  py: 6,
+                  px: 3,
+                  textAlign: 'center',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                }}
+              >
+                <Box
+                  sx={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 'var(--radius-lg)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                     backgroundColor: 'var(--surface-subblock)',
                     color: 'var(--text-muted)',
                     border: '1px solid var(--border-structural)',
-                    mb: 1.75,
+                    mb: 1.5,
                   }}
                 >
-                  <SearchX size={24} />
+                  <SearchX size={22} />
                 </Box>
                 <Typography variant="h6" sx={{ fontWeight: 700, color: 'var(--text-primary)' }}>
                   {t('noFilterMatchesTitle')}
                 </Typography>
-                <Typography variant="body2" sx={{ color: 'var(--text-secondary)', mt: 0.6, maxWidth: 380 }}>
+                <Typography variant="body2" sx={{ color: 'var(--text-secondary)', mt: 0.5, maxWidth: 380 }}>
                   {t('noFilterMatchesDesc')}
                 </Typography>
                 <Button
                   variant="outlined"
                   onClick={() => setFilters(INITIAL_FILTERS)}
                   sx={{
-                    mt: 2.5,
+                    mt: 2.25,
                     borderColor: 'var(--border-strong)',
                     color: 'var(--text-primary)',
                   }}
@@ -374,13 +392,7 @@ export default function Dashboard() {
                 </Button>
               </Box>
             ) : (
-              <Box
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(172px, 1fr))',
-                  gap: 2.25,
-                }}
-              >
+              <Box sx={posterGridSx}>
                 {filteredShows.map((show) => (
                   <PosterCard
                     key={show.id}
