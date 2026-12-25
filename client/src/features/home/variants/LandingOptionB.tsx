@@ -16,6 +16,7 @@ import {
   RetroactiveDateWidget,
 } from '../components/InteractiveMiniWidgets';
 import AiAssistantDemoWidget from '../components/AiAssistantDemoWidget';
+import { AccentText, HeroAiStrip } from '../components/HeroAiStrip';
 import { CANONICAL_SCENES } from '../data/landingShowcaseData';
 import { useDynamicShowcase } from '../hooks/useDynamicShowcase';
 
@@ -108,47 +109,50 @@ export default function LandingOptionB() {
     {
       id: 'cinema-ch-1',
       num: '01',
-      showTag: 'SEVERANCE · S01E09',
+      showTag: 'MCP PROTOCOL · OAUTH 2.1 · 15 TOOLS',
       eyebrow: t('storyCh1Eyebrow'),
       title: t('storyCh1Title'),
       body: t('storyCh1Body'),
-      backdrop: CANONICAL_SCENES.severanceBackdrop,
-      pains: [t('storyCh1Pain1'), t('storyCh1Pain2'), t('storyCh1Pain3')],
+      backdrop: CANONICAL_SCENES.strangerThingsBackdrop,
+      pains: [],
       accent: '#2ec4b6',
-      widget: <ReleaseRadarWidget />,
+      ctaTo: '/ai' as string | null,
+      widget: <AiAssistantDemoWidget />,
     },
     {
       id: 'cinema-ch-2',
       num: '02',
-      showTag: 'BREAKING BAD · S05E14 "OZYMANDIAS"',
+      showTag: 'SEVERANCE · S02E09',
       eyebrow: t('storyCh2Eyebrow'),
       title: t('storyCh2Title'),
       body: t('storyCh2Body'),
-      backdrop: CANONICAL_SCENES.ozymandiasHero,
-      pains: [],
-      accent: '#ff8b7a',
-      widget: <OzymandiasXRayWidget />,
+      backdrop: CANONICAL_SCENES.severanceBackdrop,
+      pains: [t('storyCh2Pain1'), t('storyCh2Pain2'), t('storyCh2Pain3')],
+      accent: '#2ec4b6',
+      ctaTo: null as string | null,
+      widget: <ReleaseRadarWidget />,
     },
     {
       id: 'cinema-ch-3',
       num: '03',
-      showTag: 'BETTER CALL SAUL · 2015–2022',
+      showTag: 'BREAKING BAD · S05E14 "OZYMANDIAS"',
       eyebrow: t('storyCh3Eyebrow'),
       title: t('storyCh3Title'),
       body: t('storyCh3Body'),
-      backdrop: CANONICAL_SCENES.betterCallSaulBackdrop,
+      backdrop: CANONICAL_SCENES.ozymandiasHero,
       pains: [],
-      accent: '#3dd68c',
-      widget: <RetroactiveDateWidget />,
+      accent: '#ff8b7a',
+      ctaTo: null as string | null,
+      widget: <OzymandiasXRayWidget />,
     },
     {
       id: 'cinema-ch-4',
       num: '04',
-      showTag: 'THE BOYS & DARK · COMMUNITY',
+      showTag: 'THE BOYS · REVIEWS & COMMUNITY',
       eyebrow: t('storyCh4Eyebrow'),
       title: t('storyCh4Title'),
       body: t('storyCh4Body'),
-      backdrop: CANONICAL_SCENES.darkBackdrop,
+      backdrop: CANONICAL_SCENES.theBoysBackdrop,
       pains: [],
       accent: '#f5b841',
       ctaTo: null as string | null,
@@ -157,15 +161,15 @@ export default function LandingOptionB() {
     {
       id: 'cinema-ch-5',
       num: '05',
-      showTag: 'MCP PROTOCOL · OAUTH 2.1 · 15 TOOLS',
+      showTag: 'LOST · 2004–2010 · 118 EPISODES',
       eyebrow: t('storyCh5Eyebrow'),
       title: t('storyCh5Title'),
       body: t('storyCh5Body'),
-      backdrop: CANONICAL_SCENES.strangerThingsBackdrop,
+      backdrop: CANONICAL_SCENES.lostBackdrop,
       pains: [],
-      accent: '#2ec4b6',
-      ctaTo: '/ai' as string | null,
-      widget: <AiAssistantDemoWidget />,
+      accent: '#3dd68c',
+      ctaTo: null as string | null,
+      widget: <RetroactiveDateWidget />,
     },
   ];
 
@@ -312,7 +316,7 @@ export default function LandingOptionB() {
               sx={{
                 mt: 2.5,
                 mb: 4,
-                maxWidth: 600,
+                maxWidth: 620,
                 fontSize: { xs: '1rem', md: '1.14rem' },
                 lineHeight: 1.65,
                 color: 'rgba(244, 242, 238, 0.84)',
@@ -363,6 +367,8 @@ export default function LandingOptionB() {
                 {t('homeHeroScrollHint')}
               </Button>
             </Stack>
+
+            <HeroAiStrip darkOverlay align="left" />
           </Box>
 
           {/* Compact 6-Card Dynamic Showcase Strip inside Cinema Hero */}
@@ -512,7 +518,7 @@ export default function LandingOptionB() {
                 }}
               />
 
-              <Container maxWidth="xl" sx={{ position: 'relative', zIndex: 2, px: { xs: 2.25, sm: 4, lg: 6 } }}>
+              <Container maxWidth="xl" sx={{ position: 'relative', zIndex: 2, pl: { xs: 2.25, sm: 4, lg: 6 }, pr: { xs: 2.25, sm: 4, lg: 9 } }}>
                 <Box
                   sx={{
                     display: 'grid',
@@ -574,7 +580,10 @@ export default function LandingOptionB() {
                         mb: 2,
                       }}
                     >
-                      {ch.title}
+                      <AccentText
+                        text={ch.title}
+                        color="#ff8b7a"
+                      />
                     </Typography>
 
                     <Typography
@@ -633,7 +642,7 @@ export default function LandingOptionB() {
                             },
                           }}
                         >
-                          {t('storyCh5Cta')}
+                          {t('storyCh1Cta')}
                         </Button>
                       </Box>
                     )}

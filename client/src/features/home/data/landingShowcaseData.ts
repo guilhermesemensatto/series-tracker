@@ -27,6 +27,9 @@ export const CANONICAL_SCENES = {
   severanceStill: `${TMDB_W1280}/dzx8D2B0ELncXuCNwtPCags43Q.jpg`,
   betterCallSaulBackdrop: `${TMDB_W1280}/rfxryDIv8huejujg4JueDJx8zCz.jpg`,
   betterCallSaulStill: `${TMDB_W1280}/6LyuDjUF25URomldgcJmtxAHpLt.jpg`,
+  lostBackdrop: `${TMDB_W1280}/yUOFocKDW7MCC5isx4FK8A68QFp.jpg`,
+  lostStill: `${TMDB_W1280}/rCpeXRevfKiJZf2mB8foGX5ikYg.jpg`,
+  lostPoster: `${TMDB_W500}/og6S0aTZU6YUJAbqxeKjCa3kY1E.jpg`,
   theBoysBackdrop: `${TMDB_W1280}/bq28ajZaoMyzEIm6REelqyqtEDZ.jpg`,
   theBoysStill: `${TMDB_W1280}/3ceSUHi5eQjRuxHBe61pjcZbe5r.jpg`,
   darkBackdrop: `${TMDB_W1280}/3jDXL4Xvj3AzDOF6UH1xeyHW8MH.jpg`,
@@ -264,8 +267,8 @@ export const UPCOMING_DEMO_ITEMS = [
 
 export const ENDED_DEMO_ITEMS = [
   {
-    show: 'Better Call Saul',
-    poster: `${TMDB_W500}/fC2HDm5t0kHl7mTm7jxMR31b7by.jpg`,
+    show: 'Lost',
+    poster: `${TMDB_W500}/og6S0aTZU6YUJAbqxeKjCa3kY1E.jpg`,
     endedEn: 'Ended · 6 Seasons',
     endedPt: 'Finalizada · 6 Temps.',
   },

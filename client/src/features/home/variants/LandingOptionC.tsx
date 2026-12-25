@@ -25,9 +25,10 @@ import {
   RetroactiveDateWidget,
 } from '../components/InteractiveMiniWidgets';
 import AiAssistantDemoWidget from '../components/AiAssistantDemoWidget';
+import { AccentText, HeroAiStrip } from '../components/HeroAiStrip';
 import { CANONICAL_SCENES } from '../data/landingShowcaseData';
 
-type PlaygroundTab = 'radar' | 'xray' | 'history' | 'ai';
+type PlaygroundTab = 'ai' | 'radar' | 'xray' | 'history';
 
 export default function LandingOptionC() {
   const { t } = useI18n();
@@ -35,31 +36,22 @@ export default function LandingOptionC() {
   const prefersReducedMotion = useReducedMotion();
   const [tab, setTab] = useState<PlaygroundTab>('xray');
 
-  const tabs: { id: PlaygroundTab; label: string; icon: typeof CalendarClock }[] = [
+  const tabs: { id: PlaygroundTab; label: string; icon: typeof CalendarClock; highlight?: boolean }[] = [
+    { id: 'ai', label: t('homePlayTabAi'), icon: Bot, highlight: true },
     { id: 'radar', label: t('homePlayTabRadar'), icon: CalendarClock },
     { id: 'xray', label: t('homePlayTabXray'), icon: Sparkles },
     { id: 'history', label: t('homePlayTabHistory'), icon: CalendarRange },
-    { id: 'ai', label: t('homePlayTabAi'), icon: Bot },
   ];
 
   const storyBeats = [
-    {
-      num: '01',
-      eyebrow: t('storyCh1Eyebrow'),
-      title: t('storyCh1Title'),
-      body: t('storyCh1Body'),
-      caption: t('storyCh1Caption'),
-      still: CANONICAL_SCENES.severanceStill,
-      accent: 'var(--brand-secondary)',
-    },
     {
       num: '02',
       eyebrow: t('storyCh2Eyebrow'),
       title: t('storyCh2Title'),
       body: t('storyCh2Body'),
       caption: t('storyCh2Caption'),
-      still: CANONICAL_SCENES.ozymandiasHero,
-      accent: 'var(--brand-primary-text)',
+      still: CANONICAL_SCENES.severanceStill,
+      accent: 'var(--brand-secondary)',
     },
     {
       num: '03',
@@ -67,8 +59,8 @@ export default function LandingOptionC() {
       title: t('storyCh3Title'),
       body: t('storyCh3Body'),
       caption: t('storyCh3Caption'),
-      still: CANONICAL_SCENES.betterCallSaulStill,
-      accent: 'var(--status-completed-fg)',
+      still: CANONICAL_SCENES.ozymandiasHero,
+      accent: 'var(--brand-primary-text)',
     },
     {
       num: '04',
@@ -78,6 +70,15 @@ export default function LandingOptionC() {
       caption: t('storyCh4Caption'),
       still: CANONICAL_SCENES.theBoysStill,
       accent: 'var(--accent-rating)',
+    },
+    {
+      num: '05',
+      eyebrow: t('storyCh5Eyebrow'),
+      title: t('storyCh5Title'),
+      body: t('storyCh5Body'),
+      caption: t('storyCh5Caption'),
+      still: CANONICAL_SCENES.lostStill,
+      accent: 'var(--status-completed-fg)',
     },
   ];
 
@@ -148,7 +149,7 @@ export default function LandingOptionC() {
               sx={{
                 mt: 1.75,
                 mb: 3,
-                maxWidth: 640,
+                maxWidth: 660,
                 mx: 'auto',
                 fontSize: { xs: '0.96rem', md: '1.05rem' },
                 lineHeight: 1.6,
@@ -202,6 +203,8 @@ export default function LandingOptionC() {
                 </Button>
               )}
             </Stack>
+
+            <HeroAiStrip />
           </Box>
 
           {/* LIVE BROWSER-FRAMED INTERACTIVE WORKSPACE PLAYGROUND */}
@@ -269,9 +272,23 @@ export default function LandingOptionC() {
                         py: 0.55,
                         fontSize: '0.76rem',
                         borderRadius: 'var(--radius-sm)',
-                        backgroundColor: active ? 'var(--brand-primary)' : 'var(--surface-card)',
-                        color: active ? 'var(--brand-primary-fg)' : 'var(--text-secondary)',
-                        border: `1px solid ${active ? 'var(--brand-primary)' : 'var(--border-structural)'}`,
+                        backgroundColor: active
+                          ? 'var(--brand-primary)'
+                          : item.highlight
+                            ? 'var(--brand-secondary-soft)'
+                            : 'var(--surface-card)',
+                        color: active
+                          ? 'var(--brand-primary-fg)'
+                          : item.highlight
+                            ? 'var(--brand-secondary)'
+                            : 'var(--text-secondary)',
+                        border: `1px solid ${
+                          active
+                            ? 'var(--brand-primary)'
+                            : item.highlight
+                              ? 'var(--brand-secondary-border)'
+                              : 'var(--border-structural)'
+                        }`,
                         '&:hover': {
                           backgroundColor: active ? 'var(--brand-primary-hover)' : 'var(--surface-card-hover)',
                           color: active ? 'var(--brand-primary-fg)' : 'var(--text-primary)',
@@ -354,13 +371,16 @@ export default function LandingOptionC() {
                             variant="caption"
                             sx={{ fontWeight: 800, letterSpacing: '0.1em', color: 'var(--brand-primary-text)' }}
                           >
-                            {t('storyCh2Eyebrow')}
+                            {t('storyCh3Eyebrow')}
                           </Typography>
                           <Typography variant="h6" sx={{ fontFamily: 'var(--font-display)', fontWeight: 700, mt: 0.75, mb: 1 }}>
-                            {t('storyCh2Title')}
+                            <AccentText
+                              text={t('storyCh3Title')}
+                              color="var(--brand-primary-text)"
+                            />
                           </Typography>
                           <Typography variant="body2" sx={{ color: 'var(--text-secondary)', lineHeight: 1.65 }}>
-                            {t('storyCh2Body')}
+                            {t('storyCh3Body')}
                           </Typography>
                         </Box>
                         <CommunityNotesWidget />
@@ -394,13 +414,16 @@ export default function LandingOptionC() {
                           variant="caption"
                           sx={{ fontWeight: 800, letterSpacing: '0.1em', color: 'var(--brand-secondary)' }}
                         >
-                          {t('storyCh5Eyebrow')}
+                          {t('storyCh1Eyebrow')}
                         </Typography>
                         <Typography variant="h6" sx={{ fontFamily: 'var(--font-display)', fontWeight: 700 }}>
-                          {t('storyCh5Title')}
+                          <AccentText
+                            text={t('storyCh1Title')}
+                            color="var(--brand-primary-text)"
+                          />
                         </Typography>
                         <Typography variant="body2" sx={{ color: 'var(--text-secondary)', lineHeight: 1.65 }}>
-                          {t('storyCh5Body')}
+                          {t('storyCh1Body')}
                         </Typography>
                         <Box sx={{ pt: 0.5 }}>
                           <Button
@@ -415,7 +438,7 @@ export default function LandingOptionC() {
                               '&:hover': { backgroundColor: 'var(--brand-primary-hover)' },
                             }}
                           >
-                            {t('storyCh5Cta')}
+                            {t('storyCh1Cta')}
                           </Button>
                         </Box>
                       </Box>
@@ -432,8 +455,74 @@ export default function LandingOptionC() {
       <Box id="story" component="section" sx={{ py: { xs: 6, md: 8.5 } }}>
         <Container maxWidth="lg" sx={{ px: { xs: 2, sm: 3 } }}>
           <Stack spacing={{ xs: 4, md: 5.5 }}>
+            {/* Beat 01: Live AI / MCP Conversation Section (Lead Feature!) */}
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.42, ease: [0.2, 0, 0, 1] }}
+            >
+              <Box
+                className="dual-cue-card"
+                sx={{
+                  p: { xs: 2.25, sm: 3.5 },
+                  display: 'grid',
+                  gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 5fr) minmax(0, 7fr)' },
+                  gap: { xs: 2.5, lg: 3.5 },
+                  alignItems: 'center',
+                }}
+              >
+                <Box>
+                  <Typography
+                    variant="caption"
+                    className="tabular-nums"
+                    sx={{ fontWeight: 800, letterSpacing: '0.1em', color: 'var(--brand-secondary)', fontSize: '0.7rem', mb: 1, display: 'block' }}
+                  >
+                    {t('storyCh1Eyebrow')}
+                  </Typography>
+                  <Typography
+                    variant="h4"
+                    sx={{
+                      fontFamily: 'var(--font-display)',
+                      fontWeight: 700,
+                      fontSize: { xs: '1.35rem', sm: '1.7rem' },
+                      lineHeight: 1.18,
+                      letterSpacing: '-0.02em',
+                      mb: 1.5,
+                    }}
+                  >
+                    <AccentText
+                      text={t('storyCh1Title')}
+                      color="var(--brand-primary-text)"
+                    />
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: 'var(--text-secondary)', lineHeight: 1.7, fontSize: '0.94rem', mb: 2.25 }}>
+                    {t('storyCh1Body')}
+                  </Typography>
+                  <Button
+                    component={Link}
+                    to="/ai"
+                    variant="outlined"
+                    size="small"
+                    endIcon={<ArrowRight size={15} />}
+                    sx={{
+                      borderColor: 'var(--brand-secondary-border)',
+                      backgroundColor: 'var(--brand-secondary-soft)',
+                      color: 'var(--brand-secondary)',
+                      fontWeight: 700,
+                      px: 2,
+                      py: 0.75,
+                    }}
+                  >
+                    {t('storyCh1Cta')}
+                  </Button>
+                </Box>
+                <AiAssistantDemoWidget compact />
+              </Box>
+            </motion.div>
+
             {storyBeats.map((beat, idx) => {
-              const imageFirst = idx % 2 === 1;
+              const imageFirst = idx % 2 === 0;
               return (
                 <motion.div
                   key={beat.num}
@@ -480,7 +569,10 @@ export default function LandingOptionC() {
                           mb: 1.5,
                         }}
                       >
-                        {beat.title}
+                        <AccentText
+                          text={beat.title}
+                          color="var(--brand-primary-text)"
+                        />
                       </Typography>
                       <Typography variant="body2" sx={{ color: 'var(--text-secondary)', lineHeight: 1.7, fontSize: '0.94rem' }}>
                         {beat.body}
@@ -524,68 +616,6 @@ export default function LandingOptionC() {
                 </motion.div>
               );
             })}
-            {/* Beat 05: Live AI / MCP Conversation Section */}
-            <motion.div
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
-              transition={{ duration: 0.42, ease: [0.2, 0, 0, 1] }}
-            >
-              <Box
-                className="dual-cue-card"
-                sx={{
-                  p: { xs: 2.25, sm: 3.5 },
-                  display: 'grid',
-                  gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 5fr) minmax(0, 7fr)' },
-                  gap: { xs: 2.5, lg: 3.5 },
-                  alignItems: 'center',
-                }}
-              >
-                <Box>
-                  <Typography
-                    variant="caption"
-                    className="tabular-nums"
-                    sx={{ fontWeight: 800, letterSpacing: '0.1em', color: 'var(--brand-secondary)', fontSize: '0.7rem', mb: 1, display: 'block' }}
-                  >
-                    {t('storyCh5Eyebrow')}
-                  </Typography>
-                  <Typography
-                    variant="h4"
-                    sx={{
-                      fontFamily: 'var(--font-display)',
-                      fontWeight: 700,
-                      fontSize: { xs: '1.35rem', sm: '1.7rem' },
-                      lineHeight: 1.18,
-                      letterSpacing: '-0.02em',
-                      mb: 1.5,
-                    }}
-                  >
-                    {t('storyCh5Title')}
-                  </Typography>
-                  <Typography variant="body2" sx={{ color: 'var(--text-secondary)', lineHeight: 1.7, fontSize: '0.94rem', mb: 2.25 }}>
-                    {t('storyCh5Body')}
-                  </Typography>
-                  <Button
-                    component={Link}
-                    to="/ai"
-                    variant="outlined"
-                    size="small"
-                    endIcon={<ArrowRight size={15} />}
-                    sx={{
-                      borderColor: 'var(--brand-secondary-border)',
-                      backgroundColor: 'var(--brand-secondary-soft)',
-                      color: 'var(--brand-secondary)',
-                      fontWeight: 700,
-                      px: 2,
-                      py: 0.75,
-                    }}
-                  >
-                    {t('storyCh5Cta')}
-                  </Button>
-                </Box>
-                <AiAssistantDemoWidget compact />
-              </Box>
-            </motion.div>
           </Stack>
         </Container>
       </Box>

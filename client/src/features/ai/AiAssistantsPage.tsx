@@ -43,6 +43,7 @@ import { McpApi, type CreatedMcpTokenResponse } from '../../lib/api/agent';
 import { useAccount } from '../../lib/hooks/useAccount';
 import { useI18n } from '../../app/i18n/i18nContext';
 import AiAssistantDemoWidget from '../home/components/AiAssistantDemoWidget';
+import { AccentText } from '../home/components/HeroAiStrip';
 
 type AssistantGuideTab = 'antigravity' | 'claude' | 'chatgpt' | 'vibe';
 type CatalogFilter = 'read' | 'write' | 'guardrails';
@@ -357,7 +358,7 @@ export default function AiAssistantsPage() {
                   textWrap: 'balance',
                 }}
               >
-                {t('aiPageTitle')}
+                <AccentText text={t('aiPageTitle')} color="var(--brand-primary-text)" />
               </Typography>
               <Typography
                 variant="body1"

@@ -663,8 +663,8 @@ export function RetroactiveDateWidget() {
       >
         <Box
           component="img"
-          src={CANONICAL_SCENES.betterCallSaulStill}
-          alt="Better Call Saul"
+          src={CANONICAL_SCENES.lostStill}
+          alt="Lost"
           loading="lazy"
           sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
         />
@@ -681,10 +681,10 @@ export function RetroactiveDateWidget() {
         >
           <Box>
             <Typography variant="subtitle2" sx={{ fontFamily: 'var(--font-display)', fontWeight: 700, color: '#f4f2ee' }}>
-              Better Call Saul
+              Lost
             </Typography>
             <Typography variant="caption" className="tabular-nums" sx={{ color: 'rgba(244,242,238,0.8)' }}>
-              63 / 63 eps · 51h 24m
+              118 / 118 eps · 86h 30m
             </Typography>
           </Box>
           <Chip

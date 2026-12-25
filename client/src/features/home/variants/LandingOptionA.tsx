@@ -14,6 +14,7 @@ import {
   RetroactiveDateWidget,
 } from '../components/InteractiveMiniWidgets';
 import AiAssistantDemoWidget from '../components/AiAssistantDemoWidget';
+import { AccentText, HeroAiStrip } from '../components/HeroAiStrip';
 import { CANONICAL_SCENES } from '../data/landingShowcaseData';
 import { useDynamicShowcase } from '../hooks/useDynamicShowcase';
 
@@ -59,9 +60,22 @@ export default function LandingOptionA() {
       title: t('storyCh1Title'),
       body: t('storyCh1Body'),
       caption: t('storyCh1Caption'),
-      scene: CANONICAL_SCENES.severanceBackdrop,
-      pains: [t('storyCh1Pain1'), t('storyCh1Pain2'), t('storyCh1Pain3')],
+      scene: CANONICAL_SCENES.strangerThingsBackdrop,
+      pains: [],
       accent: 'var(--brand-secondary)',
+      ctaTo: '/ai' as string | null,
+      renderStage: () => <AiAssistantDemoWidget />,
+    },
+    {
+      num: '02',
+      eyebrow: t('storyCh2Eyebrow'),
+      title: t('storyCh2Title'),
+      body: t('storyCh2Body'),
+      caption: t('storyCh2Caption'),
+      scene: CANONICAL_SCENES.severanceBackdrop,
+      pains: [t('storyCh2Pain1'), t('storyCh2Pain2'), t('storyCh2Pain3')],
+      accent: 'var(--brand-secondary)',
+      ctaTo: null as string | null,
       renderStage: () => (
         <Stack spacing={1.5}>
           {/* Canonical Severance wide frame header */}
@@ -92,7 +106,7 @@ export default function LandingOptionA() {
               }}
             >
               <Typography variant="caption" sx={{ color: '#f4f2ee', fontWeight: 600 }}>
-                {t('storyCh1Caption')}
+                {t('storyCh2Caption')}
               </Typography>
             </Box>
           </Box>
@@ -101,26 +115,16 @@ export default function LandingOptionA() {
       ),
     },
     {
-      num: '02',
-      eyebrow: t('storyCh2Eyebrow'),
-      title: t('storyCh2Title'),
-      body: t('storyCh2Body'),
-      caption: t('storyCh2Caption'),
-      scene: CANONICAL_SCENES.ozymandiasHero,
-      pains: [],
-      accent: 'var(--brand-primary-text)',
-      renderStage: () => <OzymandiasXRayWidget />,
-    },
-    {
       num: '03',
       eyebrow: t('storyCh3Eyebrow'),
       title: t('storyCh3Title'),
       body: t('storyCh3Body'),
       caption: t('storyCh3Caption'),
-      scene: CANONICAL_SCENES.betterCallSaulBackdrop,
+      scene: CANONICAL_SCENES.ozymandiasHero,
       pains: [],
-      accent: 'var(--status-completed-fg)',
-      renderStage: () => <RetroactiveDateWidget />,
+      accent: 'var(--brand-primary-text)',
+      ctaTo: null as string | null,
+      renderStage: () => <OzymandiasXRayWidget />,
     },
     {
       num: '04',
@@ -140,11 +144,11 @@ export default function LandingOptionA() {
       title: t('storyCh5Title'),
       body: t('storyCh5Body'),
       caption: t('storyCh5Caption'),
-      scene: CANONICAL_SCENES.strangerThingsBackdrop,
+      scene: CANONICAL_SCENES.lostBackdrop,
       pains: [],
-      accent: 'var(--brand-secondary)',
-      ctaTo: '/ai' as string | null,
-      renderStage: () => <AiAssistantDemoWidget />,
+      accent: 'var(--status-completed-fg)',
+      ctaTo: null as string | null,
+      renderStage: () => <RetroactiveDateWidget />,
     },
   ];
 
@@ -267,7 +271,7 @@ export default function LandingOptionA() {
               sx={{
                 mt: 2.25,
                 mb: 3.5,
-                maxWidth: 650,
+                maxWidth: 670,
                 mx: 'auto',
                 fontSize: { xs: '0.98rem', md: '1.1rem' },
                 lineHeight: 1.62,
@@ -321,6 +325,8 @@ export default function LandingOptionA() {
                 {t('homeHeroScrollHint')}
               </Button>
             </Stack>
+
+            <HeroAiStrip />
           </Box>
 
           {/* Wide 6-Poster Editorial Filmstrip (3 Anchors + 3 Live Dynamic Trending) */}
@@ -536,7 +542,10 @@ export default function LandingOptionA() {
                         mb: 1.75,
                       }}
                     >
-                      {ch.title}
+                      <AccentText
+                        text={ch.title}
+                        color="var(--brand-primary-text)"
+                      />
                     </Typography>
 
                     <Typography
@@ -595,7 +604,7 @@ export default function LandingOptionA() {
                             py: 0.75,
                           }}
                         >
-                          {t('storyCh5Cta')}
+                          {t('storyCh1Cta')}
                         </Button>
                       </Box>
                     )}
