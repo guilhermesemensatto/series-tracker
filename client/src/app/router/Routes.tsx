@@ -12,6 +12,8 @@ import RegisterForm from '../../features/account/RegisterForm';
 import VerifyEmailPage from '../../features/account/VerifyEmailPage';
 import RequireAuth from './RequireAuth';
 import ProfilePage from '../../features/profiles/ProfilePage';
+import AiAssistantsPage from '../../features/ai/AiAssistantsPage';
+import OAuthAuthorizePage from '../../features/ai/OAuthAuthorizePage';
 
 export const router = createBrowserRouter([
   {
@@ -25,10 +27,12 @@ export const router = createBrowserRouter([
           { path: 'explore', element: <ExplorePage /> },
           { path: 'shows/:id', element: <ShowDetails /> },
           { path: 'stats', element: <StatsPage /> },
+          { path: 'ai', element: <AiAssistantsPage /> },
           { path: 'profiles/:id', element: <ProfilePage /> },
         ],
       },
       { path: '', element: <HomePage /> },
+      { path: 'oauth/authorize', element: <OAuthAuthorizePage /> },
       { path: 'not-found', element: <NotFound /> },
       { path: 'server-error', element: <ServerError /> },
       { path: 'login', element: <LoginForm /> },

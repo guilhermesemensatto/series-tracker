@@ -197,4 +197,64 @@ export const AccountApi = {
         requests.post<{ sent: boolean; devVerificationUrl?: string | null }>('/account/resend-verification', { email, lang }),
 };
 
+export interface McpOAuthGrantItem {
+    id: string;
+    clientId: string;
+    clientName: string;
+    scopes: string;
+    createdAt: string;
+    lastUsedAt?: string | null;
+    expiresAt: string;
+}
+
+export interface McpPersonalTokenItem {
+    id: string;
+    name: string;
+    tokenPrefix: string;
+    scopes: string;
+    createdAt: string;
+    lastUsedAt?: string | null;
+    expiresAt?: string | null;
+}
+
+export interface McpConnectionsResponse {
+    mcpEndpointUrl: string;
+    grants: McpOAuthGrantItem[];
+    tokens: McpPersonalTokenItem[];
+}
+
+export interface CreatedMcpTokenResponse extends McpPersonalTokenItem {
+    token: string;
+}
+
+export interface OAuthAuthorizeContext {
+    clientId: string;
+    clientName: string;
+    redirectUri: string;
+    scope: string;
+    scopes: string[];
+    state?: string | null;
+    resource?: string | null;
+}
+
+export const McpApi = {
+    getConnections: () => requests.get<McpConnectionsResponse>('/mcp/connections'),
+    revokeGrant: (grantId: string) => requests.delete<void>(`/mcp/grants/${grantId}`),
+    createToken: (payload: { name: string; scope?: string; expiresInDays?: number | null }) =>
+        requests.post<CreatedMcpTokenResponse>('/mcp/tokens', payload),
+    revokeToken: (tokenId: string) => requests.delete<void>(`/mcp/tokens/${tokenId}`),
+    getAuthorizeContext: (queryString: string) =>
+        requests.get<OAuthAuthorizeContext>(`/oauth/authorize/context${queryString}`),
+    approveAuthorization: (payload: {
+        clientId: string;
+        redirectUri: string;
+        codeChallenge: string;
+        codeChallengeMethod: string;
+        scope?: string | null;
+        state?: string | null;
+        resource?: string | null;
+        approved: boolean;
+    }) => requests.post<{ redirectUrl: string }>('/oauth/authorize/approve', payload),
+};
+
 export default agent;

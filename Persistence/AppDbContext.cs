@@ -21,6 +21,10 @@ public class AppDbContext(DbContextOptions options)
     public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;
     public DbSet<CachedSnapshot> CachedSnapshots { get; set; } = null!;
     public DbSet<NewsArticle> NewsArticles { get; set; } = null!;
+    public DbSet<UserMcpToken> UserMcpTokens { get; set; } = null!;
+    public DbSet<OAuthClient> OAuthClients { get; set; } = null!;
+    public DbSet<OAuthAuthorizationCode> OAuthAuthorizationCodes { get; set; } = null!;
+    public DbSet<OAuthGrant> OAuthGrants { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -135,6 +139,80 @@ public class AppDbContext(DbContextOptions options)
                 .WithMany()
                 .HasForeignKey(x => x.ShowId)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<UserMcpToken>(b =>
+        {
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Name).HasMaxLength(80).IsRequired();
+            b.Property(x => x.TokenPrefix).HasMaxLength(24).IsRequired();
+            b.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
+            b.Property(x => x.Scopes).HasMaxLength(200).IsRequired();
+
+            b.HasIndex(x => x.TokenHash).IsUnique();
+            b.HasIndex(x => x.AppUserId);
+
+            b.HasOne(x => x.AppUser)
+                .WithMany(u => u.McpTokens)
+                .HasForeignKey(x => x.AppUserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<OAuthClient>(b =>
+        {
+            b.HasKey(x => x.ClientId);
+            b.Property(x => x.ClientId).HasMaxLength(100);
+            b.Property(x => x.ClientName).HasMaxLength(150).IsRequired();
+            b.Property(x => x.RedirectUrisJson).HasMaxLength(2000).IsRequired();
+            b.Property(x => x.TokenEndpointAuthMethod).HasMaxLength(40).IsRequired();
+            b.Property(x => x.ClientSecretHash).HasMaxLength(64);
+        });
+
+        builder.Entity<OAuthAuthorizationCode>(b =>
+        {
+            b.HasKey(x => x.CodeHash);
+            b.Property(x => x.CodeHash).HasMaxLength(64);
+            b.Property(x => x.ClientId).HasMaxLength(100).IsRequired();
+            b.Property(x => x.RedirectUri).HasMaxLength(1000).IsRequired();
+            b.Property(x => x.CodeChallenge).HasMaxLength(200).IsRequired();
+            b.Property(x => x.CodeChallengeMethod).HasMaxLength(16).IsRequired();
+            b.Property(x => x.Scopes).HasMaxLength(200).IsRequired();
+            b.Property(x => x.Resource).HasMaxLength(500);
+
+            b.HasIndex(x => x.ExpiresAt);
+
+            b.HasOne(x => x.Client)
+                .WithMany()
+                .HasForeignKey(x => x.ClientId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            b.HasOne(x => x.AppUser)
+                .WithMany()
+                .HasForeignKey(x => x.AppUserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<OAuthGrant>(b =>
+        {
+            b.HasKey(x => x.Id);
+            b.Property(x => x.ClientId).HasMaxLength(100).IsRequired();
+            b.Property(x => x.ClientName).HasMaxLength(150).IsRequired();
+            b.Property(x => x.Scopes).HasMaxLength(200).IsRequired();
+            b.Property(x => x.Resource).HasMaxLength(500);
+            b.Property(x => x.RefreshTokenHash).HasMaxLength(64).IsRequired();
+
+            b.HasIndex(x => x.RefreshTokenHash).IsUnique();
+            b.HasIndex(x => new { x.AppUserId, x.RevokedAt });
+
+            b.HasOne(x => x.Client)
+                .WithMany()
+                .HasForeignKey(x => x.ClientId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            b.HasOne(x => x.AppUser)
+                .WithMany(u => u.OAuthGrants)
+                .HasForeignKey(x => x.AppUserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         var dateTimeConverter = new ValueConverter<DateTime, DateTime>(

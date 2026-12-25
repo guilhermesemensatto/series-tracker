@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Avatar, Box, Divider, ListItemIcon, ListItemText, Menu, MenuItem, Typography } from '@mui/material';
-import { ChevronDown, LogOut, User } from 'lucide-react';
+import { ChevronDown, LogOut, Sparkles, User } from 'lucide-react';
 import { Link } from 'react-router';
 import { useAccount } from '../../lib/hooks/useAccount';
 import { useI18n } from '../i18n/i18nContext';
@@ -102,6 +102,20 @@ export default function UserMenu() {
           </ListItemIcon>
           <ListItemText slotProps={{ primary: { variant: 'body2', sx: { fontWeight: 600 } } }}>
             {t('navProfile')}
+          </ListItemText>
+        </MenuItem>
+
+        <MenuItem
+          onClick={() => setAnchorEl(null)}
+          component={Link}
+          to="/ai"
+          sx={{ borderRadius: 'var(--radius-sm)', py: 1 }}
+        >
+          <ListItemIcon sx={{ minWidth: 32, color: 'var(--brand-primary-text)' }}>
+            <Sparkles size={16} />
+          </ListItemIcon>
+          <ListItemText slotProps={{ primary: { variant: 'body2', sx: { fontWeight: 600 } } }}>
+            {t('navAi')}
           </ListItemText>
         </MenuItem>
 

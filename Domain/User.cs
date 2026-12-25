@@ -17,4 +17,6 @@ public class User : IdentityUser
     public ICollection<Photo> Photos { get; set; } = [];
     public ICollection<UserFollowing> Followings { get; set; } = [];
     public ICollection<UserFollowing> Followers { get; set; } = [];
+    public ICollection<UserMcpToken> McpTokens { get; set; } = [];
+    public ICollection<OAuthGrant> OAuthGrants { get; set; } = [];
 }

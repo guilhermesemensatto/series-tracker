@@ -1,5 +1,5 @@
 import { AppBar, Box, Button, Container, LinearProgress, Stack, Toolbar, Tooltip } from '@mui/material';
-import { BarChart3, Compass, Library } from 'lucide-react';
+import { BarChart3, Compass, Library, Sparkles } from 'lucide-react';
 import { NavLink } from 'react-router';
 import { Observer } from 'mobx-react-lite';
 import { useStore } from '../../lib/hooks/useStore';
@@ -149,6 +149,20 @@ export default function NavBar() {
                       <BarChart3 size={16} strokeWidth={2} />
                       <Box component="span" sx={{ display: { xs: 'none', md: 'inline' } }}>
                         {t('navStats')}
+                      </Box>
+                    </Box>
+                  </Tooltip>
+
+                  <Tooltip title={t('navAi')} arrow>
+                    <Box
+                      component={NavLink}
+                      to="/ai"
+                      aria-label={t('navAi')}
+                      sx={navLinkSx}
+                    >
+                      <Sparkles size={16} strokeWidth={2} />
+                      <Box component="span" sx={{ display: { xs: 'none', md: 'inline' } }}>
+                        {t('navAi')}
                       </Box>
                     </Box>
                   </Tooltip>

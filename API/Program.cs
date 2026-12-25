@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using System.Threading.RateLimiting;
+using API.Mcp;
 using API.Middleware;
 using API.Workers;
 using Application.Core;
@@ -16,6 +18,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Http.Resilience;
+using ModelContextProtocol.AspNetCore;
 using Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -85,9 +88,67 @@ builder.Services.AddRateLimiter(opt =>
             }
         )
     );
+    opt.AddPolicy("oauth-public", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
+                Window = TimeSpan.FromMinutes(15),
+                QueueLimit = 0,
+            }
+        )
+    );
+    opt.AddPolicy("mcp-tools", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 60,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+            }
+        )
+    );
 });
 
-builder.Services.AddCors();
+var allowedOrigins = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+var configuredOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
+if (configuredOrigins != null)
+{
+    foreach (var origin in configuredOrigins.Where(o => !string.IsNullOrWhiteSpace(o)))
+        allowedOrigins.Add(origin.TrimEnd('/'));
+}
+
+var clientAppUrl = builder.Configuration["EmailSettings:ClientAppUrl"];
+if (!string.IsNullOrWhiteSpace(clientAppUrl))
+    allowedOrigins.Add(clientAppUrl.TrimEnd('/'));
+
+if (builder.Environment.IsDevelopment())
+{
+    allowedOrigins.Add("https://localhost:3000");
+    allowedOrigins.Add("http://localhost:3000");
+}
+
+builder.Services.AddCors(opt =>
+{
+    if (allowedOrigins.Count > 0)
+    {
+        opt.AddDefaultPolicy(p =>
+            p.AllowAnyHeader()
+                .AllowAnyMethod()
+                .AllowCredentials()
+                .WithOrigins([.. allowedOrigins]));
+    }
+
+    opt.AddPolicy(McpAuthConstants.PublicCorsPolicy, p =>
+        p.AllowAnyOrigin()
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .WithExposedHeaders("Mcp-Session-Id", "WWW-Authenticate"));
+});
 builder.Services.AddMemoryCache();
 builder.Services.AddSignalR();
 builder.Services.AddMediatR(x =>
@@ -116,6 +177,44 @@ builder
     })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<AppDbContext>();
+
+builder.Services.Configure<McpAuthOptions>(
+    builder.Configuration.GetSection(McpAuthOptions.SectionName));
+builder.Services.AddSingleton<McpSigningKeyProvider>();
+builder.Services.AddScoped<McpOAuthService>();
+
+builder.Services
+    .AddAuthentication()
+    .AddScheme<McpAuthenticationSchemeOptions, McpAuthenticationHandler>(
+        McpAuthConstants.AuthenticationScheme,
+        _ => { });
+
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(McpAuthConstants.AuthorizationPolicy, policy =>
+    {
+        policy.AddAuthenticationSchemes(McpAuthConstants.AuthenticationScheme);
+        policy.RequireAuthenticatedUser();
+    });
+
+builder.Services
+    .AddMcpServer(options =>
+    {
+        options.ServerInfo = new()
+        {
+            Name = "SeriesTracker",
+            Version = "1.0.0"
+        };
+        options.ServerInstructions =
+            "SeriesTracker MCP lets AI assistants inspect the user's TV series and movie library, suggest what to watch next, " +
+            "check upcoming releases and viewing stats, search TMDB, discover trending/recommended titles, read and create notes, " +
+            "add titles to the library, mark individual episodes, seasons, or episode ranges as watched, and update statuses, ratings, or favorites. " +
+            "Deleting titles from the library or reading private account details (like email or followers) is intentionally unsupported.";
+    })
+    .WithHttpTransport(opt =>
+    {
+        opt.SessionMode = HttpServerSessionMode.Stateless;
+    })
+    .WithToolsFromAssembly();
 
 builder.Services.ConfigureApplicationCookie(opt =>
 {
@@ -164,6 +263,7 @@ builder.Services.AddHttpClient<IEmailSenderService, EmailSenderService>()
 builder.Services.AddHostedService<DiscoveryPrewarmerWorker>();
 builder.Services.AddHostedService<NewsAggregatorWorker>();
 builder.Services.AddHostedService<CatalogSyncWorker>();
+builder.Services.AddHostedService<McpOAuthCleanupWorker>();
 
 builder.Services.Configure<CloudinarySettings>(
     builder.Configuration.GetSection("CloudinarySettings"));
@@ -173,41 +273,23 @@ var app = builder.Build();
 // Configure the HTTP request pipeline.
 app.UseForwardedHeaders();
 app.UseMiddleware<ExceptionMiddleware>();
-
-var allowedOrigins = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-var configuredOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
-if (configuredOrigins != null)
-{
-    foreach (var origin in configuredOrigins.Where(o => !string.IsNullOrWhiteSpace(o)))
-        allowedOrigins.Add(origin.TrimEnd('/'));
-}
-
-var clientAppUrl = builder.Configuration["EmailSettings:ClientAppUrl"];
-if (!string.IsNullOrWhiteSpace(clientAppUrl))
-    allowedOrigins.Add(clientAppUrl.TrimEnd('/'));
-
-if (app.Environment.IsDevelopment())
-{
-    allowedOrigins.Add("https://localhost:3000");
-    allowedOrigins.Add("http://localhost:3000");
-}
-
-if (allowedOrigins.Count > 0)
-{
-    app.UseCors(x =>
-        x.AllowAnyHeader()
-            .AllowAnyMethod()
-            .AllowCredentials()
-            .WithOrigins([.. allowedOrigins])
-    );
-}
-
+app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 app.MapGroup("api").MapIdentityApi<User>(); // api login
+
+app.MapMcp("/mcp")
+    .RequireCors(McpAuthConstants.PublicCorsPolicy)
+    .RequireAuthorization(McpAuthConstants.AuthorizationPolicy)
+    .RequireRateLimiting("mcp-tools");
+
+app.MapMcp("/api/mcp")
+    .RequireCors(McpAuthConstants.PublicCorsPolicy)
+    .RequireAuthorization(McpAuthConstants.AuthorizationPolicy)
+    .RequireRateLimiting("mcp-tools");
 
 using var scope = app.Services.CreateScope();
 var services = scope.ServiceProvider;

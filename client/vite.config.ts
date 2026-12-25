@@ -12,6 +12,16 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
       },
+      '/mcp': {
+        target: 'https://localhost:5001',
+        changeOrigin: true,
+        secure: false,
+      },
+      '/.well-known': {
+        target: 'https://localhost:5001',
+        changeOrigin: true,
+        secure: false,
+      },
     },
   },
   plugins: [react(), mkcert()],

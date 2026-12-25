@@ -16,6 +16,11 @@ public class CheckInEpisode
         public string DateMode { get; set; } = "now"; // "now" | "airDate" | "custom" | "unknownPast"
         public string? CustomDate { get; set; }
         public bool UpdateOnly { get; set; } = false;
+        /// <summary>
+        /// When null, preserves legacy toggle behavior (used by the web UI).
+        /// When true/false, enforces the desired watched state idempotently (used by MCP tools).
+        /// </summary>
+        public bool? DesiredWatchedState { get; set; }
     }
 
     public class Handler : IRequestHandler<Command, Result<Unit>>
@@ -37,16 +42,51 @@ public class CheckInEpisode
             var episodeEntity = await _context.Episodes
                 .FirstOrDefaultAsync(e => e.Id == request.EpisodeId, cancellationToken);
 
+            if (episodeEntity == null)
+                return Result<Unit>.Failure("Episode not found", 404);
+
             var existingCheckin = await _context.UserEpisodes.FindAsync(user.Id, request.EpisodeId);
             bool markedWatched;
 
             var (watchedAt, excludeFromTimeline, dateSource) = ResolveWatchDate(
                 request.DateMode,
                 request.CustomDate,
-                episodeEntity?.AirDate
+                episodeEntity.AirDate
             );
 
-            if (existingCheckin != null && !request.UpdateOnly)
+            if (request.DesiredWatchedState.HasValue)
+            {
+                if (request.DesiredWatchedState.Value)
+                {
+                    if (existingCheckin == null)
+                    {
+                        _context.UserEpisodes.Add(new UserEpisode
+                        {
+                            AppUser = user,
+                            EpisodeId = request.EpisodeId,
+                            WatchedAt = watchedAt,
+                            ExcludeFromTimeline = excludeFromTimeline,
+                            DateSource = dateSource
+                        });
+                    }
+                    else if (request.UpdateOnly)
+                    {
+                        existingCheckin.WatchedAt = watchedAt;
+                        existingCheckin.ExcludeFromTimeline = excludeFromTimeline;
+                        existingCheckin.DateSource = dateSource;
+                    }
+                    markedWatched = true;
+                }
+                else
+                {
+                    if (existingCheckin != null)
+                    {
+                        _context.UserEpisodes.Remove(existingCheckin);
+                    }
+                    markedWatched = false;
+                }
+            }
+            else if (existingCheckin != null && !request.UpdateOnly)
             {
                 _context.UserEpisodes.Remove(existingCheckin);
                 markedWatched = false;

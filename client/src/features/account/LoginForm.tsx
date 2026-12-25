@@ -27,14 +27,21 @@ export default function LoginForm() {
     resolver: zodResolver(loginSchema),
   });
 
+  const rawReturnUrl = new URLSearchParams(location.search).get('returnUrl');
+  const safeReturnUrl =
+    rawReturnUrl && rawReturnUrl.startsWith('/') && !rawReturnUrl.startsWith('//')
+      ? rawReturnUrl
+      : null;
+  const redirectTarget = safeReturnUrl || location.state?.from || '/dashboard';
+
   if (currentUser) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={redirectTarget} replace />;
   }
 
   const onSubmit = async (data: LoginSchema) => {
     await loginUser.mutateAsync(data, {
       onSuccess: () => {
-        navigate(location.state?.from || '/dashboard');
+        navigate(redirectTarget, { replace: true });
       },
     });
   };
