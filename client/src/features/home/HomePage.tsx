@@ -1,557 +1,234 @@
-import { Box, Button, Container, Stack, Typography } from '@mui/material';
-import {
-  ArrowRight,
-  BarChart3,
-  CheckCircle2,
-  Search,
-  Star,
-} from 'lucide-react';
-import { Link } from 'react-router';
-import ThemeLanguageControls from '../../app/layout/ThemeLanguageControls';
-import BrandLogo from '../../app/shared/components/BrandLogo';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { Box, Button, Container, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import { Shuffle, SlidersHorizontal, X } from 'lucide-react';
 import { useI18n } from '../../app/i18n/i18nContext';
-import { useAccount } from '../../lib/hooks/useAccount';
+import type { LandingVariant } from './data/landingShowcaseData';
 
-const SHOWCASE_POSTERS = [
-  {
-    title: 'Breaking Bad',
-    year: '2008',
-    poster: 'https://image.tmdb.org/t/p/w500/ztkUQFLlC19CCMYHW9o1zWhJRNq.jpg',
-    statusKey: 'statusCompleted' as const,
-    statusColor: 'var(--status-completed-fg)',
-    progress: '62/62',
-    pct: 100,
-    rating: '5.0',
-  },
-  {
-    title: 'The Boys',
-    year: '2019',
-    poster: 'https://image.tmdb.org/t/p/w500/2zmTngn1tYC1AvfnrFLhxeD82hz.jpg',
-    statusKey: 'statusWatching' as const,
-    statusColor: 'var(--status-watching-fg)',
-    progress: '32/40',
-    pct: 80,
-    rating: '4.5',
-  },
-  {
-    title: 'Better Call Saul',
-    year: '2015',
-    poster: 'https://image.tmdb.org/t/p/w500/fC2HDm5t0kHl7mTm7jxMR31b7by.jpg',
-    statusKey: 'statusCompleted' as const,
-    statusColor: 'var(--status-completed-fg)',
-    progress: '63/63',
-    pct: 100,
-    rating: '5.0',
-  },
-  {
-    title: 'Rick and Morty',
-    year: '2013',
-    poster: 'https://image.tmdb.org/t/p/w500/gdIrmf2DdY5mgN6ycVP0XlzKzbE.jpg',
-    statusKey: 'statusPlanToWatch' as const,
-    statusColor: 'var(--status-plan-fg)',
-    progress: '14/71',
-    pct: 20,
-    rating: '4.0',
-  },
-];
+const LandingOptionA = lazy(() => import('./variants/LandingOptionA'));
+const LandingOptionB = lazy(() => import('./variants/LandingOptionB'));
+const LandingOptionC = lazy(() => import('./variants/LandingOptionC'));
+
+const STORAGE_MODE_KEY = 'st_landing_mode';
+const STORAGE_VARIANT_KEY = 'st_landing_variant';
+const ALL_VARIANTS: LandingVariant[] = ['a', 'b', 'c'];
+
+function pickRandomVariant(exclude?: LandingVariant | null): LandingVariant {
+  const pool = exclude ? ALL_VARIANTS.filter((v) => v !== exclude) : ALL_VARIANTS;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function resolveInitialLandingState(): { variant: LandingVariant; randomMode: boolean } {
+  const params = new URLSearchParams(window.location.search);
+  const queryParam = params.get('variant')?.toLowerCase();
+
+  if (queryParam === 'a' || queryParam === 'b' || queryParam === 'c') {
+    return { variant: queryParam, randomMode: false };
+  }
+
+  const savedVariant = localStorage.getItem(STORAGE_VARIANT_KEY);
+  const validSaved: LandingVariant | null =
+    savedVariant === 'a' || savedVariant === 'b' || savedVariant === 'c' ? savedVariant : null;
+
+  if (queryParam === 'random' || localStorage.getItem(STORAGE_MODE_KEY) === 'random') {
+    const picked = pickRandomVariant(validSaved);
+    localStorage.setItem(STORAGE_VARIANT_KEY, picked);
+    return { variant: picked, randomMode: true };
+  }
+
+  return { variant: validSaved ?? 'a', randomMode: false };
+}
 
 export default function HomePage() {
   const { t } = useI18n();
-  const { currentUser } = useAccount();
+  const [initial] = useState(resolveInitialLandingState);
+  const [variant, setVariant] = useState<LandingVariant>(initial.variant);
+  const [randomMode, setRandomMode] = useState<boolean>(initial.randomMode);
+  const [barVisible, setBarVisible] = useState(true);
 
-  const features = [
-    {
-      icon: CheckCircle2,
-      title: t('homeFeat1Title'),
-      desc: t('homeFeat1Desc'),
-      fg: 'var(--status-completed-fg)',
-      bg: 'var(--status-completed-bg)',
-    },
-    {
-      icon: Search,
-      title: t('homeFeat2Title'),
-      desc: t('homeFeat2Desc'),
-      fg: 'var(--brand-secondary)',
-      bg: 'var(--brand-secondary-soft)',
-    },
-    {
-      icon: BarChart3,
-      title: t('homeFeat3Title'),
-      desc: t('homeFeat3Desc'),
-      fg: 'var(--brand-primary-text)',
-      bg: 'var(--brand-primary-soft)',
-    },
+  useEffect(() => {
+    localStorage.setItem(STORAGE_VARIANT_KEY, variant);
+    localStorage.setItem(STORAGE_MODE_KEY, randomMode ? 'random' : 'fixed');
+  }, [variant, randomMode]);
+
+  const selectFixedVariant = (next: LandingVariant) => {
+    setRandomMode(false);
+    setVariant(next);
+    const url = new URL(window.location.href);
+    url.searchParams.set('variant', next);
+    window.history.replaceState({}, '', url.toString());
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  const toggleRandomRotation = () => {
+    if (randomMode) {
+      setRandomMode(false);
+      const url = new URL(window.location.href);
+      url.searchParams.set('variant', variant);
+      window.history.replaceState({}, '', url.toString());
+    } else {
+      const picked = pickRandomVariant(variant);
+      setRandomMode(true);
+      setVariant(picked);
+      const url = new URL(window.location.href);
+      url.searchParams.set('variant', 'random');
+      window.history.replaceState({}, '', url.toString());
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  };
+
+  const variantButtons: { id: LandingVariant; fullLabel: string; shortLabel: string }[] = [
+    { id: 'a', fullLabel: t('homeVariantA'), shortLabel: 'A' },
+    { id: 'b', fullLabel: t('homeVariantB'), shortLabel: 'B' },
+    { id: 'c', fullLabel: t('homeVariantC'), shortLabel: 'C' },
   ];
 
   return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        width: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        backgroundColor: 'var(--surface-canvas)',
-        color: 'var(--text-primary)',
-        overflowX: 'hidden',
-      }}
-    >
-      {/* Clean Sticky Header — Zero Overflow on 390px Mobile */}
-      <Box
-        component="header"
-        sx={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 100,
-          backgroundColor: 'var(--surface-navbar)',
-          backdropFilter: 'blur(14px)',
-          borderBottom: '1px solid var(--border-structural)',
-        }}
-      >
-        <Container maxWidth="xl" sx={{ px: { xs: 1.75, sm: 3 } }}>
-          <Stack
-            direction="row"
-            sx={{ alignItems: 'center', justifyContent: 'space-between', height: 'var(--navbar-height)', gap: 1 }}
-          >
-            <Box
-              component={Link}
-              to={currentUser ? '/dashboard' : '/'}
-              aria-label={t('brandName')}
-              sx={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}
+    <Box sx={{ width: '100%', minHeight: '100vh', backgroundColor: 'var(--surface-canvas)' }}>
+      {/* Non-Overlapping Top A/B/n Evaluation Bar — Zero overlap with hero/widgets/mobile */}
+      {barVisible ? (
+        <Box
+          role="region"
+          aria-label="Landing Page Variant Switcher"
+          sx={{
+            width: '100%',
+            backgroundColor: 'var(--surface-card)',
+            borderBottom: '1px solid var(--border-structural)',
+            py: 0.7,
+          }}
+        >
+          <Container maxWidth="xl" sx={{ px: { xs: 1.5, sm: 3 } }}>
+            <Stack
+              direction="row"
+              spacing={{ xs: 0.5, sm: 0.75 }}
+              sx={{ alignItems: 'center', justifyContent: 'center', flexWrap: 'nowrap' }}
             >
-              <BrandLogo size="md" />
-            </Box>
-
-            <Stack direction="row" spacing={{ xs: 0.75, sm: 1.25 }} sx={{ alignItems: 'center', flexShrink: 0 }}>
-              <Button
-                href="#features"
-                size="small"
+              <Typography
+                variant="caption"
                 sx={{
-                  display: { xs: 'none', md: 'inline-flex' },
-                  color: 'var(--text-secondary)',
-                  '&:hover': { color: 'var(--text-primary)' },
+                  display: { xs: 'none', md: 'inline' },
+                  mr: 0.5,
+                  fontWeight: 800,
+                  fontSize: '0.67rem',
+                  letterSpacing: '0.09em',
+                  textTransform: 'uppercase',
+                  color: 'var(--text-muted)',
+                  flexShrink: 0,
                 }}
               >
-                {t('homeNavFeatures')}
-              </Button>
+                {t('homeVariantLabel')}:
+              </Typography>
 
-              <ThemeLanguageControls />
-
-              {currentUser ? (
-                <Button
-                  component={Link}
-                  to="/dashboard"
-                  variant="contained"
-                  size="small"
-                  endIcon={<ArrowRight size={14} />}
-                  sx={{
-                    px: { xs: 1.25, sm: 1.85 },
-                    fontSize: { xs: '0.76rem', sm: '0.82rem' },
-                    whiteSpace: 'nowrap',
-                    backgroundColor: 'var(--brand-primary)',
-                    color: 'var(--brand-primary-fg)',
-                    '&:hover': { backgroundColor: 'var(--brand-primary-hover)' },
-                  }}
-                >
-                  <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
-                    {t('navLibrary')}
-                  </Box>
-                  <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>
-                    {t('navLibrary').split(' ').pop()}
-                  </Box>
-                </Button>
-              ) : (
-                <Stack direction="row" spacing={0.75}>
+              {variantButtons.map((btn) => {
+                const active = variant === btn.id;
+                return (
                   <Button
-                    component={Link}
-                    to="/login"
+                    key={btn.id}
                     size="small"
+                    onClick={() => selectFixedVariant(btn.id)}
                     sx={{
-                      display: { xs: 'none', sm: 'inline-flex' },
-                      color: 'var(--text-primary)',
-                      backgroundColor: 'var(--surface-subblock)',
-                      border: '1px solid var(--border-structural)',
-                      px: 1.65,
+                      minWidth: { xs: 36, sm: 'auto' },
+                      px: { xs: 1, sm: 1.45 },
+                      py: 0.35,
+                      borderRadius: 'var(--radius-pill)',
+                      fontSize: { xs: '0.72rem', sm: '0.75rem' },
+                      fontWeight: 700,
                       whiteSpace: 'nowrap',
-                      '&:hover': { borderColor: 'var(--border-strong)' },
+                      flexShrink: 0,
+                      backgroundColor: active ? 'var(--brand-primary)' : 'var(--surface-subblock)',
+                      color: active ? 'var(--brand-primary-fg)' : 'var(--text-secondary)',
+                      border: `1px solid ${active ? 'var(--brand-primary)' : 'var(--border-structural)'}`,
+                      '&:hover': {
+                        backgroundColor: active ? 'var(--brand-primary-hover)' : 'var(--surface-subblock-hover)',
+                        color: active ? 'var(--brand-primary-fg)' : 'var(--text-primary)',
+                      },
                     }}
                   >
-                    {t('navLogin')}
-                  </Button>
-                  <Button
-                    component={Link}
-                    to="/register"
-                    variant="contained"
-                    size="small"
-                    sx={{
-                      px: { xs: 1.35, sm: 1.85 },
-                      fontSize: { xs: '0.78rem', sm: '0.82rem' },
-                      whiteSpace: 'nowrap',
-                      backgroundColor: 'var(--brand-primary)',
-                      color: 'var(--brand-primary-fg)',
-                      '&:hover': { backgroundColor: 'var(--brand-primary-hover)' },
-                    }}
-                  >
-                    {t('navRegister')}
-                  </Button>
-                </Stack>
-              )}
-            </Stack>
-          </Stack>
-        </Container>
-      </Box>
-
-      {/* Editorial Hero Section — Calibrated so Showcase fits comfortably above the 900px fold */}
-      <Box
-        sx={{
-          position: 'relative',
-          pt: { xs: 4, md: 5.25 },
-          pb: { xs: 5, md: 6.5 },
-          background:
-            'radial-gradient(ellipse 60% 42% at 50% 0%, var(--brand-primary-soft) 0%, transparent 72%)',
-        }}
-      >
-        <Container maxWidth="lg" sx={{ textAlign: 'center', px: { xs: 2, sm: 3 } }}>
-          <Typography
-            variant="caption"
-            sx={{
-              display: 'inline-block',
-              mb: 1.5,
-              color: 'var(--brand-secondary)',
-              fontSize: '0.72rem',
-              fontWeight: 700,
-              letterSpacing: '0.12em',
-              textTransform: 'uppercase',
-            }}
-          >
-            {t('homeBadge')}
-          </Typography>
-
-          <Typography
-            variant="h1"
-            component="h1"
-            sx={{
-              fontFamily: 'var(--font-display)',
-              fontWeight: 700,
-              fontSize: { xs: '2rem', sm: '2.75rem', md: '3.2rem' },
-              lineHeight: 1.09,
-              letterSpacing: '-0.03em',
-              color: 'var(--text-primary)',
-              maxWidth: 760,
-              mx: 'auto',
-            }}
-          >
-            {t('homeHeroTitle1')}{' '}
-            <Box component="span" sx={{ color: 'var(--brand-primary-text)' }}>
-              {t('homeHeroTitle2')}
-            </Box>
-          </Typography>
-
-          <Typography
-            variant="body1"
-            sx={{
-              mt: 1.75,
-              mb: 3,
-              maxWidth: 600,
-              mx: 'auto',
-              fontSize: { xs: '0.95rem', md: '1.04rem' },
-              lineHeight: 1.6,
-              color: 'var(--text-secondary)',
-            }}
-          >
-            {t('homeHeroSubtitle')}
-          </Typography>
-
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            spacing={1.25}
-            sx={{ justifyContent: 'center', alignItems: 'center' }}
-          >
-            {currentUser ? (
-              <Button
-                component={Link}
-                to="/dashboard"
-                variant="contained"
-                size="large"
-                endIcon={<ArrowRight size={17} />}
-                sx={{
-                  px: 3.5,
-                  py: 1.2,
-                  borderRadius: 'var(--radius-md)',
-                  fontSize: '0.95rem',
-                  backgroundColor: 'var(--brand-primary)',
-                  color: 'var(--brand-primary-fg)',
-                  '&:hover': { backgroundColor: 'var(--brand-primary-hover)' },
-                }}
-              >
-                {t('homeCtaDashboard')}
-              </Button>
-            ) : (
-              <>
-                <Button
-                  component={Link}
-                  to="/register"
-                  variant="contained"
-                  size="large"
-                  endIcon={<ArrowRight size={17} />}
-                  sx={{
-                    width: { xs: '100%', sm: 'auto' },
-                    px: 3.5,
-                    py: 1.2,
-                    borderRadius: 'var(--radius-md)',
-                    fontSize: '0.95rem',
-                    backgroundColor: 'var(--brand-primary)',
-                    color: 'var(--brand-primary-fg)',
-                    '&:hover': { backgroundColor: 'var(--brand-primary-hover)' },
-                  }}
-                >
-                  {t('homeCtaPrimary')}
-                </Button>
-                <Button
-                  component={Link}
-                  to="/login"
-                  variant="outlined"
-                  size="large"
-                  sx={{
-                    width: { xs: '100%', sm: 'auto' },
-                    px: 3,
-                    py: 1.2,
-                    borderRadius: 'var(--radius-md)',
-                    fontSize: '0.95rem',
-                    borderColor: 'var(--border-strong)',
-                    backgroundColor: 'var(--surface-card)',
-                    color: 'var(--text-primary)',
-                    '&:hover': { backgroundColor: 'var(--surface-card-hover)' },
-                  }}
-                >
-                  {t('homeCtaSecondary')}
-                </Button>
-              </>
-            )}
-          </Stack>
-
-          {/* Clean 4-Poster Editorial Showcase (Mirrors PosterCard discipline, fits above fold) */}
-          <Box
-            sx={{
-              mt: { xs: 4, md: 5 },
-              maxWidth: 960,
-              mx: 'auto',
-              display: 'grid',
-              gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))' },
-              gap: { xs: 1.5, sm: 2 },
-              textAlign: 'left',
-            }}
-          >
-            {SHOWCASE_POSTERS.map((item) => (
-              <Box
-                key={item.title}
-                className="dual-cue-card"
-                sx={{
-                  overflow: 'hidden',
-                  transition: 'transform var(--duration-base) var(--ease-standard), border-color var(--duration-fast) ease',
-                  '&:hover': {
-                    transform: 'translateY(-2px)',
-                    borderColor: 'var(--border-strong)',
-                  },
-                }}
-              >
-                <Box sx={{ position: 'relative', width: '100%', aspectRatio: '2 / 3', overflow: 'hidden', backgroundColor: 'var(--surface-subblock)' }}>
-                  <img
-                    src={item.poster}
-                    alt={item.title}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                  />
-
-                  <Box
-                    sx={{
-                      position: 'absolute',
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      pt: 4,
-                      pb: 1,
-                      px: 1,
-                      background: 'var(--scrim-poster-bottom)',
-                      display: 'flex',
-                      alignItems: 'flex-end',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    <Box
-                      className="tabular-nums"
-                      sx={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 0.3,
-                        px: 0.65,
-                        py: 0.18,
-                        borderRadius: 'var(--radius-xs)',
-                        backgroundColor: 'rgba(14, 16, 22, 0.84)',
-                        border: '1px solid rgba(245, 184, 65, 0.45)',
-                        color: 'var(--accent-rating)',
-                        fontSize: '0.67rem',
-                        fontWeight: 700,
-                      }}
-                    >
-                      <Star size={9} fill="currentColor" />
-                      {item.rating}
+                    <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+                      {btn.fullLabel}
                     </Box>
+                    <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>
+                      {btn.shortLabel}
+                    </Box>
+                  </Button>
+                );
+              })}
 
-                    <Typography
-                      variant="caption"
-                      className="tabular-nums"
-                      sx={{ fontSize: '0.7rem', fontWeight: 700, color: '#f4f2ee' }}
-                    >
-                      {item.progress}
-                    </Typography>
-                  </Box>
+              <Tooltip title={randomMode ? t('homeVariantRandomOn') : t('homeVariantRandomOff')} arrow>
+                <Button
+                  size="small"
+                  onClick={toggleRandomRotation}
+                  startIcon={<Shuffle size={13} />}
+                  sx={{
+                    minWidth: 'auto',
+                    px: { xs: 1.1, sm: 1.4 },
+                    py: 0.35,
+                    borderRadius: 'var(--radius-pill)',
+                    fontSize: { xs: '0.72rem', sm: '0.75rem' },
+                    fontWeight: 700,
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                    backgroundColor: randomMode ? 'var(--brand-secondary-soft)' : 'var(--surface-subblock)',
+                    color: randomMode ? 'var(--brand-secondary)' : 'var(--text-primary)',
+                    border: `1px solid ${randomMode ? 'var(--brand-secondary-border)' : 'var(--border-structural)'}`,
+                    '&:hover': {
+                      backgroundColor: randomMode ? 'var(--brand-secondary-soft)' : 'var(--surface-subblock-hover)',
+                      color: randomMode ? 'var(--brand-secondary)' : 'var(--text-primary)',
+                    },
+                  }}
+                >
+                  {t('homeVariantRandom')}
+                </Button>
+              </Tooltip>
 
-                  <Box
-                    sx={{
-                      position: 'absolute',
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      height: 3,
-                      backgroundColor: 'rgba(255,255,255,0.2)',
-                    }}
-                  >
-                    <Box
-                      sx={{
-                        height: '100%',
-                        width: `${item.pct}%`,
-                        backgroundColor: item.statusColor,
-                      }}
-                    />
-                  </Box>
-                </Box>
+              <Tooltip title={t('homeVariantHide')} arrow>
+                <IconButton
+                  size="small"
+                  onClick={() => setBarVisible(false)}
+                  aria-label={t('homeVariantHide')}
+                  sx={{ color: 'var(--text-muted)', p: 0.45, flexShrink: 0 }}
+                >
+                  <X size={14} />
+                </IconButton>
+              </Tooltip>
+            </Stack>
+          </Container>
+        </Box>
+      ) : (
+        <Tooltip title={t('homeVariantLabel')} arrow>
+          <IconButton
+            onClick={() => setBarVisible(true)}
+            aria-label={t('homeVariantLabel')}
+            sx={{
+              position: 'fixed',
+              right: 16,
+              bottom: 16,
+              zIndex: 1200,
+              backgroundColor: 'var(--surface-card)',
+              border: '1px solid var(--border-strong)',
+              color: 'var(--text-primary)',
+              boxShadow: 'var(--shadow-elevated)',
+              '&:hover': { backgroundColor: 'var(--surface-card-hover)' },
+            }}
+          >
+            <SlidersHorizontal size={16} />
+          </IconButton>
+        </Tooltip>
+      )}
 
-                <Box sx={{ px: 1.15, py: 1 }}>
-                  <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-                    <Typography variant="body2" noWrap sx={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '0.84rem', color: 'var(--text-primary)' }}>
-                      {item.title}
-                    </Typography>
-                    <Typography variant="caption" className="tabular-nums" sx={{ color: 'var(--text-muted)', fontSize: '0.68rem', flexShrink: 0 }}>
-                      {item.year}
-                    </Typography>
-                  </Stack>
-                  <Typography variant="caption" sx={{ display: 'block', mt: 0.25, fontWeight: 600, fontSize: '0.72rem', color: item.statusColor }}>
-                    {t(item.statusKey)}
-                  </Typography>
-                </Box>
-              </Box>
-            ))}
-          </Box>
-        </Container>
-      </Box>
-
-      {/* Features Section */}
-      <Box id="features" sx={{ py: { xs: 6, md: 7.5 }, borderTop: '1px solid var(--border-subtle)' }}>
-        <Container maxWidth="lg" sx={{ px: { xs: 2, sm: 3 } }}>
-          <Box sx={{ textAlign: 'center', mb: 4.5 }}>
-            <Typography
-              variant="h4"
-              sx={{
-                fontFamily: 'var(--font-display)',
-                fontWeight: 700,
-                fontSize: { xs: '1.55rem', md: '2rem' },
-                color: 'var(--text-primary)',
-              }}
-            >
-              {t('homeFeaturesHeading')}
-            </Typography>
-            <Typography
-              variant="body1"
-              sx={{
-                color: 'var(--text-secondary)',
-                mt: 1,
-                maxWidth: 560,
-                mx: 'auto',
-                textWrap: 'balance',
-              }}
-            >
-              {t('homeFeaturesSub')}
-            </Typography>
-          </Box>
-
+      <Suspense
+        fallback={
           <Box
             sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
-              gap: 2.25,
+              minHeight: '100vh',
+              backgroundColor: 'var(--surface-canvas)',
             }}
-          >
-            {features.map((feat) => {
-              const Icon = feat.icon;
-              return (
-                <Box key={feat.title} className="dual-cue-card" sx={{ p: 2.75 }}>
-                  <Box
-                    sx={{
-                      width: 40,
-                      height: 40,
-                      borderRadius: 'var(--radius-md)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: feat.bg,
-                      color: feat.fg,
-                      mb: 1.75,
-                    }}
-                  >
-                    <Icon size={20} />
-                  </Box>
-                  <Typography
-                    variant="h6"
-                    sx={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1.05rem', color: 'var(--text-primary)', mb: 0.85 }}
-                  >
-                    {feat.title}
-                  </Typography>
-                  <Typography variant="body2" sx={{ color: 'var(--text-secondary)', lineHeight: 1.65 }}>
-                    {feat.desc}
-                  </Typography>
-                </Box>
-              );
-            })}
-          </Box>
-        </Container>
-      </Box>
-
-      {/* Final CTA & Footer */}
-      <Box sx={{ mt: 'auto', pt: 4.5, pb: 4.5, borderTop: '1px solid var(--border-structural)', backgroundColor: 'var(--surface-card)' }}>
-        <Container maxWidth="lg" sx={{ textAlign: 'center', px: { xs: 2, sm: 3 } }}>
-          <Typography
-            variant="h4"
-            sx={{
-              fontFamily: 'var(--font-display)',
-              fontWeight: 700,
-              fontSize: { xs: '1.45rem', md: '1.85rem' },
-              color: 'var(--text-primary)',
-              mb: 2.25,
-            }}
-          >
-            {t('homeFinalTitle')}
-          </Typography>
-          <Button
-            component={Link}
-            to={currentUser ? '/dashboard' : '/register'}
-            variant="contained"
-            size="large"
-            endIcon={<ArrowRight size={17} />}
-            sx={{
-              px: 3.5,
-              py: 1.2,
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: 'var(--brand-primary)',
-              color: 'var(--brand-primary-fg)',
-              '&:hover': { backgroundColor: 'var(--brand-primary-hover)' },
-            }}
-          >
-            {currentUser ? t('homeCtaDashboard') : t('homeFinalCta')}
-          </Button>
-          <Typography variant="caption" sx={{ display: 'block', mt: 3.5, color: 'var(--text-muted)', textWrap: 'balance' }}>
-            © {new Date().getFullYear()} {t('homeFooter')}
-          </Typography>
-        </Container>
-      </Box>
+          />
+        }
+      >
+        {variant === 'a' && <LandingOptionA />}
+        {variant === 'b' && <LandingOptionB />}
+        {variant === 'c' && <LandingOptionC />}
+      </Suspense>
     </Box>
   );
 }
