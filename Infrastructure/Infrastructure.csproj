@@ -16,5 +16,6 @@
 
   <ItemGroup>
     <PackageReference Include="CloudinaryDotNet" Version="1.29.3" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="11.1.0" />
   </ItemGroup>
 </Project>

@@ -83,11 +83,85 @@ export interface EndedShow {
   mediaType: MediaType;
 }
 
+export interface ReturningShow {
+  id: number;
+  title: string;
+  cover: string;
+  tmdbStatus: string;
+  productionHint: string;
+  totalSeasons: number;
+  watchedEpisodes: number;
+  totalEpisodes: number;
+  lastSyncedAt: string | null;
+}
+
+export interface ContinueWatchingItem {
+  showId: number;
+  showName: string;
+  posterPath: string;
+  backdropPath: string;
+  episodeId: number;
+  seasonNumber: number;
+  episodeNumber: number;
+  episodeTitle: string;
+  stillPath: string;
+  watchedEpisodes: number;
+  totalEpisodes: number;
+}
+
 export interface DashboardData {
   summary: DashboardSummary;
   trackedShows: TrackedShow[];
+  continueWatching: ContinueWatchingItem[];
   upcomingTimeline: TimelineGroup[];
+  returningShows: ReturningShow[];
   recentlyEnded: EndedShow[];
+}
+
+export interface DiscoverItem {
+  id: number;
+  title: string;
+  overview: string;
+  year: string;
+  mediaType: MediaType;
+  posterUrl: string;
+  backdropUrl: string;
+  voteAverage: number;
+  voteCount: number;
+  isTracked: boolean;
+  reasonType?: 'similar' | 'genre' | 'acclaimed' | string | null;
+  reasonParam?: string | null;
+}
+
+export interface DiscoverTrendingData {
+  window: 'day' | 'week';
+  updatedAt: string | null;
+  items: DiscoverItem[];
+}
+
+export interface DiscoverRecommendationsData {
+  topGenres: string[];
+  seedShows: string[];
+  items: DiscoverItem[];
+}
+
+export interface NewsItem {
+  id: string;
+  title: string;
+  snippet: string;
+  publisher: string;
+  url: string;
+  imageUrl: string | null;
+  publishedAt: string;
+  showId: number | null;
+  showName: string | null;
+  category: 'library' | 'trending' | string;
+}
+
+export interface DiscoverNewsData {
+  libraryNews: NewsItem[];
+  trendingNews: NewsItem[];
+  lastUpdated: string | null;
 }
 
 export interface TmdbSearchItem {

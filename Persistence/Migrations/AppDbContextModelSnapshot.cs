@@ -17,6 +17,24 @@ namespace Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
+            modelBuilder.Entity("Domain.CachedSnapshot", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("CachedSnapshots");
+                });
+
             modelBuilder.Entity("Domain.Episode", b =>
                 {
                     b.Property<int>("Id")
@@ -119,6 +137,75 @@ namespace Persistence.Migrations
                     b.ToTable("MediaNoteLikes");
                 });
 
+            modelBuilder.Entity("Domain.NewsArticle", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("FetchedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("PublishedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Publisher")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ShowId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ShowName")
+                        .HasMaxLength(160)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Snippet")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TitleHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShowId");
+
+                    b.HasIndex("Language", "PublishedAt");
+
+                    b.HasIndex("TitleHash", "Language")
+                        .IsUnique();
+
+                    b.ToTable("NewsArticles");
+                });
+
             modelBuilder.Entity("Domain.Photo", b =>
                 {
                     b.Property<string>("Id")
@@ -194,6 +281,9 @@ namespace Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("LastSyncedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("MediaType")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -206,12 +296,21 @@ namespace Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("NextEpisodeAirDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NextEpisodeCode")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Overview")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<string>("PosterPath")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProductionHint")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("RunTime")
@@ -577,6 +676,16 @@ namespace Persistence.Migrations
                     b.Navigation("AppUser");
 
                     b.Navigation("Note");
+                });
+
+            modelBuilder.Entity("Domain.NewsArticle", b =>
+                {
+                    b.HasOne("Domain.Show", "Show")
+                        .WithMany()
+                        .HasForeignKey("ShowId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Show");
                 });
 
             modelBuilder.Entity("Domain.Photo", b =>

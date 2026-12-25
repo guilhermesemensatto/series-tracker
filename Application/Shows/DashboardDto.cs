@@ -4,7 +4,9 @@ public class DashboardDto
 {
     public DashboardSummaryDto Summary { get; set; } = new();
     public List<TrackedShowDto> TrackedShows { get; set; } = new();
+    public List<ContinueWatchingItemDto> ContinueWatching { get; set; } = new();
     public List<TimelineGroupDto> UpcomingTimeline { get; set; } = new();
+    public List<ReturningShowDto> ReturningShows { get; set; } = new();
     public List<EndedShowDto> RecentlyEnded { get; set; } = new();
 }
 
@@ -91,4 +93,32 @@ public class EndedShowDto
     public string EndDate { get; set; } = string.Empty; // ISO yyyy-MM-dd
     public string Status { get; set; } = "Concluded";
     public string MediaType { get; set; } = "tv";
+}
+
+public class ReturningShowDto
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Cover { get; set; } = string.Empty;
+    public string TmdbStatus { get; set; } = string.Empty; // Returning Series, In Production, Planned
+    public string ProductionHint { get; set; } = string.Empty; // e.g. "S05 · TBA", "S02 · 2027", "In Production"
+    public int TotalSeasons { get; set; }
+    public int WatchedEpisodes { get; set; }
+    public int TotalEpisodes { get; set; }
+    public DateTime? LastSyncedAt { get; set; }
+}
+
+public class ContinueWatchingItemDto
+{
+    public int ShowId { get; set; }
+    public string ShowName { get; set; } = string.Empty;
+    public string PosterPath { get; set; } = string.Empty;
+    public string BackdropPath { get; set; } = string.Empty;
+    public int EpisodeId { get; set; }
+    public int SeasonNumber { get; set; }
+    public int EpisodeNumber { get; set; }
+    public string EpisodeTitle { get; set; } = string.Empty;
+    public string StillPath { get; set; } = string.Empty;
+    public int WatchedEpisodes { get; set; }
+    public int TotalEpisodes { get; set; }
 }

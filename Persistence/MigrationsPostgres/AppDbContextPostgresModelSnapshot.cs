@@ -22,6 +22,24 @@ namespace Persistence.MigrationsPostgres
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Domain.CachedSnapshot", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("CachedSnapshots");
+                });
+
             modelBuilder.Entity("Domain.Episode", b =>
                 {
                     b.Property<int>("Id")
@@ -126,6 +144,75 @@ namespace Persistence.MigrationsPostgres
                     b.ToTable("MediaNoteLikes");
                 });
 
+            modelBuilder.Entity("Domain.NewsArticle", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTime>("FetchedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<DateTime>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Publisher")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int?>("ShowId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ShowName")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<string>("Snippet")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("TitleHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShowId");
+
+                    b.HasIndex("Language", "PublishedAt");
+
+                    b.HasIndex("TitleHash", "Language")
+                        .IsUnique();
+
+                    b.ToTable("NewsArticles");
+                });
+
             modelBuilder.Entity("Domain.Photo", b =>
                 {
                     b.Property<string>("Id")
@@ -205,6 +292,9 @@ namespace Persistence.MigrationsPostgres
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("LastSyncedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("MediaType")
                         .IsRequired()
                         .HasColumnType("text");
@@ -217,12 +307,21 @@ namespace Persistence.MigrationsPostgres
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("NextEpisodeAirDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("NextEpisodeCode")
+                        .HasColumnType("text");
+
                     b.Property<string>("Overview")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("PosterPath")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ProductionHint")
                         .HasColumnType("text");
 
                     b.Property<string>("RunTime")
@@ -594,6 +693,16 @@ namespace Persistence.MigrationsPostgres
                     b.Navigation("AppUser");
 
                     b.Navigation("Note");
+                });
+
+            modelBuilder.Entity("Domain.NewsArticle", b =>
+                {
+                    b.HasOne("Domain.Show", "Show")
+                        .WithMany()
+                        .HasForeignKey("ShowId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Show");
                 });
 
             modelBuilder.Entity("Domain.Photo", b =>

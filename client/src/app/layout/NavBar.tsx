@@ -1,5 +1,5 @@
 import { AppBar, Box, Button, Container, LinearProgress, Stack, Toolbar, Tooltip } from '@mui/material';
-import { BarChart3, Library } from 'lucide-react';
+import { BarChart3, Compass, Library } from 'lucide-react';
 import { NavLink } from 'react-router';
 import { Observer } from 'mobx-react-lite';
 import { useStore } from '../../lib/hooks/useStore';
@@ -26,6 +26,7 @@ export default function NavBar() {
     textDecoration: 'none',
     fontSize: '0.86rem',
     fontWeight: 600,
+    whiteSpace: 'nowrap',
     color: 'var(--text-secondary)',
     transition: 'color var(--duration-fast) var(--ease-standard)',
     '&::after': {
@@ -118,8 +119,22 @@ export default function NavBar() {
                       sx={navLinkSx}
                     >
                       <Library size={16} strokeWidth={2} />
-                      <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+                      <Box component="span" sx={{ display: { xs: 'none', md: 'inline' } }}>
                         {t('navLibrary')}
+                      </Box>
+                    </Box>
+                  </Tooltip>
+
+                  <Tooltip title={t('navExplore')} arrow>
+                    <Box
+                      component={NavLink}
+                      to="/explore"
+                      aria-label={t('navExplore')}
+                      sx={navLinkSx}
+                    >
+                      <Compass size={16} strokeWidth={2} />
+                      <Box component="span" sx={{ display: { xs: 'none', md: 'inline' } }}>
+                        {t('navExplore')}
                       </Box>
                     </Box>
                   </Tooltip>
@@ -132,7 +147,7 @@ export default function NavBar() {
                       sx={navLinkSx}
                     >
                       <BarChart3 size={16} strokeWidth={2} />
-                      <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+                      <Box component="span" sx={{ display: { xs: 'none', md: 'inline' } }}>
                         {t('navStats')}
                       </Box>
                     </Box>

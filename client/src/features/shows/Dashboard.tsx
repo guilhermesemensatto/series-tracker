@@ -3,10 +3,11 @@ import { Box, Button, Container, Skeleton, Stack, Typography } from '@mui/materi
 import { Clapperboard, Plus, SearchX } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { Shows } from '../../lib/api/agent';
-import type { DashboardData, TrackedShow, UserShowStatus } from '../../lib/types/shows';
+import type { ContinueWatchingItem, DashboardData, TrackedShow, UserShowStatus } from '../../lib/types/shows';
 import { useI18n } from '../../app/i18n/i18nContext';
 import DashboardKpiStrip from './components/DashboardKpiStrip';
 import DashboardFilters, { type DashboardFilterState } from './components/DashboardFilters';
+import ContinueWatchingStrip from './components/ContinueWatchingStrip';
 import PosterCard from './components/PosterCard';
 import DashboardSidebar from './components/DashboardSidebar';
 import QuickAddModal from './components/QuickAddModal';
@@ -184,6 +185,16 @@ export default function Dashboard() {
       .catch(() => loadDashboard(true));
   };
 
+  const handleQuickCheckIn = async (item: ContinueWatchingItem) => {
+    try {
+      await Shows.checkIn(item.showId, item.episodeId, { dateMode: 'now' });
+      toast.success(t('continueWatchingDoneToast'));
+      loadDashboard(true);
+    } catch {
+      toast.error(t('toastSyncError'));
+    }
+  };
+
   const posterGridSx = {
     display: 'grid',
     gridTemplateColumns: {
@@ -273,8 +284,15 @@ export default function Dashboard() {
             alignItems: 'start',
           }}
         >
-          {/* Left Column: Progressive Filters + 2:3 Poster Grid */}
+          {/* Left Column: Continue Watching + Progressive Filters + 2:3 Poster Grid */}
           <Box sx={{ minWidth: 0 }}>
+            {!loading && (data?.continueWatching?.length ?? 0) > 0 && (
+              <ContinueWatchingStrip
+                items={data?.continueWatching ?? []}
+                onQuickCheckIn={handleQuickCheckIn}
+              />
+            )}
+
             <DashboardFilters
               shows={shows}
               filteredCount={filteredShows.length}
@@ -407,9 +425,10 @@ export default function Dashboard() {
             )}
           </Box>
 
-          {/* Right Column: Sticky Upcoming & Ended Sidebar */}
+          {/* Right Column: Sticky 3-Horizon Schedule & Status Sidebar */}
           <DashboardSidebar
             upcomingTimeline={data?.upcomingTimeline ?? []}
+            returningShows={data?.returningShows ?? []}
             recentlyEnded={data?.recentlyEnded ?? []}
             loading={loading}
           />

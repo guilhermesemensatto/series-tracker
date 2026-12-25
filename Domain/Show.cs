@@ -13,7 +13,13 @@ public class Show
     public string RunTime { get; set; } = string.Empty;
     public DateTime? FirstAirDate { get; set; }
     public string MediaType { get; set; } = "tv"; // "tv" or "movie"
-    
+
+    // Background sync & multi-provider schedule horizon metadata
+    public DateTime? LastSyncedAt { get; set; }
+    public string? ProductionHint { get; set; }
+    public DateTime? NextEpisodeAirDate { get; set; }
+    public string? NextEpisodeCode { get; set; }
+
     // Relationships
     public ICollection<Season> Seasons { get; set; } = new List<Season>();
     public ICollection<UserShow> UserShows { get; set; } = new List<UserShow>();

@@ -19,6 +19,8 @@ public class AppDbContext(DbContextOptions options)
     public DbSet<Photo> Photos { get; set; } = null!;
     public DbSet<UserFollowing> UserFollowings { get; set; } = null!;
     public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;
+    public DbSet<CachedSnapshot> CachedSnapshots { get; set; } = null!;
+    public DbSet<NewsArticle> NewsArticles { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -103,6 +105,36 @@ public class AppDbContext(DbContextOptions options)
                 .WithMany(f => f.Followers)
                 .HasForeignKey(o => o.TargetId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<CachedSnapshot>(b =>
+        {
+            b.HasKey(x => x.Key);
+            b.Property(x => x.Key).HasMaxLength(120);
+            b.Property(x => x.PayloadJson).IsRequired();
+        });
+
+        builder.Entity<NewsArticle>(b =>
+        {
+            b.HasKey(x => x.Id);
+            b.Property(x => x.TitleHash).HasMaxLength(64).IsRequired();
+            b.Property(x => x.Title).HasMaxLength(300).IsRequired();
+            b.Property(x => x.Snippet).HasMaxLength(400);
+            b.Property(x => x.Publisher).HasMaxLength(120).IsRequired();
+            b.Property(x => x.Url).HasMaxLength(1000).IsRequired();
+            b.Property(x => x.ImageUrl).HasMaxLength(1000);
+            b.Property(x => x.Language).HasMaxLength(10).IsRequired();
+            b.Property(x => x.ShowName).HasMaxLength(160);
+            b.Property(x => x.Category).HasMaxLength(32).IsRequired();
+
+            b.HasIndex(x => new { x.TitleHash, x.Language }).IsUnique();
+            b.HasIndex(x => new { x.Language, x.PublishedAt });
+            b.HasIndex(x => x.ShowId);
+
+            b.HasOne(x => x.Show)
+                .WithMany()
+                .HasForeignKey(x => x.ShowId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
 
         var dateTimeConverter = new ValueConverter<DateTime, DateTime>(

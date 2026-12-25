@@ -110,13 +110,20 @@ public class TmdbAccessor : ITmdbAccessor
 
     public async Task<List<ShowcaseItemDto>> GetTrendingShowcaseAsync(string lang = "pt-BR")
     {
+        var items = await GetTrendingAsync("week", lang);
+        return items.Where(x => !AnchorShowcaseIds.Contains(x.Id)).ToList();
+    }
+
+    public async Task<List<ShowcaseItemDto>> GetTrendingAsync(string timeWindow = "day", string lang = "pt-BR")
+    {
         if (string.IsNullOrWhiteSpace(_settings.ApiKey))
             return [];
 
-        var tmdbLang = lang.StartsWith("en", StringComparison.OrdinalIgnoreCase) ? "en-US" : "pt-BR";
+        var window = timeWindow.Equals("week", StringComparison.OrdinalIgnoreCase) ? "week" : "day";
+        var tmdbLang = NormalizeTmdbLang(lang);
 
-        var tvTask = _httpClient.GetAsync($"/3/trending/tv/week?language={tmdbLang}");
-        var movieTask = _httpClient.GetAsync($"/3/trending/movie/week?language={tmdbLang}");
+        var tvTask = _httpClient.GetAsync($"/3/trending/tv/{window}?language={tmdbLang}");
+        var movieTask = _httpClient.GetAsync($"/3/trending/movie/{window}?language={tmdbLang}");
         await Task.WhenAll(tvTask, movieTask);
 
         var items = new List<ShowcaseItemDto>();
@@ -126,30 +133,7 @@ public class TmdbAccessor : ITmdbAccessor
             var tvData = await tvTask.Result.Content.ReadFromJsonAsync<TmdbSearchResponse>();
             if (tvData?.Results != null)
             {
-                items.AddRange(
-                    tvData.Results
-                        .Where(x =>
-                            !x.Adult
-                            && !AnchorShowcaseIds.Contains(x.Id)
-                            && !string.IsNullOrWhiteSpace(x.Name)
-                            && !string.IsNullOrWhiteSpace(x.PosterPath)
-                            && !string.IsNullOrWhiteSpace(x.BackdropPath)
-                            && x.VoteCount >= 150
-                            && x.VoteAverage >= 6.8
-                            && HasReadableLatinTitle(x.Name))
-                        .OrderByDescending(x => x.VoteAverage * Math.Log10(x.VoteCount + 10))
-                        .Take(10)
-                        .Select(x => new ShowcaseItemDto
-                        {
-                            Id = x.Id,
-                            Title = x.Name.Trim(),
-                            Year = ExtractYear(x.FirstAirDate),
-                            MediaType = "tv",
-                            PosterUrl = $"https://image.tmdb.org/t/p/w500{x.PosterPath}",
-                            BackdropUrl = $"https://image.tmdb.org/t/p/w1280{x.BackdropPath}",
-                            VoteAverage = Math.Round(x.VoteAverage, 1),
-                            VoteCount = x.VoteCount
-                        }));
+                items.AddRange(FilterAndMapTv(tvData.Results, minVotes: 120, minRating: 6.8, take: 12));
             }
         }
 
@@ -158,34 +142,129 @@ public class TmdbAccessor : ITmdbAccessor
             var movieData = await movieTask.Result.Content.ReadFromJsonAsync<TmdbMovieSearchResponse>();
             if (movieData?.Results != null)
             {
-                items.AddRange(
-                    movieData.Results
-                        .Where(x =>
-                            !x.Adult
-                            && !AnchorShowcaseIds.Contains(x.Id)
-                            && !string.IsNullOrWhiteSpace(x.Title)
-                            && !string.IsNullOrWhiteSpace(x.PosterPath)
-                            && !string.IsNullOrWhiteSpace(x.BackdropPath)
-                            && x.VoteCount >= 150
-                            && x.VoteAverage >= 6.8
-                            && HasReadableLatinTitle(x.Title))
-                        .OrderByDescending(x => x.VoteAverage * Math.Log10(x.VoteCount + 10))
-                        .Take(10)
-                        .Select(x => new ShowcaseItemDto
-                        {
-                            Id = x.Id,
-                            Title = x.Title.Trim(),
-                            Year = ExtractYear(x.ReleaseDate),
-                            MediaType = "movie",
-                            PosterUrl = $"https://image.tmdb.org/t/p/w500{x.PosterPath}",
-                            BackdropUrl = $"https://image.tmdb.org/t/p/w1280{x.BackdropPath}",
-                            VoteAverage = Math.Round(x.VoteAverage, 1),
-                            VoteCount = x.VoteCount
-                        }));
+                items.AddRange(FilterAndMapMovies(movieData.Results, minVotes: 120, minRating: 6.8, take: 12));
             }
         }
 
         return items;
+    }
+
+    public async Task<List<ShowcaseItemDto>> GetRecommendationsAsync(int tmdbId, string mediaType = "tv", string lang = "pt-BR")
+    {
+        if (string.IsNullOrWhiteSpace(_settings.ApiKey))
+            return [];
+
+        var tmdbLang = NormalizeTmdbLang(lang);
+        var isMovie = mediaType.Equals("movie", StringComparison.OrdinalIgnoreCase);
+
+        if (isMovie)
+        {
+            var res = await _httpClient.GetAsync($"/3/movie/{tmdbId}/recommendations?language={tmdbLang}&page=1");
+            if (!res.IsSuccessStatusCode) return [];
+            var data = await res.Content.ReadFromJsonAsync<TmdbMovieSearchResponse>();
+            return data?.Results == null ? [] : FilterAndMapMovies(data.Results, minVotes: 100, minRating: 6.8, take: 10);
+        }
+        else
+        {
+            var res = await _httpClient.GetAsync($"/3/tv/{tmdbId}/recommendations?language={tmdbLang}&page=1");
+            if (!res.IsSuccessStatusCode) return [];
+            var data = await res.Content.ReadFromJsonAsync<TmdbSearchResponse>();
+            return data?.Results == null ? [] : FilterAndMapTv(data.Results, minVotes: 100, minRating: 6.8, take: 10);
+        }
+    }
+
+    public async Task<List<ShowcaseItemDto>> DiscoverByGenresAsync(IEnumerable<int> genreIds, string mediaType = "tv", string lang = "pt-BR")
+    {
+        if (string.IsNullOrWhiteSpace(_settings.ApiKey))
+            return [];
+
+        var ids = genreIds.Distinct().Take(3).ToList();
+        if (ids.Count == 0) return [];
+
+        var genreParam = string.Join("|", ids);
+        var tmdbLang = NormalizeTmdbLang(lang);
+        var isMovie = mediaType.Equals("movie", StringComparison.OrdinalIgnoreCase);
+
+        if (isMovie)
+        {
+            var res = await _httpClient.GetAsync(
+                $"/3/discover/movie?language={tmdbLang}&with_genres={Uri.EscapeDataString(genreParam)}&sort_by=popularity.desc&vote_count.gte=250&vote_average.gte=7.0&page=1");
+            if (!res.IsSuccessStatusCode) return [];
+            var data = await res.Content.ReadFromJsonAsync<TmdbMovieSearchResponse>();
+            return data?.Results == null ? [] : FilterAndMapMovies(data.Results, minVotes: 200, minRating: 7.0, take: 10);
+        }
+        else
+        {
+            var res = await _httpClient.GetAsync(
+                $"/3/discover/tv?language={tmdbLang}&with_genres={Uri.EscapeDataString(genreParam)}&sort_by=popularity.desc&vote_count.gte=200&vote_average.gte=7.0&page=1");
+            if (!res.IsSuccessStatusCode) return [];
+            var data = await res.Content.ReadFromJsonAsync<TmdbSearchResponse>();
+            return data?.Results == null ? [] : FilterAndMapTv(data.Results, minVotes: 150, minRating: 7.0, take: 10);
+        }
+    }
+
+    private static string NormalizeTmdbLang(string lang) =>
+        lang.StartsWith("en", StringComparison.OrdinalIgnoreCase) ? "en-US" : "pt-BR";
+
+    private static List<ShowcaseItemDto> FilterAndMapTv(List<TmdbShowDto> source, int minVotes, double minRating, int take) =>
+        source
+            .Where(x =>
+                !x.Adult
+                && !string.IsNullOrWhiteSpace(x.Name)
+                && !string.IsNullOrWhiteSpace(x.PosterPath)
+                && !string.IsNullOrWhiteSpace(x.BackdropPath)
+                && x.VoteCount >= minVotes
+                && x.VoteAverage >= minRating
+                && HasReadableLatinTitle(x.Name))
+            .OrderByDescending(x => x.VoteAverage * Math.Log10(x.VoteCount + 10))
+            .Take(take)
+            .Select(x => new ShowcaseItemDto
+            {
+                Id = x.Id,
+                Title = x.Name.Trim(),
+                Overview = TruncateOverview(x.Overview),
+                Year = ExtractYear(x.FirstAirDate),
+                MediaType = "tv",
+                PosterUrl = $"https://image.tmdb.org/t/p/w500{x.PosterPath}",
+                BackdropUrl = $"https://image.tmdb.org/t/p/w1280{x.BackdropPath}",
+                VoteAverage = Math.Round(x.VoteAverage, 1),
+                VoteCount = x.VoteCount,
+                GenreIds = x.GenreIds ?? []
+            })
+            .ToList();
+
+    private static List<ShowcaseItemDto> FilterAndMapMovies(List<TmdbMovieDto> source, int minVotes, double minRating, int take) =>
+        source
+            .Where(x =>
+                !x.Adult
+                && !string.IsNullOrWhiteSpace(x.Title)
+                && !string.IsNullOrWhiteSpace(x.PosterPath)
+                && !string.IsNullOrWhiteSpace(x.BackdropPath)
+                && x.VoteCount >= minVotes
+                && x.VoteAverage >= minRating
+                && HasReadableLatinTitle(x.Title))
+            .OrderByDescending(x => x.VoteAverage * Math.Log10(x.VoteCount + 10))
+            .Take(take)
+            .Select(x => new ShowcaseItemDto
+            {
+                Id = x.Id,
+                Title = x.Title.Trim(),
+                Overview = TruncateOverview(x.Overview),
+                Year = ExtractYear(x.ReleaseDate),
+                MediaType = "movie",
+                PosterUrl = $"https://image.tmdb.org/t/p/w500{x.PosterPath}",
+                BackdropUrl = $"https://image.tmdb.org/t/p/w1280{x.BackdropPath}",
+                VoteAverage = Math.Round(x.VoteAverage, 1),
+                VoteCount = x.VoteCount,
+                GenreIds = x.GenreIds ?? []
+            })
+            .ToList();
+
+    private static string TruncateOverview(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return string.Empty;
+        var clean = text.Trim();
+        return clean.Length <= 180 ? clean : clean[..177].TrimEnd() + "...";
     }
 
     private static string ExtractYear(string? isoDate)

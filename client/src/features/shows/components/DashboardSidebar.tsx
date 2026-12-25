@@ -1,29 +1,52 @@
 import { useState } from 'react';
 import { Box, Button, Skeleton, Stack, Typography } from '@mui/material';
-import { CalendarClock, ChevronDown, ChevronUp, Film, Flag, Tv } from 'lucide-react';
+import {
+  ArrowRight,
+  CalendarClock,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Compass,
+  Film,
+  Flag,
+  Tv,
+} from 'lucide-react';
 import { Link } from 'react-router';
-import type { EndedShow, TimelineGroup } from '../../../lib/types/shows';
+import type { EndedShow, ReturningShow, TimelineGroup } from '../../../lib/types/shows';
 import { formatEpisodeCode } from '../showStatusConfig';
 import { useI18n } from '../../../app/i18n/i18nContext';
 
 interface DashboardSidebarProps {
   upcomingTimeline: TimelineGroup[];
+  returningShows: ReturningShow[];
   recentlyEnded: EndedShow[];
   loading: boolean;
 }
 
-const ENDED_COLLAPSED_LIMIT = 4;
+const COLLAPSED_LIMIT = 4;
 
 export default function DashboardSidebar({
   upcomingTimeline,
+  returningShows,
   recentlyEnded,
   loading,
 }: DashboardSidebarProps) {
-  const { t, formatMonthDay, formatRelativeCountdown, formatShortDate, translateTmdbStatus } = useI18n();
+  const { t, lang, formatMonthDay, formatRelativeCountdown, formatShortDate, translateTmdbStatus } = useI18n();
+  const [showAllReturning, setShowAllReturning] = useState(false);
   const [showAllEnded, setShowAllEnded] = useState(false);
 
+  const formatProductionHint = (hint: string | null | undefined, tmdbStatus: string) => {
+    const raw = hint?.trim();
+    if (!raw) return translateTmdbStatus(tmdbStatus);
+    if (raw.endsWith('· TBA')) {
+      return lang === 'pt-BR' ? raw.replace('· TBA', '· Sem data') : raw;
+    }
+    return translateTmdbStatus(raw);
+  };
+
   const totalUpcoming = upcomingTimeline.reduce((acc, g) => acc + g.items.length, 0);
-  const visibleEnded = showAllEnded ? recentlyEnded : recentlyEnded.slice(0, ENDED_COLLAPSED_LIMIT);
+  const visibleReturning = showAllReturning ? returningShows : returningShows.slice(0, COLLAPSED_LIMIT);
+  const visibleEnded = showAllEnded ? recentlyEnded : recentlyEnded.slice(0, COLLAPSED_LIMIT);
 
   return (
     <Box
@@ -35,7 +58,7 @@ export default function DashboardSidebar({
         gap: 2,
       }}
     >
-      {/* Widget 1: Upcoming Releases */}
+      {/* Horizon 1: Upcoming Releases (Exact Dates) */}
       <Box className="dual-cue-card" sx={{ overflow: 'hidden' }}>
         <Stack
           direction="row"
@@ -155,7 +178,6 @@ export default function DashboardSidebar({
                               },
                             }}
                           >
-                            {/* Compact Tabular Date Block */}
                             <Box
                               className="tabular-nums"
                               sx={{
@@ -197,7 +219,6 @@ export default function DashboardSidebar({
                               </Typography>
                             </Box>
 
-                            {/* Strict 2:3 Mini-Poster */}
                             <Box
                               sx={{
                                 width: 32,
@@ -226,7 +247,6 @@ export default function DashboardSidebar({
                               )}
                             </Box>
 
-                            {/* Clean 2-Line Details */}
                             <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                               <Typography
                                 variant="body2"
@@ -278,7 +298,185 @@ export default function DashboardSidebar({
         </Box>
       </Box>
 
-      {/* Widget 2: Ended Series */}
+      {/* Horizon 2: Confirmed Returning / In Production (TBA / Awaiting Exact Date) */}
+      {(loading || returningShows.length > 0) && (
+        <Box className="dual-cue-card" sx={{ overflow: 'hidden' }}>
+          <Stack
+            direction="row"
+            sx={{
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              px: 2,
+              py: 1.35,
+              borderBottom: '1px solid var(--border-subtle)',
+            }}
+          >
+            <Box sx={{ minWidth: 0 }}>
+              <Stack direction="row" spacing={0.85} sx={{ alignItems: 'center' }}>
+                <Clock size={15} strokeWidth={2} style={{ color: 'var(--accent-rating)', flexShrink: 0 }} />
+                <Typography
+                  variant="subtitle2"
+                  noWrap
+                  sx={{
+                    fontFamily: 'var(--font-display)',
+                    fontWeight: 700,
+                    fontSize: '0.88rem',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  {t('sidebarReturningTitle')}
+                </Typography>
+              </Stack>
+              <Typography variant="caption" sx={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.67rem', mt: 0.15 }}>
+                {t('sidebarReturningSub')}
+              </Typography>
+            </Box>
+
+            {!loading && (
+              <Box
+                className="tabular-nums"
+                sx={{
+                  px: 0.9,
+                  py: 0.2,
+                  borderRadius: 'var(--radius-pill)',
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  backgroundColor: 'var(--accent-rating-soft)',
+                  color: 'var(--accent-rating)',
+                  flexShrink: 0,
+                }}
+              >
+                {returningShows.length}
+              </Box>
+            )}
+          </Stack>
+
+          <Box sx={{ px: 1.25, py: 1.15 }}>
+            {loading ? (
+              <Stack spacing={1} sx={{ px: 0.75, py: 0.5 }}>
+                {[1, 2].map((n) => (
+                  <Box key={n} sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                    <Skeleton variant="rounded" width={32} height={48} />
+                    <Box sx={{ flexGrow: 1 }}>
+                      <Skeleton width="65%" height={15} />
+                      <Skeleton width="50%" height={12} sx={{ mt: 0.4 }} />
+                    </Box>
+                  </Box>
+                ))}
+              </Stack>
+            ) : (
+              <Stack spacing={0.25}>
+                {visibleReturning.map((show, idx) => {
+                  const caughtUp = show.totalEpisodes > 0 && show.watchedEpisodes >= show.totalEpisodes;
+                  const hintLabel = formatProductionHint(show.productionHint, show.tmdbStatus);
+
+                  return (
+                    <Box
+                      key={show.id}
+                      component={Link}
+                      to={`/shows/${show.id}`}
+                      sx={{
+                        textDecoration: 'none',
+                        px: 0.85,
+                        py: 0.75,
+                        borderRadius: 'var(--radius-md)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 1.15,
+                        borderBottom: idx < visibleReturning.length - 1 ? '1px solid var(--border-subtle)' : 'none',
+                        transition: 'background-color var(--duration-fast) var(--ease-standard)',
+                        '&:hover': { backgroundColor: 'var(--surface-subblock)' },
+                      }}
+                    >
+                      <Box
+                        sx={{
+                          width: 32,
+                          aspectRatio: '2 / 3',
+                          borderRadius: 'var(--radius-xs)',
+                          overflow: 'hidden',
+                          flexShrink: 0,
+                          backgroundColor: 'var(--surface-subblock)',
+                          border: '1px solid var(--border-subtle)',
+                        }}
+                      >
+                        {show.cover ? (
+                          <img
+                            src={`https://image.tmdb.org/t/p/w200${show.cover}`}
+                            alt={show.title}
+                            loading="lazy"
+                            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                          />
+                        ) : null}
+                      </Box>
+
+                      <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                        <Typography
+                          variant="body2"
+                          noWrap
+                          title={show.title}
+                          sx={{ fontWeight: 600, fontSize: '0.83rem', color: 'var(--text-primary)', lineHeight: 1.25 }}
+                        >
+                          {show.title}
+                        </Typography>
+
+                        <Stack direction="row" spacing={0.65} sx={{ alignItems: 'center', mt: 0.35, flexWrap: 'wrap', gap: 0.4 }}>
+                          <Box
+                            className="tabular-nums"
+                            sx={{
+                              px: 0.65,
+                              py: 0.12,
+                              borderRadius: 'var(--radius-xs)',
+                              fontSize: '0.63rem',
+                              fontWeight: 700,
+                              backgroundColor: 'var(--accent-rating-soft)',
+                              color: 'var(--accent-rating)',
+                            }}
+                          >
+                            {hintLabel}
+                          </Box>
+                          {caughtUp && (
+                            <Typography variant="caption" sx={{ fontSize: '0.66rem', fontWeight: 600, color: 'var(--brand-secondary)' }}>
+                              · {t('sidebarUpToDate')}
+                            </Typography>
+                          )}
+                        </Stack>
+                      </Box>
+                    </Box>
+                  );
+                })}
+
+                {returningShows.length > COLLAPSED_LIMIT && (
+                  <Button
+                    size="small"
+                    fullWidth
+                    onClick={() => setShowAllReturning((prev) => !prev)}
+                    endIcon={showAllReturning ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                    sx={{
+                      mt: 0.75,
+                      py: 0.55,
+                      fontSize: '0.75rem',
+                      color: 'var(--text-secondary)',
+                      backgroundColor: 'var(--surface-subblock)',
+                      border: '1px solid var(--border-subtle)',
+                      '&:hover': {
+                        color: 'var(--text-primary)',
+                        borderColor: 'var(--border-structural)',
+                        backgroundColor: 'var(--surface-subblock-hover)',
+                      },
+                    }}
+                  >
+                    {showAllReturning
+                      ? t('sidebarShowLess')
+                      : `${t('sidebarShowAll')} (+${returningShows.length - COLLAPSED_LIMIT})`}
+                  </Button>
+                )}
+              </Stack>
+            )}
+          </Box>
+        </Box>
+      )}
+
+      {/* Horizon 3: Ended / Canceled Series */}
       <Box className="dual-cue-card" sx={{ overflow: 'hidden' }}>
         <Stack
           direction="row"
@@ -374,7 +572,6 @@ export default function DashboardSidebar({
                       },
                     }}
                   >
-                    {/* Strict 2:3 Mini-Poster */}
                     <Box
                       sx={{
                         width: 32,
@@ -437,7 +634,7 @@ export default function DashboardSidebar({
                 );
               })}
 
-              {recentlyEnded.length > ENDED_COLLAPSED_LIMIT && (
+              {recentlyEnded.length > COLLAPSED_LIMIT && (
                 <Button
                   size="small"
                   fullWidth
@@ -459,12 +656,59 @@ export default function DashboardSidebar({
                 >
                   {showAllEnded
                     ? t('sidebarShowLess')
-                    : `${t('sidebarShowAll')} (+${recentlyEnded.length - ENDED_COLLAPSED_LIMIT})`}
+                    : `${t('sidebarShowAll')} (+${recentlyEnded.length - COLLAPSED_LIMIT})`}
                 </Button>
               )}
             </Stack>
           )}
         </Box>
+      </Box>
+
+      {/* Compact Shortcut to Explore Hub */}
+      <Box
+        component={Link}
+        to="/explore"
+        className="dual-cue-card"
+        sx={{
+          p: 1.6,
+          textDecoration: 'none',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 1.25,
+          transition: 'border-color var(--duration-fast) ease, background-color var(--duration-fast) ease',
+          '&:hover': {
+            borderColor: 'var(--brand-primary-border)',
+            backgroundColor: 'var(--surface-card-hover)',
+          },
+        }}
+      >
+        <Stack direction="row" spacing={1.1} sx={{ alignItems: 'center', minWidth: 0 }}>
+          <Box
+            sx={{
+              width: 34,
+              height: 34,
+              borderRadius: 'var(--radius-sm)',
+              backgroundColor: 'var(--brand-primary-soft)',
+              color: 'var(--brand-primary-text)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <Compass size={17} />
+          </Box>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--text-primary)', lineHeight: 1.2 }}>
+              {t('navExplore')}
+            </Typography>
+            <Typography variant="caption" sx={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.7rem', lineHeight: 1.3, mt: 0.2 }}>
+              {t('sidebarExploreCta')}
+            </Typography>
+          </Box>
+        </Stack>
+        <ArrowRight size={15} style={{ color: 'var(--brand-primary-text)', flexShrink: 0 }} />
       </Box>
     </Box>
   );

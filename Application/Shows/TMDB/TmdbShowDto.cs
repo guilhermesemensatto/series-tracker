@@ -49,6 +49,15 @@ public class TmdbShowDto
     [JsonPropertyName("adult")]
     public bool Adult { get; set; }
 
+    [JsonPropertyName("in_production")]
+    public bool InProduction { get; set; }
+
+    [JsonPropertyName("next_episode_to_air")]
+    public TmdbNextEpisodeDto? NextEpisodeToAir { get; set; }
+
+    [JsonPropertyName("genre_ids")]
+    public List<int> GenreIds { get; set; } = [];
+
     public bool IsFavorite { get; set; }
 }
 
@@ -86,6 +95,9 @@ public class TmdbMovieDto
 
     [JsonPropertyName("adult")]
     public bool Adult { get; set; }
+
+    [JsonPropertyName("genre_ids")]
+    public List<int> GenreIds { get; set; } = [];
 
     [JsonPropertyName("genres")]
     public List<TmdbGenreDto> Genres { get; set; } = [];
@@ -166,14 +178,34 @@ public class TmdbSearchResponse
     public List<TmdbShowDto> Results { get; set; } = [];
 }
 
+public class TmdbNextEpisodeDto
+{
+    [JsonPropertyName("id")]
+    public int Id { get; set; }
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("air_date")]
+    public string? AirDate { get; set; }
+
+    [JsonPropertyName("episode_number")]
+    public int EpisodeNumber { get; set; }
+
+    [JsonPropertyName("season_number")]
+    public int SeasonNumber { get; set; }
+}
+
 public class ShowcaseItemDto
 {
     public int Id { get; set; }
     public string Title { get; set; } = string.Empty;
+    public string Overview { get; set; } = string.Empty;
     public string Year { get; set; } = string.Empty;
     public string MediaType { get; set; } = "tv";
     public string PosterUrl { get; set; } = string.Empty;
     public string BackdropUrl { get; set; } = string.Empty;
     public double VoteAverage { get; set; }
     public int VoteCount { get; set; }
+    public List<int> GenreIds { get; set; } = [];
 }

@@ -1,5 +1,6 @@
 using System.Threading.RateLimiting;
 using API.Middleware;
+using API.Workers;
 using Application.Core;
 using Application.Interfaces;
 using Domain;
@@ -14,6 +15,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Http.Resilience;
 using Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -134,9 +136,34 @@ builder.Services.Configure<OmdbSettings>(
 builder.Services.Configure<EmailSettings>(
     builder.Configuration.GetSection("EmailSettings"));
 
-builder.Services.AddHttpClient<ITmdbAccessor, Infrastructure.TMDB.TmdbAccessor>();
-builder.Services.AddHttpClient<IEpisodeInsightsService, EpisodeInsightsService>();
-builder.Services.AddHttpClient<IEmailSenderService, EmailSenderService>();
+static void ConfigureExternalResilience(HttpStandardResilienceOptions options)
+{
+    options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(6);
+    options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(14);
+    options.Retry.MaxRetryAttempts = 2;
+    options.Retry.Delay = TimeSpan.FromMilliseconds(400);
+    options.Retry.UseJitter = true;
+    options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
+    options.CircuitBreaker.FailureRatio = 0.5;
+    options.CircuitBreaker.MinimumThroughput = 4;
+    options.CircuitBreaker.BreakDuration = TimeSpan.FromSeconds(30);
+}
+
+builder.Services.AddHttpClient<ITmdbAccessor, Infrastructure.TMDB.TmdbAccessor>()
+    .AddStandardResilienceHandler(ConfigureExternalResilience);
+builder.Services.AddHttpClient<ITvMazeScheduleProvider, TvMazeScheduleProvider>()
+    .AddStandardResilienceHandler(ConfigureExternalResilience);
+builder.Services.AddHttpClient<INewsFeedProvider, RssNewsFeedProvider>()
+    .AddStandardResilienceHandler(ConfigureExternalResilience);
+builder.Services.AddHttpClient<IEpisodeInsightsService, EpisodeInsightsService>()
+    .AddStandardResilienceHandler(ConfigureExternalResilience);
+builder.Services.AddHttpClient<IEmailSenderService, EmailSenderService>()
+    .AddStandardResilienceHandler(ConfigureExternalResilience);
+
+// Background workers (zero extra infrastructure cost; fits inside single ARM64 container)
+builder.Services.AddHostedService<DiscoveryPrewarmerWorker>();
+builder.Services.AddHostedService<NewsAggregatorWorker>();
+builder.Services.AddHostedService<CatalogSyncWorker>();
 
 builder.Services.Configure<CloudinarySettings>(
     builder.Configuration.GetSection("CloudinarySettings"));

@@ -117,7 +117,43 @@ public class GetDashboard
                 };
 
                 result.TrackedShows.Add(dto);
+
+                // Populate Continue Watching (Up Next 1-Click) for active TV series with an already-aired next episode
+                if (mediaType != "movie"
+                    && effectiveStatus is not (UserShowStatus.Dropped or UserShowStatus.Paused)
+                    && nextUnwatchedAired != null
+                    && (effectiveStatus == UserShowStatus.Watching || watchedEpisodes > 0))
+                {
+                    result.ContinueWatching.Add(new ContinueWatchingItemDto
+                    {
+                        ShowId = s.Id,
+                        ShowName = s.Name,
+                        PosterPath = s.PosterPath,
+                        BackdropPath = s.BackdropPath,
+                        EpisodeId = nextUnwatchedAired.Episode.Id,
+                        SeasonNumber = nextUnwatchedAired.Season.SeasonNumber,
+                        EpisodeNumber = nextUnwatchedAired.Episode.EpisodeNumber,
+                        EpisodeTitle = nextUnwatchedAired.Episode.Name,
+                        StillPath = nextUnwatchedAired.Episode.StillPath,
+                        WatchedEpisodes = watchedEpisodes,
+                        TotalEpisodes = totalEpisodes
+                    });
+                }
             }
+
+            result.ContinueWatching = result.ContinueWatching
+                .OrderByDescending(c =>
+                {
+                    var ts = result.TrackedShows.First(t => t.Id == c.ShowId);
+                    return ts.IsFavorite ? 1 : 0;
+                })
+                .ThenByDescending(c =>
+                {
+                    var ts = result.TrackedShows.First(t => t.Id == c.ShowId);
+                    return ts.UpdatedAt ?? ts.CreatedAt;
+                })
+                .Take(6)
+                .ToList();
 
             result.Summary = new DashboardSummaryDto
             {
@@ -167,70 +203,135 @@ public class GetDashboard
                 .Select(x => x.Dto)
                 .ToList();
 
-            // Upcoming Schedule (regular seasons & movies)
-            var upcomingEpisodes = trackedShows
+            // Upcoming Schedule (regular seasons & movies + synced NextEpisodeAirDate fallback)
+            var upcomingItems = trackedShows
                 .SelectMany(us => us.Show.Seasons
                     .Where(sec => sec.SeasonNumber > 0 || us.Show.MediaType == "movie")
                     .SelectMany(sec => sec.Episodes.Select(e => new { us.Show, Season = sec, Episode = e })))
                 .Where(x => x.Episode.AirDate.HasValue && x.Episode.AirDate.Value.Date >= todayUtc)
                 .OrderBy(x => x.Episode.AirDate)
                 .Take(12)
+                .Select(x => new
+                {
+                    SortDate = x.Episode.AirDate!.Value.Date,
+                    ShowId = x.Show.Id,
+                    Dto = new UpcomingEpisodeDto
+                    {
+                        Id = x.Episode.Id,
+                        ShowId = x.Show.Id,
+                        ShowName = x.Show.Name,
+                        SeasonNumber = x.Season.SeasonNumber,
+                        EpisodeNumber = x.Episode.EpisodeNumber,
+                        EpisodeTitle = x.Episode.Name,
+                        AirDate = x.Episode.AirDate!.Value.ToString("yyyy-MM-dd"),
+                        Month = x.Episode.AirDate!.Value.ToString("MMM").ToUpperInvariant(),
+                        Day = x.Episode.AirDate!.Value.ToString("dd"),
+                        Title = x.Show.MediaType == "movie"
+                            ? x.Show.Name
+                            : $"{x.Show.Name} - S{x.Season.SeasonNumber:D2}E{x.Episode.EpisodeNumber:D2}",
+                        PosterPath = x.Show.PosterPath,
+                        MediaType = string.IsNullOrWhiteSpace(x.Show.MediaType) ? "tv" : x.Show.MediaType
+                    }
+                })
                 .ToList();
 
-            if (upcomingEpisodes.Any())
+            var showsWithDatedUpcoming = upcomingItems.Select(x => x.ShowId).ToHashSet();
+
+            // Enrich with worker-synced NextEpisodeAirDate (from TMDB next_episode_to_air or TVMaze) when episode row isn't created yet
+            foreach (var us in trackedShows)
             {
-                var thisWeek = upcomingEpisodes.Where(x => x.Episode.AirDate!.Value.Date <= todayUtc.AddDays(7)).ToList();
+                var s = us.Show;
+                if (s.MediaType == "movie" || showsWithDatedUpcoming.Contains(s.Id)) continue;
+                if (!s.NextEpisodeAirDate.HasValue || s.NextEpisodeAirDate.Value.Date < todayUtc) continue;
+
+                var d = s.NextEpisodeAirDate.Value.Date;
+                var (sn, en) = ParseEpisodeCode(s.NextEpisodeCode);
+                upcomingItems.Add(new
+                {
+                    SortDate = d,
+                    ShowId = s.Id,
+                    Dto = new UpcomingEpisodeDto
+                    {
+                        Id = -s.Id,
+                        ShowId = s.Id,
+                        ShowName = s.Name,
+                        SeasonNumber = sn,
+                        EpisodeNumber = en,
+                        EpisodeTitle = s.NextEpisodeCode ?? string.Empty,
+                        AirDate = d.ToString("yyyy-MM-dd"),
+                        Month = d.ToString("MMM").ToUpperInvariant(),
+                        Day = d.ToString("dd"),
+                        Title = string.IsNullOrWhiteSpace(s.NextEpisodeCode) ? s.Name : $"{s.Name} - {s.NextEpisodeCode}",
+                        PosterPath = s.PosterPath,
+                        MediaType = "tv"
+                    }
+                });
+                showsWithDatedUpcoming.Add(s.Id);
+            }
+
+            var orderedUpcoming = upcomingItems.OrderBy(x => x.SortDate).Take(12).ToList();
+
+            if (orderedUpcoming.Any())
+            {
+                var thisWeek = orderedUpcoming.Where(x => x.SortDate <= todayUtc.AddDays(7)).ToList();
                 if (thisWeek.Any())
                 {
                     result.UpcomingTimeline.Add(new TimelineGroupDto
                     {
                         Period = "THIS_WEEK",
-                        Items = thisWeek.Select(x => new UpcomingEpisodeDto
-                        {
-                            Id = x.Episode.Id,
-                            ShowId = x.Show.Id,
-                            ShowName = x.Show.Name,
-                            SeasonNumber = x.Season.SeasonNumber,
-                            EpisodeNumber = x.Episode.EpisodeNumber,
-                            EpisodeTitle = x.Episode.Name,
-                            AirDate = x.Episode.AirDate!.Value.ToString("yyyy-MM-dd"),
-                            Month = x.Episode.AirDate!.Value.ToString("MMM").ToUpperInvariant(),
-                            Day = x.Episode.AirDate!.Value.ToString("dd"),
-                            Title = x.Show.MediaType == "movie"
-                                ? x.Show.Name
-                                : $"{x.Show.Name} - S{x.Season.SeasonNumber:D2}E{x.Episode.EpisodeNumber:D2}",
-                            PosterPath = x.Show.PosterPath,
-                            MediaType = string.IsNullOrWhiteSpace(x.Show.MediaType) ? "tv" : x.Show.MediaType
-                        }).ToList()
+                        Items = thisWeek.Select(x => x.Dto).ToList()
                     });
                 }
 
-                var nextWeeks = upcomingEpisodes.Where(x => x.Episode.AirDate!.Value.Date > todayUtc.AddDays(7)).ToList();
+                var nextWeeks = orderedUpcoming.Where(x => x.SortDate > todayUtc.AddDays(7)).ToList();
                 if (nextWeeks.Any())
                 {
                     result.UpcomingTimeline.Add(new TimelineGroupDto
                     {
                         Period = "UPCOMING",
-                        Items = nextWeeks.Select(x => new UpcomingEpisodeDto
-                        {
-                            Id = x.Episode.Id,
-                            ShowId = x.Show.Id,
-                            ShowName = x.Show.Name,
-                            SeasonNumber = x.Season.SeasonNumber,
-                            EpisodeNumber = x.Episode.EpisodeNumber,
-                            EpisodeTitle = x.Episode.Name,
-                            AirDate = x.Episode.AirDate!.Value.ToString("yyyy-MM-dd"),
-                            Month = x.Episode.AirDate!.Value.ToString("MMM").ToUpperInvariant(),
-                            Day = x.Episode.AirDate!.Value.ToString("dd"),
-                            Title = x.Show.MediaType == "movie"
-                                ? x.Show.Name
-                                : $"{x.Show.Name} - S{x.Season.SeasonNumber:D2}E{x.Episode.EpisodeNumber:D2}",
-                            PosterPath = x.Show.PosterPath,
-                            MediaType = string.IsNullOrWhiteSpace(x.Show.MediaType) ? "tv" : x.Show.MediaType
-                        }).ToList()
+                        Items = nextWeeks.Select(x => x.Dto).ToList()
                     });
                 }
             }
+
+            // Horizon 2: Confirmed Returning / In Production / Planned TV series without an exact upcoming episode date yet
+            result.ReturningShows = trackedShows
+                .Where(us =>
+                    (string.IsNullOrWhiteSpace(us.Show.MediaType) || us.Show.MediaType == "tv")
+                    && us.Show.Status != "Ended"
+                    && us.Show.Status != "Canceled"
+                    && !showsWithDatedUpcoming.Contains(us.Show.Id))
+                .Select(us =>
+                {
+                    var trackedDto = result.TrackedShows.First(t => t.Id == us.Show.Id);
+                    var hint = us.Show.ProductionHint;
+                    if (string.IsNullOrWhiteSpace(hint))
+                    {
+                        var regularCount = us.Show.Seasons.Count(sec => sec.SeasonNumber > 0);
+                        hint = us.Show.Status switch
+                        {
+                            "In Production" => "In Production",
+                            "Planned" => "Planned",
+                            _ => regularCount > 0 ? $"S{regularCount + 1:D2} · TBA" : "Returning Series"
+                        };
+                    }
+
+                    return new ReturningShowDto
+                    {
+                        Id = us.Show.Id,
+                        Title = us.Show.Name,
+                        Cover = us.Show.PosterPath,
+                        TmdbStatus = string.IsNullOrWhiteSpace(us.Show.Status) ? "Returning Series" : us.Show.Status,
+                        ProductionHint = hint,
+                        TotalSeasons = trackedDto.TotalSeasons,
+                        WatchedEpisodes = trackedDto.WatchedEpisodes,
+                        TotalEpisodes = trackedDto.TotalEpisodes,
+                        LastSyncedAt = us.Show.LastSyncedAt
+                    };
+                })
+                .OrderByDescending(r => r.WatchedEpisodes >= r.TotalEpisodes && r.TotalEpisodes > 0)
+                .ThenBy(r => r.Title)
+                .ToList();
 
             return Result<DashboardDto>.Success(result);
         }
@@ -283,5 +384,20 @@ public class GetDashboard
                 break;
         }
         return streak;
+    }
+
+    private static (int Season, int Episode) ParseEpisodeCode(string? code)
+    {
+        if (string.IsNullOrWhiteSpace(code)) return (1, 1);
+        var upper = code.ToUpperInvariant();
+        var sIdx = upper.IndexOf('S');
+        var eIdx = upper.IndexOf('E');
+        if (sIdx >= 0 && eIdx > sIdx + 1)
+        {
+            int.TryParse(upper[(sIdx + 1)..eIdx], out var s);
+            int.TryParse(upper[(eIdx + 1)..], out var e);
+            return (s > 0 ? s : 1, e > 0 ? e : 1);
+        }
+        return (1, 1);
     }
 }

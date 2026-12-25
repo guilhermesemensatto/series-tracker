@@ -4,6 +4,9 @@ import { toast } from "react-toastify";
 import { router } from "../../app/router/Routes";
 import type {
     DashboardData,
+    DiscoverNewsData,
+    DiscoverRecommendationsData,
+    DiscoverTrendingData,
     EpisodeInsights,
     MediaNote,
     MediaType,
@@ -125,6 +128,21 @@ export const Shows = {
         requests.post<void>(`/shows/${showId}/episodes/${episodeId}/checkin`, payload),
     checkInSeason: (showId: number, seasonNumber: number, payload: CheckInPayload = {}) =>
         requests.post<void>(`/shows/${showId}/seasons/${seasonNumber}/checkin`, payload),
+};
+
+export const Discover = {
+    trending: (window: 'day' | 'week', lang: string) =>
+        requests.get<DiscoverTrendingData>(
+            `/discover/trending?window=${window}&lang=${encodeURIComponent(lang)}`
+        ),
+    recommendations: (lang: string) =>
+        requests.get<DiscoverRecommendationsData>(
+            `/discover/recommendations?lang=${encodeURIComponent(lang)}`
+        ),
+    news: (lang: string) =>
+        requests.get<DiscoverNewsData>(
+            `/discover/news?lang=${encodeURIComponent(lang)}`
+        ),
 };
 
 export const Notes = {
