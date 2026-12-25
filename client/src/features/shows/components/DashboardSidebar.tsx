@@ -23,6 +23,7 @@ interface DashboardSidebarProps {
   loading: boolean;
 }
 
+const UPCOMING_COLLAPSED_LIMIT = 3;
 const COLLAPSED_LIMIT = 4;
 
 export default function DashboardSidebar({
@@ -32,6 +33,7 @@ export default function DashboardSidebar({
   loading,
 }: DashboardSidebarProps) {
   const { t, lang, formatMonthDay, formatRelativeCountdown, formatShortDate, translateTmdbStatus } = useI18n();
+  const [showAllUpcoming, setShowAllUpcoming] = useState(false);
   const [showAllReturning, setShowAllReturning] = useState(false);
   const [showAllEnded, setShowAllEnded] = useState(false);
 
@@ -45,6 +47,20 @@ export default function DashboardSidebar({
   };
 
   const totalUpcoming = upcomingTimeline.reduce((acc, g) => acc + g.items.length, 0);
+  const visibleUpcomingTimeline: TimelineGroup[] = showAllUpcoming
+    ? upcomingTimeline
+    : upcomingTimeline.reduce<{ remaining: number; groups: TimelineGroup[] }>(
+        (acc, group) => {
+          if (acc.remaining <= 0) return acc;
+          const sliced = group.items.slice(0, acc.remaining);
+          if (sliced.length > 0) {
+            acc.groups.push({ ...group, items: sliced });
+            acc.remaining -= sliced.length;
+          }
+          return acc;
+        },
+        { remaining: UPCOMING_COLLAPSED_LIMIT, groups: [] },
+      ).groups;
   const visibleReturning = showAllReturning ? returningShows : returningShows.slice(0, COLLAPSED_LIMIT);
   const visibleEnded = showAllEnded ? recentlyEnded : recentlyEnded.slice(0, COLLAPSED_LIMIT);
 
@@ -132,7 +148,7 @@ export default function DashboardSidebar({
             </Box>
           ) : (
             <Stack spacing={1.5}>
-              {upcomingTimeline.map((group, gIdx) => {
+              {visibleUpcomingTimeline.map((group, gIdx) => {
                 const groupLabel =
                   group.period === 'THIS_WEEK' ? t('sidebarThisWeek') : t('sidebarLater');
 
@@ -293,6 +309,32 @@ export default function DashboardSidebar({
                   </Box>
                 );
               })}
+
+              {totalUpcoming > UPCOMING_COLLAPSED_LIMIT && (
+                <Button
+                  size="small"
+                  fullWidth
+                  onClick={() => setShowAllUpcoming((prev) => !prev)}
+                  endIcon={showAllUpcoming ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                  sx={{
+                    mt: 0.25,
+                    py: 0.55,
+                    fontSize: '0.75rem',
+                    color: 'var(--text-secondary)',
+                    backgroundColor: 'var(--surface-subblock)',
+                    border: '1px solid var(--border-subtle)',
+                    '&:hover': {
+                      color: 'var(--text-primary)',
+                      borderColor: 'var(--border-structural)',
+                      backgroundColor: 'var(--surface-subblock-hover)',
+                    },
+                  }}
+                >
+                  {showAllUpcoming
+                    ? t('sidebarShowLess')
+                    : `${t('sidebarShowAll')} (+${totalUpcoming - UPCOMING_COLLAPSED_LIMIT})`}
+                </Button>
+              )}
             </Stack>
           )}
         </Box>

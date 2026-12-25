@@ -150,7 +150,6 @@ builder.Services.AddCors(opt =>
             .WithExposedHeaders("Mcp-Session-Id", "WWW-Authenticate"));
 });
 builder.Services.AddMemoryCache();
-builder.Services.AddSignalR();
 builder.Services.AddMediatR(x =>
 {
     x.RegisterServicesFromAssembly(typeof(ValidationBehavior<,>).Assembly);
