@@ -11,7 +11,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon_Serverless-00E599?style=flat-square&logoColor=black)
 
-[English](README.md) · **Português (PT-BR)** · [Guia de Deploy na AWS](DEPLOY_AWS.md)
+[English](README.md) · **Português (PT-BR)**
 
 </div>
 
@@ -34,13 +34,13 @@ O **SeriesTracker** resolve esses pontos em uma aplicação real em produção:
 
 ## Interface & Principais Fluxos
 
-![Dashboard do SeriesTracker — Tema Cyberpunk Dark](docs/screenshots/dashboard-dark.png)
+![Dashboard do SeriesTracker — Tema Cinema Atelier Dark](docs/screenshots/dashboard-dark.png)
 
 <table>
   <tr>
     <td width="50%">
       <strong>Detalhes da Obra & Datas Retroativas</strong><br/>
-      <img src="docs/screenshots/show-details.png" alt="Tela de detalhes da série com controle de temporadas e datas" />
+      <img src="docs/screenshots/show-details.png" alt="Tela de detalhes da série com controle de temporadas e datas retroativas" />
     </td>
     <td width="50%">
       <strong>Raio-X do Episódio (TMDB + Wikipédia + IMDb)</strong><br/>
@@ -49,12 +49,12 @@ O **SeriesTracker** resolve esses pontos em uma aplicação real em produção:
   </tr>
   <tr>
     <td width="50%">
-      <strong>Estatísticas & Histórico (Apache ECharts)</strong><br/>
-      <img src="docs/screenshots/analytics-echarts.png" alt="Página de estatísticas com Small Multiples em Apache ECharts" />
+      <strong>Estatísticas & Histórico — Paleta Aurora Studio (Apache ECharts)</strong><br/>
+      <img src="docs/screenshots/analytics-echarts.png" alt="Página de estatísticas na paleta Aurora Studio Dark com Small Multiples em Apache ECharts" />
     </td>
     <td width="50%">
       <strong>Tema Claro Dual-Cue & Idiomas (PT-BR / EN)</strong><br/>
-      <img src="docs/screenshots/dashboard-light.png" alt="Dashboard no tema claro Cinema Prism" />
+      <img src="docs/screenshots/dashboard-light.png" alt="Dashboard no tema claro Cinema Atelier com calibração Dual-Cue" />
     </td>
   </tr>
 </table>
@@ -95,7 +95,7 @@ flowchart LR
 | :--- | :--- | :--- |
 | **Backend** | `.NET 10 LTS`, ASP.NET Core Identity, EF Core 10, MediatR `12.5` (CQRS), FluentValidation `12` | Clean Architecture (`API`, `Application`, `Domain`, `Infrastructure`, `Persistence`), rate limiting nativo e `/api/health` |
 | **Banco de Dados** | PostgreSQL (`Npgsql 10` no Neon Serverless) · SQLite (dev local) | Rastreamento relacional, datas normalizadas em UTC e persistência de chaves `DataProtection` |
-| **Front-end** | React `19.3`, TypeScript `6`, Vite `8.4` (Rolldown), MUI `9.6`, React Router `8.5`, TanStack Query `5`, Apache ECharts `6`, Lucide | Design System em tokens (3 paletas × Dark/Light calibradas para monitores VA/TN e IPS), i18n PT-BR/EN e números tabulares |
+| **Front-end** | React `19.3`, TypeScript `6`, Vite `8.4` (Rolldown), MUI `9.6`, React Router `8.5`, TanStack Query `5`, Apache ECharts `6`, Lucide | Design System em tokens (`Cinema Atelier` & `Aurora Studio` × Dark/Light calibradas para monitores VA/TN e IPS), `BrandLogo` vetorial, i18n PT-BR/EN e números tabulares |
 | **Cloud & CI/CD** | AWS CloudFront, S3 (OAC), EC2 `t4g.micro` (ARM64), Docker Alpine, AWS SSM, GitHub Actions | Infraestrutura em produção a \$0/mês com deploy seletivo por pasta |
 
 ---
@@ -139,7 +139,9 @@ Acesse em `https://localhost:3000` (o Vite faz proxy de `/api/*` para `https://l
 
 ## Deploy em Nuvem & CI/CD
 
-O passo a passo completo da infraestrutura AWS (S3 + CloudFront + EC2 `t4g.micro` Docker + Neon PostgreSQL + pipeline GitHub Actions via SSM) está em **[DEPLOY_AWS.md](DEPLOY_AWS.md)**, com o modelo de variáveis em **[.env.production.example](.env.production.example)**.
+O deploy em produção é 100% automatizado via **[.github/workflows/deploy-aws.yml](.github/workflows/deploy-aws.yml)** a cada push na `main`:
+- **CI/CD seletivo por pasta:** alterações em `client/**` disparam build Vite + sync com cache imutável no S3 + invalidação do CloudFront (`/*`); alterações de backend/`Dockerfile` validam `dotnet build -c Release` antes de reconstruir a imagem multi-stage ARM64 (**[Dockerfile](Dockerfile)**) na EC2 via **AWS SSM** (sem porta SSH aberta).
+- **Modelo de variáveis:** consulte **[.env.production.example](.env.production.example)** para todas as variáveis de ambiente de produção (PostgreSQL, TMDB, OMDb opcional, Cloudinary e SMTP/Brevo).
 
 ---
 

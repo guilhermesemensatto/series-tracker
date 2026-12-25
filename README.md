@@ -11,7 +11,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon_Serverless-00E599?style=flat-square&logoColor=black)
 
-**English** · [Português (PT-BR)](README.pt-BR.md) · [AWS Deployment Guide](DEPLOY_AWS.md)
+**English** · [Português (PT-BR)](README.pt-BR.md)
 
 </div>
 
@@ -34,27 +34,27 @@ Most media trackers force an inaccurate watch history (marking past seasons coun
 
 ## Interface & Key Flows
 
-![SeriesTracker Dashboard — Cyberpunk Dark Theme](docs/screenshots/dashboard-dark.png)
+![SeriesTracker Dashboard — Cinema Atelier Dark Theme](docs/screenshots/dashboard-dark.png)
 
 <table>
   <tr>
     <td width="50%">
       <strong>Show Details & Retroactive Watch Dates</strong><br/>
-      <img src="docs/screenshots/show-details.png" alt="Show Details view with season tracking and date controls" />
+      <img src="docs/screenshots/show-details.png" alt="Show Details view with season tracking and retroactive watch date controls" />
     </td>
     <td width="50%">
       <strong>Episode X-Ray (TMDB + Wikipedia + IMDb)</strong><br/>
-      <img src="docs/screenshots/episode-xray.png" alt="Episode X-Ray Drawer showing Ozymandias stills and full Wikipedia plot" />
+      <img src="docs/screenshots/episode-xray.png" alt="Episode X-Ray Drawer showing Ozymandias stills and full Wikipedia plot recap" />
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <strong>Analytics & Watch History (Apache ECharts)</strong><br/>
-      <img src="docs/screenshots/analytics-echarts.png" alt="Statistics page with modular Apache ECharts Small Multiples" />
+      <strong>Analytics & Watch History — Aurora Studio Palette (Apache ECharts)</strong><br/>
+      <img src="docs/screenshots/analytics-echarts.png" alt="Statistics page in Aurora Studio Dark theme with modular Apache ECharts Small Multiples" />
     </td>
     <td width="50%">
       <strong>Dual-Cue Light Theme & Bilingual i18n (EN / PT-BR)</strong><br/>
-      <img src="docs/screenshots/dashboard-light.png" alt="Dashboard in Cinema Prism Light theme" />
+      <img src="docs/screenshots/dashboard-light.png" alt="Dashboard in Cinema Atelier Light theme with Dual-Cue surface calibration" />
     </td>
   </tr>
 </table>
@@ -81,7 +81,7 @@ flowchart LR
 | Decision | Why it was made | Trade-off / Future evolution |
 | :--- | :--- | :--- |
 | **Same-origin `/api/*` proxy in CloudFront** | Keeps ASP.NET Identity auth cookies strictly **first-party** (`HttpOnly; SameSite=Lax; Secure`), avoiding `localStorage` JWT XSS risks and Safari third-party cookie blocking. | Custom `403 -> /index.html` error page is used for S3 SPA fallback instead of overriding `404`, preserving real JSON `404` responses from `/api/*`. |
-| **DB-persisted `DataProtectionKeys`** | Stores cookie encryption keys in PostgreSQL (`IDataProtectionKeyContext`) so user sessions survive container rebuilds and EC2 restarts. | Keys are stored unencrypted at rest inside the managed Neon TLS database; adding AWS KMS / certificate key encryption is a one-line upgrade when scaling. |
+| **DB-persisted `DataProtectionKeys`** | Stores cookie encryption keys in PostgreSQL (`IDataProtectionKeyContext`) so user sessions survive container rebuilds and EC2 restarts. | For enterprise multi-tenant scale, encrypting the key ring at rest via certificate or AWS KMS is a one-line hardening extension. |
 | **AWS SSM deployment (no SSH port)** | GitHub Actions deploys to EC2 via `aws ssm send-command` after verifying `dotnet build -c Release` on GitHub — allowing port `22` to stay completely closed. | Slight ~30–60s in-place container swap during deploys; zero-downtime blue/green would require an ALB or second compute instance. |
 | **24h BFF cache + lazy Episode X-Ray** | External APIs (TMDB, Wikipedia, OMDb 1,000 req/day limit) are fetched only on explicit user click and cached per `(show, season, episode, lang)`. | Uses in-process `IMemoryCache` for single-node simplicity; multi-instance scaling would swap to distributed Redis (`IDistributedCache` / Upstash). |
 | **Dual DB provider (`SQLite` + `PostgreSQL`)** | Zero-setup offline development with local SQLite (`AppDbContext`), isolated provider-accurate PostgreSQL migrations (`AppDbContextPostgres`) for Neon in production, and native `postgresql://` URI parsing. | Requires generating provider migrations for both contexts on schema changes. |
@@ -95,7 +95,7 @@ flowchart LR
 | :--- | :--- | :--- |
 | **Backend** | `.NET 10 LTS`, ASP.NET Core Identity, EF Core 10, MediatR `12.5` (CQRS), FluentValidation `12` | Clean Architecture (`API`, `Application`, `Domain`, `Infrastructure`, `Persistence`), rate limiting, healthchecks |
 | **Database** | PostgreSQL (`Npgsql 10` on Neon Serverless) · SQLite (local dev) | Relational tracking, UTC-normalized timestamps, DB-backed DataProtection keys |
-| **Frontend** | React `19.3`, TypeScript `6`, Vite `8.4` (Rolldown), MUI `9.6`, React Router `8.5`, TanStack Query `5`, Apache ECharts `6`, Lucide | Design-token theme system (3 palettes × Dark/Light calibrated for VA/TN & IPS panels), EN/PT-BR i18n, tabular numerals |
+| **Frontend** | React `19.3`, TypeScript `6`, Vite `8.4` (Rolldown), MUI `9.6`, React Router `8.5`, TanStack Query `5`, Apache ECharts `6`, Lucide | Design-token theme system (`Cinema Atelier` & `Aurora Studio` × Dark/Light calibrated for VA/TN & IPS panels), custom vector `BrandLogo`, EN/PT-BR i18n, tabular numerals |
 | **Cloud & CI/CD** | AWS CloudFront, S3 (OAC), EC2 `t4g.micro` (ARM64), Docker Alpine, AWS SSM, GitHub Actions | \$0/month free-tier production stack with path-aware CI/CD |
 
 ---
@@ -139,7 +139,9 @@ App opens at `https://localhost:3000` (Vite proxies `/api/*` to `https://localho
 
 ## Cloud Deployment & CI/CD
 
-Full AWS setup (S3 + CloudFront + EC2 `t4g.micro` Docker + Neon PostgreSQL + GitHub Actions SSM pipeline) is documented step-by-step in **[DEPLOY_AWS.md](DEPLOY_AWS.md)**, with environment templates in **[.env.production.example](.env.production.example)**.
+Production deployment is fully automated via **[.github/workflows/deploy-aws.yml](.github/workflows/deploy-aws.yml)** on every push to `main`:
+- **Path-aware CI/CD:** `client/**` changes trigger Vite build + S3 hashed-asset sync + CloudFront invalidation (`/*`); backend/Dockerfile changes verify `dotnet build -c Release` before rebuilding the multi-stage ARM64 container (**[Dockerfile](Dockerfile)**) on EC2 via **AWS SSM** (zero open SSH port).
+- **Environment template:** see **[.env.production.example](.env.production.example)** for all required runtime variables (PostgreSQL, TMDB, optional OMDb, Cloudinary, SMTP/Brevo).
 
 ---
 

@@ -431,3 +431,6 @@ API/reactivities.db-shm
 API/reactivities.db-wal
 CourseAssets
 .neon
+
+# Private operational runbooks & infra notes (local-only, never commit)
+docs/private/
