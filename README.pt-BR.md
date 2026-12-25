@@ -17,15 +17,16 @@
 
 ---
 
-## Qual problema o SeriesTracker resolve
+## Por que criei o SeriesTracker
 
-A maioria dos rastreadores de séries gera estatísticas distorcidas (ao marcar temporadas antigas, conta tudo como "assistido hoje") e oferece apenas sinopses de uma frase que não ajudam a relembrar o que aconteceu em um episódio meses depois.
+Acompanhar várias séries ao mesmo tempo transforma o que deveria ser lazer em ruído mental — tentando lembrar quando sai o próximo episódio, se uma temporada já acabou ou o que aconteceu antes da última pausa.
 
-O **SeriesTracker** resolve esses pontos em uma aplicação real em produção:
-- **Histórico retroativo fiel:** marque episódios ou temporadas inteiras escolhendo entre 4 modos de data (*Assistido agora*, *Data de lançamento original*, *Data personalizada* ou *Assisti no passado — fora da linha do tempo*).
-- **Raio-X de Episódio sob demanda:** agregação no BFF combinando **TMDB** (elenco, equipe, cenas, trailers, links externos), **Wikidata/Wikipédia** (enredo completo em PT-BR/EN com escudo anti-spoiler), fallback **TVMaze** e suporte opcional a **OMDb (notas do IMDb)** — com cache de 24h para proteger cotas externas.
-- **Rede social de anotações anônimas em 3 níveis:** notas públicas ou privadas por **Série**, **Temporada** e **Episódio**, com marcação/desfoque anti-spoiler, curtidas e `@handle` anônimo gerado automaticamente no cadastro.
-- **Infraestrutura real na AWS (\$0/mês no Free Tier):** front-end React no S3 + API `.NET 10` em Docker ARM64 (`t4g.micro`) atrás de uma única distribuição CloudFront com proxy *same-origin* `/api/*` e banco Neon Serverless PostgreSQL.
+O **SeriesTracker** nasceu de uma dor pessoal para tirar esse peso da cabeça: reunir em um só lugar as séries em andamento e já concluídas, acompanhar datas de estreia e finais de temporada de relance e organizar suas ideias antes do próximo lançamento. Com o uso real no dia a dia, o projeto evoluiu para uma plataforma completa em produção:
+
+- **Radar de Lançamentos & Organização:** biblioteca unificada de séries e filmes com progresso em tempo real, painel lateral de próximos episódios, acompanhamento de séries finalizadas e filtros rápidos — tudo o que um fã precisa de relance.
+- **Raio-X de Episódio & Histórico Fiel:** enriquecimento sob demanda no BFF (**TMDB** + **Wikidata/Wikipédia** com enredo completo e escudo anti-spoiler + **OMDb/IMDb** opcional, com cache de 24h) combinado a 4 modos de data retroativa (*Agora*, *Data de lançamento original*, *Personalizada* ou *No passado — fora da linha do tempo*), para marcar temporadas antigas sem distorcer suas estatísticas.
+- **Anotações & Comunidade em 3 Níveis:** notas pessoais ou públicas por **Série**, **Temporada** e **Episódio**, com desfoque anti-spoiler, curtidas e `@handle` anônimo gerado automaticamente — organizando suas ideias e conectando fãs com privacidade.
+- **Arquitetura Real na AWS (\$0/mês no Free Tier):** front-end React 19 no S3 privado + API `.NET 10` em Docker ARM64 (`t4g.micro`) atrás de uma única distribuição CloudFront com proxy *same-origin* `/api/*` e banco Neon Serverless PostgreSQL.
 
 > **Aplicação no ar:** https://d22eqzviw4o3jc.cloudfront.net · **Healthcheck:** https://d22eqzviw4o3jc.cloudfront.net/api/health  
 > Você pode criar uma conta gratuitamente direto no site (o `@handle` anônimo é gerado automaticamente).

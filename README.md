@@ -17,15 +17,16 @@
 
 ---
 
-## Why SeriesTracker Exists
+## Why I Built SeriesTracker
 
-Most media trackers force an inaccurate watch history (marking past seasons counts as "watched today", skewing analytics) and stop at one-line episode blurbs that fail to jog your memory months later.
+Following several shows at once turns something that should be relaxing into quiet mental clutter — wondering when the next episode drops, whether a season already ended, or what even happened before the last hiatus.
 
-**SeriesTracker** solves both problems in a single production application:
-- **Honest retroactive tracking:** mark episodes or entire seasons with 4 watch-date modes (*Watched now*, *Original air date*, *Custom date*, or *Watched in the past — exclude from timeline*).
-- **On-demand Episode X-Ray:** lazy BFF aggregation combining **TMDB** (credits, stills, trailers, external IDs), **Wikidata/Wikipedia** (full plot recap in EN/PT-BR with anti-spoiler shield), **TVMaze** fallback, and optional **OMDb (IMDb ratings)** — cached for 24h in-memory to protect third-party quotas.
-- **Anonymous 3-level community notes:** public or private notes at **Series**, **Season**, and **Episode** scope with spoiler blur shields, likes, and auto-generated anonymous `@handles`.
-- **Production-ready cloud architecture (\$0/month free tier):** React SPA on S3 + `.NET 10` Docker container on ARM64 EC2 (`t4g.micro`) behind a single CloudFront distribution with same-origin `/api/*` routing and Neon Serverless PostgreSQL.
+**SeriesTracker** started as a personal hub to take that off my mind: one calm place to gather active and finished shows, see upcoming release dates and season finales at a glance, and organize thoughts before the next premiere. As everyday use revealed deeper gaps, it grew into a full production platform:
+
+- **Release Radar & Calm Organization:** unified library for TV series and movies with live progress, upcoming air-date sidebar, ended-series tracking, and instant filters — everything a fan needs at a glance.
+- **Episode X-Ray & Honest History:** on-demand BFF enrichment (**TMDB** stills/credits + **Wikidata/Wikipedia** full recaps with spoiler shield + optional **OMDb/IMDb** ratings, cached 24h) paired with 4 retroactive watch-date modes (*Now*, *Original air date*, *Custom*, or *Past — off timeline*) so logging older seasons never distorts your analytics.
+- **3-Level Anonymous Community Notes:** public or private notes scoped to **Series**, **Season**, and **Episode** with spoiler blur, likes, and auto-generated anonymous `@handles` — turning personal episode prep into shared context.
+- **Production Cloud Architecture (\$0/month Free Tier):** React 19 SPA on private S3 + `.NET 10` Docker container on ARM64 EC2 (`t4g.micro`) behind a single CloudFront distribution with same-origin `/api/*` routing and Neon Serverless PostgreSQL.
 
 > **Live App:** https://d22eqzviw4o3jc.cloudfront.net · **Healthcheck:** https://d22eqzviw4o3jc.cloudfront.net/api/health  
 > You can create a free account directly on the live site (an anonymous `@handle` is generated automatically).
