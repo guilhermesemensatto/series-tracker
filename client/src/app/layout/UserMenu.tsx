@@ -108,9 +108,10 @@ export default function UserMenu() {
         <Divider sx={{ my: 0.5, borderColor: 'var(--border-subtle)' }} />
 
         <MenuItem
+          disabled={logoutUser.isPending}
           onClick={() => {
-            logoutUser.mutate();
             setAnchorEl(null);
+            logoutUser.mutate();
           }}
           sx={{
             borderRadius: 'var(--radius-sm)',

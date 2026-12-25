@@ -1,4 +1,4 @@
-import { RouterProvider } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
 import { ToastContainer } from 'react-toastify';
 import { router } from '../router/Routes.tsx';
 import { useAppTheme } from '../theme/themeContext.tsx';

@@ -31,22 +31,25 @@ export const useAccount = () => {
     })
 
     const logoutUser = useMutation({
+        mutationKey: ['logout'],
         mutationFn: async () => {
-            await agent.post('/account/logout');
+            await agent.post('/account/logout', {});
         },
-        onSuccess: () => {
-            queryClient.removeQueries({ queryKey: ['user'] });
-            navigate('/');
+        onSettled: async () => {
+            await navigate('/', { replace: true, flushSync: true });
+            queryClient.setQueryData(['user'], null);
+            queryClient.removeQueries({ queryKey: ['profile'] });
+            queryClient.removeQueries({ queryKey: ['photos'] });
         }
     })
 
-    const { data: currentUser, isLoading: loadingUserInfo } = useQuery({
+    const { data: currentUser, isLoading: loadingUserInfo } = useQuery<User | null>({
         queryKey: ['user'],
         queryFn: async () => {
             const response = await agent.get<User>('/account/user-info');
-            return response.data;
+            return response.data || null;
         },
-        enabled: !queryClient.getQueryData(['user'])
+        staleTime: Infinity
     })
 
     return {

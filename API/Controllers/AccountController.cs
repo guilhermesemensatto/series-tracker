@@ -189,6 +189,7 @@ public class AccountController(
         });
     }
 
+    [AllowAnonymous]
     [HttpPost("logout")]
     public async Task<ActionResult> Logout()
     {
