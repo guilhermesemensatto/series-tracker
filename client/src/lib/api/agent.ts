@@ -65,7 +65,9 @@ agent.interceptors.response.use(
                 }
                 break;
             case 500:
-                router.navigate('/server-error', { state: { error: data } });
+                if (!error.config?.url?.includes('/insights')) {
+                    router.navigate('/server-error', { state: { error: data } });
+                }
                 break;
             default:
                 break;

@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
 using API.Mcp;
@@ -247,15 +248,25 @@ static void ConfigureExternalResilience(HttpStandardResilienceOptions options)
     options.CircuitBreaker.BreakDuration = TimeSpan.FromSeconds(30);
 }
 
+static SocketsHttpHandler CreateExternalHttpHandler() => new()
+{
+    AutomaticDecompression = DecompressionMethods.All,
+};
+
 builder.Services.AddHttpClient<ITmdbAccessor, Infrastructure.TMDB.TmdbAccessor>()
+    .ConfigurePrimaryHttpMessageHandler(CreateExternalHttpHandler)
     .AddStandardResilienceHandler(ConfigureExternalResilience);
 builder.Services.AddHttpClient<ITvMazeScheduleProvider, TvMazeScheduleProvider>()
+    .ConfigurePrimaryHttpMessageHandler(CreateExternalHttpHandler)
     .AddStandardResilienceHandler(ConfigureExternalResilience);
 builder.Services.AddHttpClient<INewsFeedProvider, RssNewsFeedProvider>()
+    .ConfigurePrimaryHttpMessageHandler(CreateExternalHttpHandler)
     .AddStandardResilienceHandler(ConfigureExternalResilience);
 builder.Services.AddHttpClient<IEpisodeInsightsService, EpisodeInsightsService>()
+    .ConfigurePrimaryHttpMessageHandler(CreateExternalHttpHandler)
     .AddStandardResilienceHandler(ConfigureExternalResilience);
 builder.Services.AddHttpClient<IEmailSenderService, EmailSenderService>()
+    .ConfigurePrimaryHttpMessageHandler(CreateExternalHttpHandler)
     .AddStandardResilienceHandler(ConfigureExternalResilience);
 
 // Background workers (zero extra infrastructure cost; fits inside single ARM64 container)

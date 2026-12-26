@@ -55,62 +55,80 @@ public partial class EpisodeInsightsService : IEpisodeInsightsService
             ? showId - AddUserShow.MovieIdOffset
             : showId;
 
-        var tmdbJson = await FetchTmdbPayloadAsync(rawTmdbId, isMovie, seasonNumber, episodeNumber, normalizedLang, cancellationToken);
-        if (tmdbJson == null)
+        var (doc, usedFallback) = await FetchTmdbDocumentWithFallbackAsync(
+            rawTmdbId,
+            isMovie,
+            seasonNumber,
+            episodeNumber,
+            normalizedLang,
+            cancellationToken
+        );
+        if (doc == null)
             return null;
 
-        using var doc = JsonDocument.Parse(tmdbJson);
-        var root = doc.RootElement;
-
-        var dto = new EpisodeInsightsDto
+        using (doc)
         {
-            ShowId = showId,
-            ShowName = showName,
-            MediaType = isMovie ? "movie" : "tv",
-            SeasonNumber = seasonNumber,
-            EpisodeNumber = episodeNumber,
-            Name = GetString(root, isMovie ? "title" : "name") is { Length: > 0 } n ? n : episodeTitle,
-            AirDate = GetString(root, isMovie ? "release_date" : "air_date"),
-            Runtime = GetInt(root, "runtime"),
-            TmdbOverview = GetString(root, "overview"),
-            TmdbRating = Math.Round(GetDouble(root, "vote_average"), 1),
-            TmdbVoteCount = GetInt(root, "vote_count"),
-            OmdbConfigured = !string.IsNullOrWhiteSpace(_omdbSettings.ApiKey)
-        };
+            var root = doc.RootElement;
 
-        // Fallback to English TMDB overview if PT-BR overview is missing
-        if (string.IsNullOrWhiteSpace(dto.TmdbOverview) && normalizedLang != "en-US")
-        {
-            var enJson = await FetchTmdbPayloadAsync(rawTmdbId, isMovie, seasonNumber, episodeNumber, "en-US", cancellationToken);
-            if (enJson != null)
+            var dto = new EpisodeInsightsDto
             {
-                using var enDoc = JsonDocument.Parse(enJson);
-                dto.TmdbOverview = GetString(enDoc.RootElement, "overview");
-                if (string.IsNullOrWhiteSpace(dto.Name))
-                    dto.Name = GetString(enDoc.RootElement, isMovie ? "title" : "name");
-            }
-        }
+                ShowId = showId,
+                ShowName = showName,
+                MediaType = isMovie ? "movie" : "tv",
+                SeasonNumber = seasonNumber,
+                EpisodeNumber = episodeNumber,
+                Name = GetString(root, isMovie ? "title" : "name") is { Length: > 0 } n ? n : episodeTitle,
+                AirDate = GetString(root, isMovie ? "release_date" : "air_date"),
+                Runtime = GetInt(root, "runtime"),
+                TmdbOverview = GetString(root, "overview"),
+                TmdbRating = Math.Round(GetDouble(root, "vote_average"), 1),
+                TmdbVoteCount = GetInt(root, "vote_count"),
+                OmdbConfigured = !string.IsNullOrWhiteSpace(_omdbSettings.ApiKey)
+            };
 
-        // External IDs
-        string? wikidataId = null;
-        if (root.TryGetProperty("external_ids", out var extEl) && extEl.ValueKind == JsonValueKind.Object)
-        {
-            var imdbId = GetString(extEl, "imdb_id");
-            if (!string.IsNullOrWhiteSpace(imdbId))
+            // Fallback to English TMDB overview if PT-BR overview is missing (lightweight base payload)
+            if (string.IsNullOrWhiteSpace(dto.TmdbOverview) && normalizedLang != "en-US")
             {
-                dto.ImdbId = imdbId;
-                dto.ImdbUrl = $"https://www.imdb.com/title/{imdbId}/";
+                using var enDoc = await FetchTmdbDocumentAsync(
+                    rawTmdbId,
+                    isMovie,
+                    seasonNumber,
+                    episodeNumber,
+                    "en-US",
+                    appendToResponse: null,
+                    cancellationToken
+                );
+                if (enDoc != null)
+                {
+                    dto.TmdbOverview = GetString(enDoc.RootElement, "overview");
+                    if (string.IsNullOrWhiteSpace(dto.Name))
+                        dto.Name = GetString(enDoc.RootElement, isMovie ? "title" : "name");
+                }
             }
 
-            var wd = GetString(extEl, "wikidata_id");
-            if (!string.IsNullOrWhiteSpace(wd))
-                wikidataId = wd;
-        }
+            // External IDs
+            string? wikidataId = null;
+            if (root.TryGetProperty("external_ids", out var extEl) && extEl.ValueKind == JsonValueKind.Object)
+            {
+                var imdbId = GetString(extEl, "imdb_id");
+                if (!string.IsNullOrWhiteSpace(imdbId))
+                {
+                    dto.ImdbId = imdbId;
+                    dto.ImdbUrl = $"https://www.imdb.com/title/{imdbId}/";
+                }
 
-        // Credits: Directors, Writers, Guest Stars / Cast
-        if (root.TryGetProperty("credits", out var creditsEl) && creditsEl.ValueKind == JsonValueKind.Object)
-        {
-            if (creditsEl.TryGetProperty("crew", out var crewEl) && crewEl.ValueKind == JsonValueKind.Array)
+                var wd = GetString(extEl, "wikidata_id");
+                if (!string.IsNullOrWhiteSpace(wd))
+                    wikidataId = wd;
+            }
+
+            // Credits: Directors, Writers, Guest Stars / Cast
+            // (TV episodes also expose top-level `crew` & `guest_stars` when `credits` isn't appended)
+            var creditsSource = root.TryGetProperty("credits", out var creditsEl) && creditsEl.ValueKind == JsonValueKind.Object
+                ? creditsEl
+                : root;
+
+            if (creditsSource.TryGetProperty("crew", out var crewEl) && crewEl.ValueKind == JsonValueKind.Array)
             {
                 foreach (var person in crewEl.EnumerateArray())
                 {
@@ -126,7 +144,7 @@ public partial class EpisodeInsightsService : IEpisodeInsightsService
             }
 
             var castProp = isMovie ? "cast" : "guest_stars";
-            if (creditsEl.TryGetProperty(castProp, out var guestsEl) && guestsEl.ValueKind == JsonValueKind.Array)
+            if (creditsSource.TryGetProperty(castProp, out var guestsEl) && guestsEl.ValueKind == JsonValueKind.Array)
             {
                 foreach (var g in guestsEl.EnumerateArray().Take(10))
                 {
@@ -140,100 +158,100 @@ public partial class EpisodeInsightsService : IEpisodeInsightsService
                     });
                 }
             }
-        }
 
-        // Stills / Backdrops gallery
-        var primaryStill = GetString(root, isMovie ? "backdrop_path" : "still_path");
-        if (!string.IsNullOrWhiteSpace(primaryStill))
-            dto.Stills.Add(primaryStill);
+            // Stills / Backdrops gallery
+            var primaryStill = GetString(root, isMovie ? "backdrop_path" : "still_path");
+            if (!string.IsNullOrWhiteSpace(primaryStill))
+                dto.Stills.Add(primaryStill);
 
-        if (root.TryGetProperty("images", out var imagesEl) && imagesEl.ValueKind == JsonValueKind.Object)
-        {
-            var imgKey = isMovie ? "backdrops" : "stills";
-            if (imagesEl.TryGetProperty(imgKey, out var stillsEl) && stillsEl.ValueKind == JsonValueKind.Array)
+            if (root.TryGetProperty("images", out var imagesEl) && imagesEl.ValueKind == JsonValueKind.Object)
             {
-                foreach (var s in stillsEl.EnumerateArray())
+                var imgKey = isMovie ? "backdrops" : "stills";
+                if (imagesEl.TryGetProperty(imgKey, out var stillsEl) && stillsEl.ValueKind == JsonValueKind.Array)
                 {
-                    var path = GetString(s, "file_path");
-                    if (!string.IsNullOrWhiteSpace(path) && !dto.Stills.Contains(path))
+                    foreach (var s in stillsEl.EnumerateArray())
                     {
-                        dto.Stills.Add(path);
-                        if (dto.Stills.Count >= 6) break;
+                        var path = GetString(s, "file_path");
+                        if (!string.IsNullOrWhiteSpace(path) && !dto.Stills.Contains(path))
+                        {
+                            dto.Stills.Add(path);
+                            if (dto.Stills.Count >= 6) break;
+                        }
                     }
                 }
             }
-        }
 
-        // Videos (YouTube trailers / recaps / featurettes)
-        if (root.TryGetProperty("videos", out var videosEl) &&
-            videosEl.ValueKind == JsonValueKind.Object &&
-            videosEl.TryGetProperty("results", out var vRes) &&
-            vRes.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var v in vRes.EnumerateArray())
+            // Videos (YouTube trailers / recaps / featurettes)
+            if (root.TryGetProperty("videos", out var videosEl) &&
+                videosEl.ValueKind == JsonValueKind.Object &&
+                videosEl.TryGetProperty("results", out var vRes) &&
+                vRes.ValueKind == JsonValueKind.Array)
             {
-                var site = GetString(v, "site");
-                var key = GetString(v, "key");
-                if (!site.Equals("YouTube", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(key))
-                    continue;
-
-                dto.Videos.Add(new EpisodeVideoDto
+                foreach (var v in vRes.EnumerateArray())
                 {
-                    Name = GetString(v, "name"),
-                    Site = site,
-                    Key = key,
-                    Type = GetString(v, "type")
-                });
-                if (dto.Videos.Count >= 4) break;
+                    var site = GetString(v, "site");
+                    var key = GetString(v, "key");
+                    if (!site.Equals("YouTube", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(key))
+                        continue;
+
+                    dto.Videos.Add(new EpisodeVideoDto
+                    {
+                        Name = GetString(v, "name"),
+                        Site = site,
+                        Key = key,
+                        Type = GetString(v, "type")
+                    });
+                    if (dto.Videos.Count >= 4) break;
+                }
             }
-        }
 
-        // Parallel enrichment: OMDb (IMDb Rating + Full Plot) + Wikipedia (Full Plot) + TVMaze fallback
-        var preferPt = normalizedLang.StartsWith("pt", StringComparison.OrdinalIgnoreCase);
+            // Parallel enrichment: OMDb (IMDb Rating + Full Plot) + Wikipedia (Full Plot) + TVMaze fallback
+            var preferPt = normalizedLang.StartsWith("pt", StringComparison.OrdinalIgnoreCase);
 
-        var omdbTask = FetchOmdbAsync(dto.ImdbId, cancellationToken);
-        var wikiTask = FetchWikipediaPlotAsync(wikidataId, showName, dto.Name, isMovie, preferPt, cancellationToken);
-        await Task.WhenAll((Task)omdbTask, (Task)wikiTask);
+            var omdbTask = FetchOmdbAsync(dto.ImdbId, cancellationToken);
+            var wikiTask = FetchWikipediaPlotAsync(wikidataId, showName, dto.Name, isMovie, preferPt, cancellationToken);
+            await Task.WhenAll((Task)omdbTask, (Task)wikiTask);
 
-        var omdb = omdbTask.Result;
-        var wiki = wikiTask.Result;
+            var omdb = omdbTask.Result;
+            var wiki = wikiTask.Result;
 
-        if (omdb != null)
-        {
-            if (!string.IsNullOrWhiteSpace(omdb.Value.Rating) && omdb.Value.Rating != "N/A")
-                dto.ImdbRating = omdb.Value.Rating;
-            if (!string.IsNullOrWhiteSpace(omdb.Value.Votes) && omdb.Value.Votes != "N/A")
-                dto.ImdbVotes = omdb.Value.Votes;
-        }
-
-        if (wiki != null && !string.IsNullOrWhiteSpace(wiki.Value.Plot))
-        {
-            dto.DetailedPlot = wiki.Value.Plot;
-            dto.DetailedPlotSource = wiki.Value.SourceLabel;
-            dto.WikipediaUrl = wiki.Value.Url;
-        }
-        else if (omdb != null && !string.IsNullOrWhiteSpace(omdb.Value.Plot) && omdb.Value.Plot != "N/A" && omdb.Value.Plot.Length > dto.TmdbOverview.Length + 20)
-        {
-            dto.DetailedPlot = omdb.Value.Plot;
-            dto.DetailedPlotSource = "OMDb / IMDb";
-            if (wiki != null) dto.WikipediaUrl = wiki.Value.Url;
-        }
-        else if (!isMovie)
-        {
-            if (wiki != null) dto.WikipediaUrl = wiki.Value.Url;
-            var tvMazePlot = await FetchTvMazeSummaryAsync(showName, seasonNumber, episodeNumber, cancellationToken);
-            if (!string.IsNullOrWhiteSpace(tvMazePlot) && tvMazePlot.Length > dto.TmdbOverview.Length)
+            if (omdb != null)
             {
-                dto.DetailedPlot = tvMazePlot;
-                dto.DetailedPlotSource = "TVMaze";
+                if (!string.IsNullOrWhiteSpace(omdb.Value.Rating) && omdb.Value.Rating != "N/A")
+                    dto.ImdbRating = omdb.Value.Rating;
+                if (!string.IsNullOrWhiteSpace(omdb.Value.Votes) && omdb.Value.Votes != "N/A")
+                    dto.ImdbVotes = omdb.Value.Votes;
             }
-        }
 
-        _cache.Set(cacheKey, dto, TimeSpan.FromHours(24));
-        return dto;
+            if (wiki != null && !string.IsNullOrWhiteSpace(wiki.Value.Plot))
+            {
+                dto.DetailedPlot = wiki.Value.Plot;
+                dto.DetailedPlotSource = wiki.Value.SourceLabel;
+                dto.WikipediaUrl = wiki.Value.Url;
+            }
+            else if (omdb != null && !string.IsNullOrWhiteSpace(omdb.Value.Plot) && omdb.Value.Plot != "N/A" && omdb.Value.Plot.Length > dto.TmdbOverview.Length + 20)
+            {
+                dto.DetailedPlot = omdb.Value.Plot;
+                dto.DetailedPlotSource = "OMDb / IMDb";
+                if (wiki != null) dto.WikipediaUrl = wiki.Value.Url;
+            }
+            else if (!isMovie)
+            {
+                if (wiki != null) dto.WikipediaUrl = wiki.Value.Url;
+                var tvMazePlot = await FetchTvMazeSummaryAsync(showName, seasonNumber, episodeNumber, cancellationToken);
+                if (!string.IsNullOrWhiteSpace(tvMazePlot) && tvMazePlot.Length > dto.TmdbOverview.Length)
+                {
+                    dto.DetailedPlot = tvMazePlot;
+                    dto.DetailedPlotSource = "TVMaze";
+                }
+            }
+
+            _cache.Set(cacheKey, dto, usedFallback ? TimeSpan.FromHours(1) : TimeSpan.FromHours(24));
+            return dto;
+        }
     }
 
-    private async Task<string?> FetchTmdbPayloadAsync(
+    private async Task<(JsonDocument? Doc, bool UsedFallback)> FetchTmdbDocumentWithFallbackAsync(
         int rawTmdbId,
         bool isMovie,
         int seasonNumber,
@@ -242,14 +260,66 @@ public partial class EpisodeInsightsService : IEpisodeInsightsService
         CancellationToken ct
     )
     {
+        var fullDoc = await FetchTmdbDocumentAsync(
+            rawTmdbId,
+            isMovie,
+            seasonNumber,
+            episodeNumber,
+            tmdbLang,
+            "credits,external_ids,videos,images",
+            ct
+        );
+        if (fullDoc != null)
+            return (fullDoc, false);
+
+        // Fallback 1: omit `videos` (TMDB/CloudFront has intermittently returned truncated JSON when videos is appended)
+        var noVideosDoc = await FetchTmdbDocumentAsync(
+            rawTmdbId,
+            isMovie,
+            seasonNumber,
+            episodeNumber,
+            tmdbLang,
+            "credits,external_ids,images",
+            ct
+        );
+        if (noVideosDoc != null)
+            return (noVideosDoc, true);
+
+        // Fallback 2: bare base episode/movie payload
+        var baseDoc = await FetchTmdbDocumentAsync(
+            rawTmdbId,
+            isMovie,
+            seasonNumber,
+            episodeNumber,
+            tmdbLang,
+            appendToResponse: null,
+            ct
+        );
+        return (baseDoc, true);
+    }
+
+    private async Task<JsonDocument?> FetchTmdbDocumentAsync(
+        int rawTmdbId,
+        bool isMovie,
+        int seasonNumber,
+        int episodeNumber,
+        string tmdbLang,
+        string? appendToResponse,
+        CancellationToken ct
+    )
+    {
         try
         {
             var baseUri = new Uri(_tmdbSettings.BaseUrl);
-            var relativePath = isMovie
-                ? $"/3/movie/{rawTmdbId}?append_to_response=credits,external_ids,videos,images&language={tmdbLang}&include_image_language=en,null"
-                : $"/3/tv/{rawTmdbId}/season/{seasonNumber}/episode/{episodeNumber}?append_to_response=credits,external_ids,videos,images&language={tmdbLang}&include_image_language=en,null";
+            var endpoint = isMovie
+                ? $"/3/movie/{rawTmdbId}"
+                : $"/3/tv/{rawTmdbId}/season/{seasonNumber}/episode/{episodeNumber}";
 
-            var url = new Uri(baseUri, relativePath);
+            var query = string.IsNullOrWhiteSpace(appendToResponse)
+                ? $"language={tmdbLang}"
+                : $"append_to_response={appendToResponse}&language={tmdbLang}&include_image_language=en,null";
+
+            var url = new Uri(baseUri, $"{endpoint}?{query}");
 
             using var req = new HttpRequestMessage(HttpMethod.Get, url);
             req.Headers.Add("Accept", "application/json");
@@ -257,11 +327,34 @@ public partial class EpisodeInsightsService : IEpisodeInsightsService
 
             using var res = await _httpClient.SendAsync(req, ct);
             if (!res.IsSuccessStatusCode) return null;
-            return await res.Content.ReadAsStringAsync(ct);
+
+            var payload = await res.Content.ReadAsStringAsync(ct);
+            if (string.IsNullOrWhiteSpace(payload)) return null;
+
+            return JsonDocument.Parse(payload);
+        }
+        catch (JsonException ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "TMDB returned invalid/truncated JSON for {Id} S{S}E{E} (append={Append})",
+                rawTmdbId,
+                seasonNumber,
+                episodeNumber,
+                appendToResponse ?? "none"
+            );
+            return null;
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to fetch TMDB insights for {Id} S{S}E{E}", rawTmdbId, seasonNumber, episodeNumber);
+            _logger.LogWarning(
+                ex,
+                "Failed to fetch TMDB insights for {Id} S{S}E{E} (append={Append})",
+                rawTmdbId,
+                seasonNumber,
+                episodeNumber,
+                appendToResponse ?? "none"
+            );
             return null;
         }
     }
